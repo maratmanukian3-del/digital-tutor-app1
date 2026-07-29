@@ -1,0 +1,258 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+
+export type Theme = "dark" | "light";
+export type Language = "ru" | "uk" | "en";
+
+export type Settings = {
+  theme: Theme;
+  language: Language;
+  currency: "UAH" | "USD" | "EUR";
+  notifications: boolean;
+  compact: boolean;
+  weekStart: "mon" | "sun";
+};
+
+const DEFAULTS: Settings = {
+  theme: "dark",
+  language: "ru",
+  currency: "UAH",
+  notifications: true,
+  compact: false,
+  weekStart: "mon",
+};
+
+const STORAGE_KEY = "tutorflow.settings";
+
+type Dict = Record<string, string>;
+
+const strings: Record<Language, Dict> = {
+  ru: {
+    nav_dashboard: "Кабинет",
+    nav_students: "Ученики",
+    nav_premium: "Премиум",
+    nav_settings: "Настройки",
+    plan_free: "Бесплатный план",
+    dashboard_title: "Сегодня",
+    dashboard_sub: "3 урока запланировано · 2 проведено",
+    stat_today: "Сегодня",
+    stat_week: "За неделю",
+    stat_month: "За месяц",
+    lessons_title: "Сегодняшние уроки",
+    homework_title: "Домашние задания",
+    students_title: "Ученики",
+    students_sub: "Карточки учеников и их домашние задания",
+    level: "Уровень",
+    done: "Проведён",
+    mark: "Отметить",
+    add_student: "+ Добавить ученика",
+    submitted: "Сдано",
+    pending: "Ожидает",
+    per_lesson: "за урок",
+    years: "лет",
+    premium_title: "TutorFlow Premium",
+    premium_sub: "Без лимитов на учеников, аналитика дохода и напоминания ученикам.",
+    premium_buy: "Оформить Премиум",
+    premium_month: "в месяц",
+    premium_year: "в год",
+    premium_save: "2 месяца бесплатно",
+    premium_faq: "Отмена в любой момент, доступ сохраняется до конца оплаченного периода.",
+    settings_title: "Настройки",
+    settings_sub: "Внешний вид, язык и параметры работы",
+    settings_appearance: "Внешний вид",
+    settings_theme: "Тема",
+    theme_dark: "Тёмная",
+    theme_light: "Светлая",
+    settings_compact: "Компактный режим",
+    settings_compact_hint: "Меньше отступов в списках",
+    settings_language: "Язык",
+    settings_general: "Общие",
+    settings_currency: "Валюта",
+    settings_week: "Начало недели",
+    week_mon: "Понедельник",
+    week_sun: "Воскресенье",
+    settings_notifications: "Уведомления об уроках",
+    settings_notifications_hint: "Напоминание за 30 минут до урока",
+    settings_saved: "Настройки сохраняются автоматически",
+    settings_reset: "Сбросить настройки",
+  },
+  uk: {
+    nav_dashboard: "Кабінет",
+    nav_students: "Учні",
+    nav_premium: "Преміум",
+    nav_settings: "Налаштування",
+    plan_free: "Безкоштовний план",
+    dashboard_title: "Сьогодні",
+    dashboard_sub: "3 уроки заплановано · 2 проведено",
+    stat_today: "Сьогодні",
+    stat_week: "За тиждень",
+    stat_month: "За місяць",
+    lessons_title: "Сьогоднішні уроки",
+    homework_title: "Домашні завдання",
+    students_title: "Учні",
+    students_sub: "Картки учнів та їхні домашні завдання",
+    level: "Рівень",
+    done: "Проведено",
+    mark: "Відмітити",
+    add_student: "+ Додати учня",
+    submitted: "Здано",
+    pending: "Очікує",
+    per_lesson: "за урок",
+    years: "років",
+    premium_title: "TutorFlow Premium",
+    premium_sub: "Без лімітів на учнів, аналітика доходу та нагадування учням.",
+    premium_buy: "Оформити Преміум",
+    premium_month: "на місяць",
+    premium_year: "на рік",
+    premium_save: "2 місяці безкоштовно",
+    premium_faq: "Скасування будь-коли, доступ зберігається до кінця оплаченого періоду.",
+    settings_title: "Налаштування",
+    settings_sub: "Вигляд, мова та параметри роботи",
+    settings_appearance: "Вигляд",
+    settings_theme: "Тема",
+    theme_dark: "Темна",
+    theme_light: "Світла",
+    settings_compact: "Компактний режим",
+    settings_compact_hint: "Менші відступи у списках",
+    settings_language: "Мова",
+    settings_general: "Загальні",
+    settings_currency: "Валюта",
+    settings_week: "Початок тижня",
+    week_mon: "Понеділок",
+    week_sun: "Неділя",
+    settings_notifications: "Сповіщення про уроки",
+    settings_notifications_hint: "Нагадування за 30 хвилин до уроку",
+    settings_saved: "Налаштування зберігаються автоматично",
+    settings_reset: "Скинути налаштування",
+  },
+  en: {
+    nav_dashboard: "Dashboard",
+    nav_students: "Students",
+    nav_premium: "Premium",
+    nav_settings: "Settings",
+    plan_free: "Free plan",
+    dashboard_title: "Today",
+    dashboard_sub: "3 lessons scheduled · 2 completed",
+    stat_today: "Today",
+    stat_week: "This week",
+    stat_month: "This month",
+    lessons_title: "Today's lessons",
+    homework_title: "Homework",
+    students_title: "Students",
+    students_sub: "Student cards and their homework",
+    level: "Level",
+    done: "Completed",
+    mark: "Mark done",
+    add_student: "+ Add student",
+    submitted: "Submitted",
+    pending: "Pending",
+    per_lesson: "per lesson",
+    years: "y.o.",
+    premium_title: "TutorFlow Premium",
+    premium_sub: "Unlimited students, income analytics and student reminders.",
+    premium_buy: "Get Premium",
+    premium_month: "per month",
+    premium_year: "per year",
+    premium_save: "2 months free",
+    premium_faq: "Cancel anytime, access stays until the end of the paid period.",
+    settings_title: "Settings",
+    settings_sub: "Appearance, language and preferences",
+    settings_appearance: "Appearance",
+    settings_theme: "Theme",
+    theme_dark: "Dark",
+    theme_light: "Light",
+    settings_compact: "Compact mode",
+    settings_compact_hint: "Tighter spacing in lists",
+    settings_language: "Language",
+    settings_general: "General",
+    settings_currency: "Currency",
+    settings_week: "Week starts on",
+    week_mon: "Monday",
+    week_sun: "Sunday",
+    settings_notifications: "Lesson notifications",
+    settings_notifications_hint: "Reminder 30 minutes before a lesson",
+    settings_saved: "Settings are saved automatically",
+    settings_reset: "Reset settings",
+  },
+};
+
+type Ctx = {
+  settings: Settings;
+  update: (patch: Partial<Settings>) => void;
+  reset: () => void;
+  t: (key: string) => string;
+};
+
+const SettingsContext = createContext<Ctx | null>(null);
+
+export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<Settings>(DEFAULTS);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) setSettings({ ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) });
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("light", settings.theme === "light");
+    root.classList.toggle("dark", settings.theme === "dark");
+    root.setAttribute("lang", settings.language);
+  }, [settings.theme, settings.language]);
+
+  const update = useCallback((patch: Partial<Settings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  const reset = useCallback(() => {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+    setSettings(DEFAULTS);
+  }, []);
+
+  const value = useMemo<Ctx>(
+    () => ({
+      settings,
+      update,
+      reset,
+      t: (key: string) => strings[settings.language][key] ?? strings.ru[key] ?? key,
+    }),
+    [settings, update, reset],
+  );
+
+  return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
+}
+
+export function useSettings() {
+  const ctx = useContext(SettingsContext);
+  if (!ctx) throw new Error("useSettings must be used within SettingsProvider");
+  return ctx;
+}
+
+export const CURRENCY_SYMBOL: Record<Settings["currency"], string> = {
+  UAH: "₴",
+  USD: "$",
+  EUR: "€",
+};

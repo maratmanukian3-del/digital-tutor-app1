@@ -165,9 +165,12 @@ function Index() {
                 ))}
               </ul>
 
-              <button className="w-full rounded-xl border border-accent/40 bg-accent/10 py-4 text-sm font-bold transition-all hover:bg-accent hover:text-accent-foreground">
+              <Link
+                to="/premium"
+                className="block w-full rounded-xl border border-accent/40 bg-accent/10 py-4 text-center text-sm font-bold transition-all hover:bg-accent hover:text-accent-foreground"
+              >
                 Выбрать Premium
-              </button>
+              </Link>
             </div>
           </div>
         </section>
