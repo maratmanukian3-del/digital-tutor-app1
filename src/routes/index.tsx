@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   CalendarClock,
   GraduationCap,
@@ -105,13 +105,13 @@ function Index() {
             className="animate-rise mt-12 flex flex-col items-center gap-4"
             style={{ animationDelay: "0.2s", animationDuration: "0.8s" }}
           >
-            <a
-              href="/dashboard"
+            <Link
+              to="/dashboard"
               className="group relative inline-flex items-center justify-center overflow-hidden rounded-xl bg-accent px-10 py-4 text-sm font-bold tracking-wide text-accent-foreground transition-transform active:scale-95"
             >
               <span className="relative z-10">Начать бесплатно</span>
               <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-foreground/10 to-transparent transition-transform duration-500 group-hover:translate-x-full" />
-            </a>
+            </Link>
             <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">
               До 3 учеников — бесплатно
             </span>
