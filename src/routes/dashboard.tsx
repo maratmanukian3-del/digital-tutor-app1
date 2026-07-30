@@ -3,7 +3,7 @@ import { CalendarClock, Check, TrendingUp } from "lucide-react";
 
 import { AppNav } from "@/components/AppNav";
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
-import { income, lessons } from "@/lib/demo-data";
+import { useTutorData } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -25,24 +25,29 @@ export const Route = createFileRoute("/dashboard")({
 
 function Dashboard() {
   const { t, settings } = useSettings();
+  const { lessons, income, counts, updateStudent } = useTutorData();
   const cur = CURRENCY_SYMBOL[settings.currency];
   const pad = settings.compact ? "py-2.5" : "py-4";
 
   const stats = [
-    { label: t("stat_today"), value: income.day, hint: "3" },
-    { label: t("stat_week"), value: income.week, hint: "17" },
-    { label: t("stat_month"), value: income.month, hint: "61" },
+    { label: t("stat_today"), value: income.day, hint: counts.day },
+    { label: t("stat_week"), value: income.week, hint: counts.week },
+    { label: t("stat_month"), value: income.month, hint: counts.month },
   ];
 
+  const doneCount = lessons.filter((l) => l.done).length;
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background pb-28 text-foreground">
       <AppNav />
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
         <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
           {t("dashboard_title")}
         </h1>
-        <p className="animate-rise mt-2 text-sm text-muted-foreground">{t("dashboard_sub")}</p>
+        <p className="animate-rise mt-2 text-sm text-muted-foreground">
+          {lessons.length} · {t("lessons_title").toLowerCase()} · {doneCount} {t("done").toLowerCase()}
+        </p>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-3">
           {stats.map((s, i) => (
@@ -78,7 +83,7 @@ function Dashboard() {
           <ul className="divide-y divide-border/60">
             {lessons.map((l) => (
               <li
-                key={l.time}
+                key={l.id}
                 className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 ${pad} first:pt-0 last:pb-0`}
               >
                 <span className="shrink-0 font-display text-sm font-bold text-accent">
@@ -87,15 +92,21 @@ function Dashboard() {
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold">{l.name}</span>
                   <span className="text-xs text-muted-foreground">
-                    {t("level")} {l.level} · {l.price} {cur}
+                    {t("level")} {l.level} · {l.price.toLocaleString("uk-UA")} {cur}
                   </span>
                 </span>
                 {l.done ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
+                  <button
+                    onClick={() => updateStudent(l.id, { done: false })}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent"
+                  >
                     <Check className="size-3" /> {t("done")}
-                  </span>
+                  </button>
                 ) : (
-                  <button className="shrink-0 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-semibold transition-colors hover:bg-accent hover:text-accent-foreground">
+                  <button
+                    onClick={() => updateStudent(l.id, { done: true })}
+                    className="shrink-0 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-semibold transition-colors hover:bg-accent hover:text-accent-foreground"
+                  >
                     {t("mark")}
                   </button>
                 )}

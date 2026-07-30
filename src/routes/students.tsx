@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BookOpenCheck, GraduationCap } from "lucide-react";
+import { BookOpenCheck, GraduationCap, Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
-import { homework, students } from "@/lib/demo-data";
+import { useTutorData, type Student } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/students")({
   head: () => ({
@@ -23,12 +24,139 @@ export const Route = createFileRoute("/students")({
   component: StudentsPage,
 });
 
-function StudentsPage() {
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {label}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+const inputClass =
+  "w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-sm outline-none focus:border-accent";
+
+function EditCard({
+  student,
+  onClose,
+}: {
+  student: Student;
+  onClose: () => void;
+}) {
   const { t, settings } = useSettings();
+  const { updateStudent, removeStudent } = useTutorData();
+  const [draft, setDraft] = useState(student);
   const cur = CURRENCY_SYMBOL[settings.currency];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="rounded-xl border border-accent/40 p-5">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t("f_name")}>
+          <input
+            className={inputClass}
+            value={draft.name}
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+          />
+        </Field>
+        <Field label={`${t("f_price")} (${cur})`}>
+          <input
+            type="number"
+            min={0}
+            step="0.5"
+            className={inputClass}
+            value={draft.price}
+            onChange={(e) => setDraft({ ...draft, price: Number(e.target.value) })}
+          />
+        </Field>
+        <Field label={t("f_time")}>
+          <input
+            type="time"
+            className={inputClass}
+            value={draft.time}
+            onChange={(e) => setDraft({ ...draft, time: e.target.value })}
+          />
+        </Field>
+        <Field label={t("f_level")}>
+          <input
+            className={inputClass}
+            value={draft.level}
+            onChange={(e) => setDraft({ ...draft, level: e.target.value })}
+          />
+        </Field>
+        <Field label={t("f_age")}>
+          <input
+            type="number"
+            min={0}
+            className={inputClass}
+            value={draft.age}
+            onChange={(e) => setDraft({ ...draft, age: Number(e.target.value) })}
+          />
+        </Field>
+        <Field label={t("f_homework")}>
+          <input
+            className={inputClass}
+            value={draft.homework}
+            onChange={(e) => setDraft({ ...draft, homework: e.target.value })}
+          />
+        </Field>
+        <div className="sm:col-span-2">
+          <Field label={t("f_note")}>
+            <input
+              className={inputClass}
+              value={draft.note}
+              onChange={(e) => setDraft({ ...draft, note: e.target.value })}
+            />
+          </Field>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button
+          onClick={() => {
+            updateStudent(student.id, draft);
+            onClose();
+          }}
+          className="rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-accent-foreground"
+        >
+          {t("save")}
+        </button>
+        <button
+          onClick={onClose}
+          className="rounded-full border border-border px-4 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+        >
+          {t("cancel")}
+        </button>
+        <button
+          onClick={() => {
+            removeStudent(student.id);
+            onClose();
+          }}
+          className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive/40 px-4 py-1.5 text-xs font-semibold text-destructive"
+        >
+          <Trash2 className="size-3.5" />
+          {t("delete")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function StudentsPage() {
+  const { t, settings } = useSettings();
+  const { students, addStudent, updateStudent } = useTutorData();
+  const [editing, setEditing] = useState<string | null>(null);
+  const cur = CURRENCY_SYMBOL[settings.currency];
+
+  return (
+    <div className="min-h-screen bg-background pb-28 text-foreground">
       <AppNav />
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
@@ -48,24 +176,41 @@ function StudentsPage() {
             <h2 className="font-display text-lg font-bold">{t("students_title")}</h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {students.map((s) => (
-              <div
-                key={s.name}
-                className="rounded-xl border border-border/60 p-5 transition-colors hover:border-accent/40"
-              >
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                  <span className="truncate font-display text-base font-bold">{s.name}</span>
-                  <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
-                    {s.level}
-                  </span>
+            {students.map((s) =>
+              editing === s.id ? (
+                <div key={s.id} className="sm:col-span-2 lg:col-span-3">
+                  <EditCard student={s} onClose={() => setEditing(null)} />
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {s.age} {t("years")} · {s.price} {cur} {t("per_lesson")}
-                </p>
-                <p className="mt-3 text-sm">{s.note}</p>
-              </div>
-            ))}
-            <button className="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-border text-sm font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent">
+              ) : (
+                <div
+                  key={s.id}
+                  className="rounded-xl border border-border/60 p-5 transition-colors hover:border-accent/40"
+                >
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                    <span className="truncate font-display text-base font-bold">{s.name}</span>
+                    <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
+                      {s.level}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {s.age} {t("years")} · {s.price.toLocaleString("uk-UA")} {cur} {t("per_lesson")} ·{" "}
+                    {s.time}
+                  </p>
+                  <p className="mt-3 text-sm">{s.note}</p>
+                  <button
+                    onClick={() => setEditing(s.id)}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
+                  >
+                    <Pencil className="size-3.5" />
+                    {t("edit")}
+                  </button>
+                </div>
+              ),
+            )}
+            <button
+              onClick={addStudent}
+              className="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-border text-sm font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
+            >
               {t("add_student")}
             </button>
           </div>
@@ -82,18 +227,21 @@ function StudentsPage() {
             <h2 className="font-display text-lg font-bold">{t("homework_title")}</h2>
           </div>
           <ul className="divide-y divide-border/60">
-            {homework.map((h) => (
+            {students.map((h) => (
               <li
-                key={h.student}
+                key={h.id}
                 className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 ${
                   settings.compact ? "py-2.5" : "py-4"
                 } first:pt-0 last:pb-0`}
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{h.student}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{h.task}</span>
+                  <span className="block truncate text-sm font-semibold">{h.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {h.homework || "—"}
+                  </span>
                 </span>
-                <span
+                <button
+                  onClick={() => updateStudent(h.id, { submitted: !h.submitted })}
                   className={
                     h.submitted
                       ? "shrink-0 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent"
@@ -101,7 +249,7 @@ function StudentsPage() {
                   }
                 >
                   {h.submitted ? t("submitted") : t("pending")}
-                </span>
+                </button>
               </li>
             ))}
           </ul>

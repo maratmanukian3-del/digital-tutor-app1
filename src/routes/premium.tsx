@@ -8,16 +8,16 @@ import { useSettings } from "@/lib/app-settings";
 export const Route = createFileRoute("/premium")({
   head: () => ({
     meta: [
-      { title: "Премиум-подписка TutorFlow — 149 ₴ в месяц" },
+      { title: "Тарифы TutorFlow — Free, Premium и Premium Pro" },
       {
         name: "description",
         content:
-          "Премиум TutorFlow: неограниченное число учеников, аналитика дохода, напоминания и экспорт данных.",
+          "Три тарифа TutorFlow: бесплатный до 3 учеников, Premium 200 ₴/мес до 7 учеников и Premium Pro 350 ₴/мес без лимитов.",
       },
-      { property: "og:title", content: "Премиум-подписка TutorFlow" },
+      { property: "og:title", content: "Тарифы TutorFlow" },
       {
         property: "og:description",
-        content: "Без лимитов на учеников, аналитика дохода и напоминания — 149 ₴ в месяц.",
+        content: "Free, Premium 200 ₴/мес и Premium Pro 350 ₴/мес для репетиторов.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -26,24 +26,69 @@ export const Route = createFileRoute("/premium")({
   component: PremiumPage,
 });
 
-const perks = [
-  "Неограниченное число учеников",
-  "Аналитика дохода по месяцам",
-  "Автонапоминания ученикам об уроке",
-  "Экспорт данных в Excel и PDF",
-  "История домашних заданий без ограничений",
-  "Приоритетная поддержка",
+type Plan = {
+  id: string;
+  name: string;
+  tagline: string;
+  month: number;
+  year: number;
+  perks: string[];
+  highlight?: boolean;
+  cta: string;
+};
+
+const plans: Plan[] = [
+  {
+    id: "free",
+    name: "Free",
+    tagline: "Для знакомства с приложением",
+    month: 0,
+    year: 0,
+    perks: ["До 3 учеников", "Базовое ведение учеников", "Основные функции приложения"],
+    cta: "Текущий план",
+  },
+  {
+    id: "premium",
+    name: "Premium",
+    tagline: "Для репетиторов с небольшой базой учеников",
+    month: 200,
+    year: 2400,
+    perks: [
+      "До 7 учеников",
+      "Напоминания об уроках",
+      "Экспорт данных (до 3 учеников в месяц)",
+      "Резервные копии данных",
+    ],
+    highlight: true,
+    cta: "Оформить Premium",
+  },
+  {
+    id: "pro",
+    name: "Premium Pro",
+    tagline: "Для профессиональных репетиторов",
+    month: 350,
+    year: 4200,
+    perks: [
+      "Неограниченное количество учеников",
+      "История оплат (кто оплатил / кто должен)",
+      "Автоматические напоминания об оплате ученикам",
+      "Приоритетная поддержка",
+      "Экспорт данных без ограничений (Excel/PDF)",
+      "Аналитика доходов и посещаемости",
+    ],
+    cta: "Оформить Premium Pro",
+  },
 ];
 
 function PremiumPage() {
   const { t } = useSettings();
-  const [plan, setPlan] = useState<"month" | "year">("month");
+  const [period, setPeriod] = useState<"month" | "year">("month");
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background pb-28 text-foreground">
       <AppNav />
 
-      <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <div className="animate-rise text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
             <Sparkles className="size-3.5" /> Premium
@@ -63,9 +108,9 @@ function PremiumPage() {
           {(["month", "year"] as const).map((p) => (
             <button
               key={p}
-              onClick={() => setPlan(p)}
+              onClick={() => setPeriod(p)}
               className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
-                plan === p
+                period === p
                   ? "bg-accent text-accent-foreground"
                   : "text-muted-foreground hover:text-foreground"
               }`}
@@ -75,37 +120,70 @@ function PremiumPage() {
           ))}
         </div>
 
-        <section
-          className="animate-rise mt-8 rounded-3xl bg-surface p-8 ring-1 ring-border sm:p-10"
-          style={{ animationDelay: "0.2s" }}
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="font-display text-5xl font-extrabold">
-                {plan === "month" ? "149 ₴" : "1 490 ₴"}
+        <section className="mt-10 grid items-start gap-5 lg:grid-cols-3">
+          {plans.map((plan, i) => {
+            const amount = period === "month" ? plan.month : plan.year;
+            return (
+              <div
+                key={plan.id}
+                className={`animate-rise flex h-full flex-col rounded-3xl p-7 ring-1 sm:p-8 ${
+                  plan.highlight
+                    ? "bg-surface ring-2 ring-accent"
+                    : "bg-surface ring-border"
+                }`}
+                style={{ animationDelay: `${0.15 * (i + 1)}s` }}
+              >
+                {plan.highlight ? (
+                  <span className="mb-3 w-fit rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-accent-foreground">
+                    Популярный
+                  </span>
+                ) : null}
+                <h2 className="font-display text-2xl font-extrabold">{plan.name}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{plan.tagline}</p>
+
+                <div className="mt-6">
+                  <span className="font-display text-4xl font-extrabold">
+                    {amount.toLocaleString("uk-UA")} ₴
+                  </span>
+                  <span className="ml-2 text-sm text-muted-foreground">
+                    {period === "month" ? "/мес" : "/год"}
+                  </span>
+                </div>
+                {plan.month > 0 ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {period === "month"
+                      ? `или ${plan.year.toLocaleString("uk-UA")} ₴ в год`
+                      : `или ${plan.month.toLocaleString("uk-UA")} ₴ в месяц`}
+                  </p>
+                ) : null}
+
+                <ul className="mt-6 grid flex-1 gap-3">
+                  {plan.perks.map((perk) => (
+                    <li key={perk} className="flex items-start gap-3 text-sm">
+                      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent/15">
+                        <Check className="size-3 text-accent" />
+                      </span>
+                      {perk}
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  disabled={plan.id === "free"}
+                  className={`mt-8 w-full rounded-full px-6 py-3 text-sm font-semibold transition-opacity ${
+                    plan.id === "free"
+                      ? "cursor-default border border-border text-muted-foreground"
+                      : "bg-accent text-accent-foreground hover:opacity-90"
+                  }`}
+                >
+                  {plan.cta}
+                </button>
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {plan === "month" ? t("premium_month") : `${t("premium_year")} · ${t("premium_save")}`}
-              </p>
-            </div>
-            <button className="rounded-full bg-accent px-7 py-3 font-semibold text-accent-foreground transition-opacity hover:opacity-90">
-              {t("premium_buy")}
-            </button>
-          </div>
-
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-            {perks.map((perk) => (
-              <li key={perk} className="flex items-start gap-3 text-sm">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent/15">
-                  <Check className="size-3 text-accent" />
-                </span>
-                {perk}
-              </li>
-            ))}
-          </ul>
-
-          <p className="mt-8 text-xs text-muted-foreground">{t("premium_faq")}</p>
+            );
+          })}
         </section>
+
+        <p className="mt-8 text-center text-xs text-muted-foreground">{t("premium_faq")}</p>
       </main>
     </div>
   );
