@@ -100,7 +100,7 @@ function SettingsPage() {
   const { settings, update, reset, t } = useSettings();
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background pb-28 text-foreground">
       <AppNav />
 
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">

@@ -149,7 +149,7 @@ function Index() {
                   <p className="mt-1 text-sm text-muted-foreground">Для активной практики</p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <div className="text-2xl font-bold sm:text-3xl">149 грн</div>
+                  <div className="text-2xl font-bold sm:text-3xl">200 грн</div>
                   <div className="text-xs font-semibold uppercase tracking-wider text-accent">
                     в месяц
                   </div>
