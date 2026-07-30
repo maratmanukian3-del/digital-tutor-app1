@@ -36,7 +36,7 @@ export function AppNav() {
               className="flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors sm:px-4 sm:text-sm"
             >
               <item.icon className="size-4" />
-              <span className="hidden xs:inline sm:inline">{item.label}</span>
+              <span className="hidden sm:inline">{item.label}</span>
             </Link>
           ))}
         </div>
