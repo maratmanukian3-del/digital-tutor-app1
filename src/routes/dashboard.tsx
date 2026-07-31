@@ -1,9 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { CalendarClock, Check, TrendingUp } from "lucide-react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { BarChart3, CalendarClock, Check, Lock, TrendingUp, Users } from "lucide-react";
+import { useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
-import { useTutorData } from "@/lib/tutor-data";
+import { useTutorData, type Point } from "@/lib/tutor-data";
+import { useSubscription } from "@/lib/subscription";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -23,9 +25,56 @@ export const Route = createFileRoute("/dashboard")({
   component: Dashboard,
 });
 
+function Chart({ data, cur }: { data: Point[]; cur: string }) {
+  const max = Math.max(1, ...data.map((d) => d.income));
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div>
+        <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {cur}
+        </div>
+        <div className="flex h-40 items-end gap-2">
+          {data.map((d) => (
+            <div key={d.label} className="flex flex-1 flex-col items-center gap-2">
+              <span className="text-[10px] font-semibold text-muted-foreground">{d.income}</span>
+              <div
+                className="w-full rounded-t-md bg-accent transition-all"
+                style={{ height: `${(d.income / max) * 100}%` }}
+              />
+              <span className="text-[11px] text-muted-foreground">{d.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div>
+        <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          %
+        </div>
+        <div className="flex h-40 items-end gap-2">
+          {data.map((d) => (
+            <div key={d.label} className="flex flex-1 flex-col items-center gap-2">
+              <span className="text-[10px] font-semibold text-muted-foreground">
+                {d.attendance}%
+              </span>
+              <div
+                className="w-full rounded-t-md bg-accent/40 transition-all"
+                style={{ height: `${d.attendance}%` }}
+              />
+              <span className="text-[11px] text-muted-foreground">{d.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Dashboard() {
   const { t, settings } = useSettings();
-  const { lessons, income, counts, updateStudent } = useTutorData();
+  const { lessons, income, counts, updateStudent, weekSeries, monthSeries, studentStats } =
+    useTutorData();
+  const { isPro } = useSubscription();
+  const [range, setRange] = useState<"week" | "month">("week");
   const cur = CURRENCY_SYMBOL[settings.currency];
   const pad = settings.compact ? "py-2.5" : "py-4";
 
@@ -72,7 +121,82 @@ function Dashboard() {
 
         <section
           className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          style={{ animationDelay: "0.35s" }}
+        >
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
+                <BarChart3 className="size-4 text-accent" />
+              </div>
+              <h2 className="font-display text-lg font-bold">{t("analytics_title")}</h2>
+            </div>
+            {isPro ? (
+              <div className="flex rounded-full bg-background/60 p-1 ring-1 ring-border">
+                {(["week", "month"] as const).map((r) => (
+                  <button
+                    key={r}
+                    onClick={() => setRange(r)}
+                    className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                      range === r
+                        ? "bg-accent text-accent-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {r === "week" ? t("chart_week") : t("chart_month")}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          {isPro ? (
+            <Chart data={range === "week" ? weekSeries : monthSeries} cur={cur} />
+          ) : (
+            <div className="flex flex-col items-start gap-4 rounded-xl border border-dashed border-border p-6">
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Lock className="size-4" /> {t("analytics_locked")}
+              </p>
+              <Link
+                to="/premium"
+                className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+              >
+                {t("analytics_cta")}
+              </Link>
+            </div>
+          )}
+        </section>
+
+        <section
+          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
           style={{ animationDelay: "0.4s" }}
+        >
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
+              <Users className="size-4 text-accent" />
+            </div>
+            <h2 className="font-display text-lg font-bold">{t("students_stats")}</h2>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[
+              { label: t("students_regular"), value: studentStats.regular },
+              { label: t("students_new"), value: studentStats.fresh },
+              { label: "%", value: `${studentStats.newShare}%` },
+            ].map((b) => (
+              <div key={b.label} className="rounded-xl border border-border/60 p-4">
+                <div className="font-display text-2xl font-bold">{b.value}</div>
+                <div className="mt-1 text-xs text-muted-foreground">{b.label}</div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-background/60">
+            <div className="bg-accent" style={{ width: `${100 - studentStats.newShare}%` }} />
+            <div className="bg-accent/40" style={{ width: `${studentStats.newShare}%` }} />
+          </div>
+        </section>
+
+        <section
+          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          style={{ animationDelay: "0.45s" }}
         >
           <div className="mb-6 flex items-center gap-3">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
