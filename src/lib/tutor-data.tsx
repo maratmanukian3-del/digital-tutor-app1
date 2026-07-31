@@ -40,6 +40,7 @@ const DEFAULT_STUDENTS: Student[] = [
     homework: "Unit 5, ex. 3–6",
     submitted: true,
     done: true,
+    since: "2024-09-02",
   },
   {
     id: "s2",
@@ -52,6 +53,7 @@ const DEFAULT_STUDENTS: Student[] = [
     homework: "Карточки: family",
     submitted: false,
     done: true,
+    since: "2025-01-15",
   },
   {
     id: "s3",
@@ -64,6 +66,7 @@ const DEFAULT_STUDENTS: Student[] = [
     homework: "Эссе 180 слов",
     submitted: false,
     done: false,
+    since: new Date(Date.now() - 9 * 864e5).toISOString().slice(0, 10),
   },
 ];
 
@@ -77,6 +80,9 @@ type Ctx = {
   lessons: Student[];
   income: { day: number; week: number; month: number };
   counts: { day: number; week: number; month: number };
+  weekSeries: Point[];
+  monthSeries: Point[];
+  studentStats: { total: number; fresh: number; regular: number; newShare: number };
 };
 
 const DataContext = createContext<Ctx | null>(null);
@@ -127,6 +133,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
           homework: "",
           submitted: false,
           done: false,
+          since: new Date().toISOString().slice(0, 10),
         },
       ]),
     );
@@ -142,6 +149,31 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx>(() => {
     const lessons = [...students].sort((a, b) => a.time.localeCompare(b.time));
     const day = lessons.reduce((sum, l) => sum + (Number(l.price) || 0), 0);
+
+    // Демо-динамика: коэффициент посещаемости по дням недели / неделям месяца.
+    const dayFactors = [1, 0.85, 1, 0.7, 0.9];
+    const weekLabels = ["Пн", "Вт", "Ср", "Чт", "Пт"];
+    const weekSeries: Point[] = weekLabels.map((label, i) => ({
+      label,
+      income: Math.round(day * dayFactors[i]),
+      attendance: Math.round(dayFactors[i] * 100),
+    }));
+
+    const weekFactors = [0.9, 1, 0.8, 0.95];
+    const monthSeries: Point[] = weekFactors.map((f, i) => ({
+      label: `Нед. ${i + 1}`,
+      income: Math.round(day * 5 * f),
+      attendance: Math.round(f * 100),
+    }));
+
+    const cutoff = Date.now() - NEW_STUDENT_DAYS * 864e5;
+    const total = students.length;
+    const fresh = students.filter((s) => {
+      const t = s.since ? Date.parse(s.since) : NaN;
+      return Number.isFinite(t) && t >= cutoff;
+    }).length;
+    const regular = total - fresh;
+    const newShare = total ? Math.round((fresh / total) * 100) : 0;
     return {
       students,
       updateStudent,
@@ -151,6 +183,9 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
       // Week = 5 учебных дней, месяц = 21 учебный день — считается от суммы за день.
       income: { day, week: day * 5, month: day * 21 },
       counts: { day: lessons.length, week: lessons.length * 5, month: lessons.length * 21 },
+      weekSeries,
+      monthSeries,
+      studentStats: { total, fresh, regular, newShare },
     };
   }, [students, updateStudent, addStudent, removeStudent]);
 
