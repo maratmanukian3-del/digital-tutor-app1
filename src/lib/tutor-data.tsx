@@ -19,7 +19,14 @@ export type Student = {
   homework: string;
   submitted: boolean;
   done: boolean;
+  /** ISO дата начала занятий — используется для статистики новых/постоянных учеников */
+  since?: string;
 };
+
+/** Ученик считается новым первые 30 дней занятий */
+export const NEW_STUDENT_DAYS = 30;
+
+export type Point = { label: string; income: number; attendance: number };
 
 const DEFAULT_STUDENTS: Student[] = [
   {
