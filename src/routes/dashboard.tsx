@@ -35,11 +35,11 @@ function Chart({ data, cur }: { data: Point[]; cur: string }) {
         </div>
         <div className="flex h-40 items-end gap-2">
           {data.map((d) => (
-            <div key={d.label} className="flex flex-1 flex-col items-center gap-2">
+            <div key={d.label} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
               <span className="text-[10px] font-semibold text-muted-foreground">{d.income}</span>
               <div
-                className="w-full rounded-t-md bg-accent transition-all"
-                style={{ height: `${(d.income / max) * 100}%` }}
+                className="w-full min-h-1 flex-none rounded-t-md bg-accent transition-all"
+                style={{ height: `${Math.max(4, (d.income / max) * 78)}%` }}
               />
               <span className="text-[11px] text-muted-foreground">{d.label}</span>
             </div>
@@ -52,13 +52,13 @@ function Chart({ data, cur }: { data: Point[]; cur: string }) {
         </div>
         <div className="flex h-40 items-end gap-2">
           {data.map((d) => (
-            <div key={d.label} className="flex flex-1 flex-col items-center gap-2">
+            <div key={d.label} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
               <span className="text-[10px] font-semibold text-muted-foreground">
                 {d.attendance}%
               </span>
               <div
-                className="w-full rounded-t-md bg-accent/40 transition-all"
-                style={{ height: `${d.attendance}%` }}
+                className="w-full min-h-1 flex-none rounded-t-md bg-accent/40 transition-all"
+                style={{ height: `${Math.max(4, d.attendance * 0.78)}%` }}
               />
               <span className="text-[11px] text-muted-foreground">{d.label}</span>
             </div>
