@@ -39,7 +39,7 @@ function Chart({ data, cur }: { data: Point[]; cur: string }) {
               <span className="text-[10px] font-semibold text-muted-foreground">{d.income}</span>
               <div
                 className="w-full min-h-1 flex-none rounded-t-md bg-accent transition-all"
-                style={{ height: `${Math.max(4, (d.income / max) * 78)}%` }}
+                style={{ height: `${Math.max(6, Math.round((d.income / max) * 110))}px` }}
               />
               <span className="text-[11px] text-muted-foreground">{d.label}</span>
             </div>
@@ -58,7 +58,7 @@ function Chart({ data, cur }: { data: Point[]; cur: string }) {
               </span>
               <div
                 className="w-full min-h-1 flex-none rounded-t-md bg-accent/40 transition-all"
-                style={{ height: `${Math.max(4, d.attendance * 0.78)}%` }}
+                style={{ height: `${Math.max(6, Math.round(d.attendance * 1.1))}px` }}
               />
               <span className="text-[11px] text-muted-foreground">{d.label}</span>
             </div>
