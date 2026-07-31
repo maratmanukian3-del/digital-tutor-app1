@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
 import { useSettings } from "@/lib/app-settings";
+import { useSubscription, type PlanId } from "@/lib/subscription";
 
 export const Route = createFileRoute("/premium")({
   head: () => ({
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/premium")({
 });
 
 type Plan = {
-  id: string;
+  id: PlanId;
   name: string;
   tagline: string;
   month: number;
@@ -82,7 +83,10 @@ const plans: Plan[] = [
 
 function PremiumPage() {
   const { t } = useSettings();
+  const { sub, subscribe, cancel } = useSubscription();
   const [period, setPeriod] = useState<"month" | "year">("month");
+  const activePlan = plans.find((p) => p.id === sub.plan);
+  const until = sub.expiresAt ? new Date(sub.expiresAt).toLocaleDateString("uk-UA") : null;
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
@@ -99,6 +103,24 @@ function PremiumPage() {
           <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
             {t("premium_sub")}
           </p>
+        </div>
+
+        <div className="animate-rise mx-auto mt-6 flex w-fit max-w-full flex-wrap items-center justify-center gap-3 rounded-2xl bg-surface px-5 py-3 text-sm ring-1 ring-border">
+          <span className="text-muted-foreground">{t("sub_current")}:</span>
+          <span className="font-display font-bold text-accent">{activePlan?.name ?? "Free"}</span>
+          {until ? (
+            <span className="text-xs text-muted-foreground">
+              {t("sub_active_until")} {until} · {sub.period === "year" ? t("premium_year") : t("premium_month")}
+            </span>
+          ) : null}
+          {sub.plan !== "free" ? (
+            <button
+              onClick={cancel}
+              className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {t("sub_cancel")}
+            </button>
+          ) : null}
         </div>
 
         <div
@@ -169,21 +191,26 @@ function PremiumPage() {
                 </ul>
 
                 <button
-                  disabled={plan.id === "free"}
+                  onClick={() => subscribe(plan.id, period)}
+                  disabled={sub.plan === plan.id && (plan.id === "free" || sub.period === period)}
                   className={`mt-8 w-full rounded-full px-6 py-3 text-sm font-semibold transition-opacity ${
-                    plan.id === "free"
-                      ? "cursor-default border border-border text-muted-foreground"
-                      : "bg-accent text-accent-foreground hover:opacity-90"
+                    sub.plan === plan.id
+                      ? "cursor-default border border-accent/50 bg-accent/10 text-accent"
+                      : plan.id === "free"
+                        ? "border border-border text-muted-foreground hover:bg-accent/10"
+                        : "bg-accent text-accent-foreground hover:opacity-90"
                   }`}
                 >
-                  {plan.cta}
+                  {sub.plan === plan.id ? `✓ ${t("sub_activated")}` : plan.cta}
                 </button>
               </div>
             );
           })}
         </section>
 
-        <p className="mt-8 text-center text-xs text-muted-foreground">{t("premium_faq")}</p>
+        <p className="mt-8 text-center text-xs text-muted-foreground">
+          {t("sub_demo")} · {t("premium_faq")}
+        </p>
       </main>
     </div>
   );
