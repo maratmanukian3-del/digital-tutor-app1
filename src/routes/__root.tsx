@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SettingsProvider } from "../lib/app-settings";
 import { TutorDataProvider } from "../lib/tutor-data";
+import { SubscriptionProvider } from "../lib/subscription";
 
 function NotFoundComponent() {
   return (
@@ -130,8 +131,10 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
         <TutorDataProvider>
+          <SubscriptionProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
+            <Outlet />
+          </SubscriptionProvider>
         </TutorDataProvider>
       </SettingsProvider>
     </QueryClientProvider>
