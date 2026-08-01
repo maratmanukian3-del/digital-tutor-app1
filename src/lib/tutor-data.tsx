@@ -66,7 +66,7 @@ const DEFAULT_STUDENTS: Student[] = [
     homework: "Эссе 180 слов",
     submitted: false,
     done: false,
-    since: new Date(Date.now() - 9 * 864e5).toISOString().slice(0, 10),
+    since: "2025-07-15",
   },
 ];
 

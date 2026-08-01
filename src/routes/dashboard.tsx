@@ -8,6 +8,7 @@ import { useTutorData, type Point } from "@/lib/tutor-data";
 import { useSubscription } from "@/lib/subscription";
 
 export const Route = createFileRoute("/dashboard")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Кабинет репетитора — TutorFlow" },

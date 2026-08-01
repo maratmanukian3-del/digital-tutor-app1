@@ -7,6 +7,7 @@ import { useSettings } from "@/lib/app-settings";
 import { useSubscription, type PlanId } from "@/lib/subscription";
 
 export const Route = createFileRoute("/premium")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Тарифы TutorFlow — Free, Premium и Premium Pro" },

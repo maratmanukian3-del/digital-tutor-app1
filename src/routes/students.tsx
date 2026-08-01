@@ -7,6 +7,7 @@ import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
 import { useTutorData, type Student } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/students")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Ученики и домашние задания — TutorFlow" },
