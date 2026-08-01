@@ -5,6 +5,7 @@ import { AppNav } from "@/components/AppNav";
 import { useSettings, type Language, type Settings } from "@/lib/app-settings";
 
 export const Route = createFileRoute("/settings")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Настройки — TutorFlow" },

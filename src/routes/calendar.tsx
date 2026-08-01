@@ -6,6 +6,7 @@ import { AppNav } from "@/components/AppNav";
 import { useSettings } from "@/lib/app-settings";
 
 export const Route = createFileRoute("/calendar")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Календарь заметок репетитора — TutorFlow" },
