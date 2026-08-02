@@ -215,7 +215,7 @@ function Dashboard() {
           </div>
 
           {isPro ? (
-            <Chart data={range === "week" ? weekSeries : monthSeries} cur={cur} />
+            <Analytics data={range === "week" ? weekSeries : monthSeries} cur={cur} t={t} />
           ) : (
             <div className="flex flex-col items-start gap-4 rounded-xl border border-dashed border-border p-6">
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
