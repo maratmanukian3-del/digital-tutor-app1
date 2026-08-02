@@ -26,7 +26,20 @@ export type Student = {
 /** Ученик считается новым первые 30 дней занятий */
 export const NEW_STUDENT_DAYS = 30;
 
-export type Point = { label: string; income: number; attendance: number };
+/** Одна строка в детализации столбика графика */
+export type SeriesEntry = {
+  id: string;
+  name: string;
+  time: string;
+  level: string;
+  /** сколько уроков вошло в столбик */
+  count: number;
+  /** сумма за эти уроки */
+  amount: number;
+  attended: boolean;
+};
+
+export type Point = { label: string; income: number; attendance: number; entries: SeriesEntry[] };
 
 const DEFAULT_STUDENTS: Student[] = [
   {
