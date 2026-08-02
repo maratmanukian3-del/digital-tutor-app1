@@ -18,6 +18,12 @@ export type Settings = {
   notifications: boolean;
   compact: boolean;
   weekStart: "mon" | "sun";
+  /** За сколько минут напоминать об уроке (0 — выключено) */
+  lessonReminderMin: number;
+  /** Напоминание об оплате раз в месяц */
+  paymentReminders: boolean;
+  /** День месяца для напоминания об оплате */
+  paymentDay: number;
 };
 
 const DEFAULTS: Settings = {
@@ -27,6 +33,9 @@ const DEFAULTS: Settings = {
   notifications: true,
   compact: false,
   weekStart: "mon",
+  lessonReminderMin: 30,
+  paymentReminders: true,
+  paymentDay: 1,
 };
 
 const STORAGE_KEY = "tutorflow.settings";
@@ -279,6 +288,91 @@ const strings: Record<Language, Dict> = {
   },
 };
 
+/** Дополнительные строки (уведомления и аналитика) */
+const extraStrings: Record<Language, Dict> = {
+  ru: {
+    notif_section: "Уведомления",
+    notif_pro: "Доступно в Premium Pro",
+    notif_lesson_time: "Напоминать об уроке",
+    notif_lesson_time_hint: "За сколько минут до начала",
+    notif_off: "Выкл",
+    notif_payment: "Напоминание об оплате",
+    notif_payment_hint: "Раз в месяц в выбранный день",
+    notif_payment_day: "День напоминания",
+    notif_permission: "Разрешить уведомления браузера",
+    notif_permission_on: "Уведомления разрешены",
+    notif_test: "Проверить уведомление",
+    notif_lesson_title: "Скоро урок",
+    notif_lesson_body: "начнётся через {min} мин",
+    notif_payment_title: "Напоминание об оплате",
+    notif_payment_body: "Пора выставить счета ученикам за занятия.",
+    an_total: "Всего за период",
+    an_avg: "В среднем",
+    an_best: "Лучший день",
+    an_hint: "Нажмите на столбик, чтобы увидеть уроки этого дня",
+    an_detail: "Уроки",
+    an_attended: "Был",
+    an_missed: "Пропуск",
+    an_lessons: "уроков",
+    an_sum: "Итого",
+    an_close: "Закрыть",
+  },
+  uk: {
+    notif_section: "Сповіщення",
+    notif_pro: "Доступно у Premium Pro",
+    notif_lesson_time: "Нагадувати про урок",
+    notif_lesson_time_hint: "За скільки хвилин до початку",
+    notif_off: "Вимк",
+    notif_payment: "Нагадування про оплату",
+    notif_payment_hint: "Раз на місяць у вибраний день",
+    notif_payment_day: "День нагадування",
+    notif_permission: "Дозволити сповіщення браузера",
+    notif_permission_on: "Сповіщення дозволені",
+    notif_test: "Перевірити сповіщення",
+    notif_lesson_title: "Скоро урок",
+    notif_lesson_body: "почнеться через {min} хв",
+    notif_payment_title: "Нагадування про оплату",
+    notif_payment_body: "Час виставити рахунки учням за заняття.",
+    an_total: "Усього за період",
+    an_avg: "У середньому",
+    an_best: "Найкращий день",
+    an_hint: "Натисніть на стовпчик, щоб побачити уроки цього дня",
+    an_detail: "Уроки",
+    an_attended: "Був",
+    an_missed: "Пропуск",
+    an_lessons: "уроків",
+    an_sum: "Разом",
+    an_close: "Закрити",
+  },
+  en: {
+    notif_section: "Notifications",
+    notif_pro: "Available on Premium Pro",
+    notif_lesson_time: "Lesson reminder",
+    notif_lesson_time_hint: "How long before the lesson",
+    notif_off: "Off",
+    notif_payment: "Payment reminder",
+    notif_payment_hint: "Once a month on the chosen day",
+    notif_payment_day: "Reminder day",
+    notif_permission: "Allow browser notifications",
+    notif_permission_on: "Notifications allowed",
+    notif_test: "Send a test notification",
+    notif_lesson_title: "Lesson soon",
+    notif_lesson_body: "starts in {min} min",
+    notif_payment_title: "Payment reminder",
+    notif_payment_body: "Time to invoice your students.",
+    an_total: "Total for period",
+    an_avg: "Average",
+    an_best: "Best day",
+    an_hint: "Tap a bar to see that day's lessons",
+    an_detail: "Lessons",
+    an_attended: "Attended",
+    an_missed: "Missed",
+    an_lessons: "lessons",
+    an_sum: "Total",
+    an_close: "Close",
+  },
+};
+
 type Ctx = {
   settings: Settings;
   update: (patch: Partial<Settings>) => void;
@@ -333,7 +427,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       settings,
       update,
       reset,
-      t: (key: string) => strings[settings.language][key] ?? strings.ru[key] ?? key,
+      t: (key: string) =>
+        strings[settings.language][key] ??
+        extraStrings[settings.language][key] ??
+        strings.ru[key] ??
+        extraStrings.ru[key] ??
+        key,
     }),
     [settings, update, reset],
   );
