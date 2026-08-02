@@ -14,6 +14,8 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SettingsProvider } from "../lib/app-settings";
 import { TutorDataProvider } from "../lib/tutor-data";
 import { SubscriptionProvider } from "../lib/subscription";
+import { NotificationsRunner } from "../lib/notifications";
+import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -134,6 +136,8 @@ function RootComponent() {
           <SubscriptionProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
+            <NotificationsRunner />
+            <Toaster />
           </SubscriptionProvider>
         </TutorDataProvider>
       </SettingsProvider>
