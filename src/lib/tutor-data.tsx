@@ -166,18 +166,50 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
     // Демо-динамика: коэффициент посещаемости по дням недели / неделям месяца.
     const dayFactors = [1, 0.85, 1, 0.7, 0.9];
     const weekLabels = ["Пн", "Вт", "Ср", "Чт", "Пт"];
-    const weekSeries: Point[] = weekLabels.map((label, i) => ({
-      label,
-      income: Math.round(day * dayFactors[i]),
-      attendance: Math.round(dayFactors[i] * 100),
-    }));
+    const weekSeries: Point[] = weekLabels.map((label, i) => {
+      const attendedCount = Math.round(lessons.length * dayFactors[i]);
+      const entries: SeriesEntry[] = lessons.map((l, idx) => {
+        const attended = idx < attendedCount;
+        return {
+          id: l.id,
+          name: l.name,
+          time: l.time,
+          level: l.level,
+          count: attended ? 1 : 0,
+          amount: attended ? Number(l.price) || 0 : 0,
+          attended,
+        };
+      });
+      const income = entries.reduce((s, e) => s + e.amount, 0);
+      return {
+        label,
+        income,
+        attendance: lessons.length ? Math.round((attendedCount / lessons.length) * 100) : 0,
+        entries,
+      };
+    });
 
     const weekFactors = [0.9, 1, 0.8, 0.95];
-    const monthSeries: Point[] = weekFactors.map((f, i) => ({
-      label: `Нед. ${i + 1}`,
-      income: Math.round(day * 5 * f),
-      attendance: Math.round(f * 100),
-    }));
+    const monthSeries: Point[] = weekFactors.map((f, i) => {
+      const entries: SeriesEntry[] = lessons.map((l) => {
+        const count = Math.round(5 * f);
+        return {
+          id: l.id,
+          name: l.name,
+          time: l.time,
+          level: l.level,
+          count,
+          amount: count * (Number(l.price) || 0),
+          attended: count > 0,
+        };
+      });
+      return {
+        label: `Нед. ${i + 1}`,
+        income: entries.reduce((s, e) => s + e.amount, 0),
+        attendance: Math.round(f * 100),
+        entries,
+      };
+    });
 
     const cutoff = Date.now() - NEW_STUDENT_DAYS * 864e5;
     const total = students.length;
