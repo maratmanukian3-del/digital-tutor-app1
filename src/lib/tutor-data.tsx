@@ -62,6 +62,8 @@ const DEFAULT_STUDENTS: Student[] = [
     homework: "Unit 5, ex. 3–6",
     submitted: true,
     done: true,
+    weekday: 1,
+    paid: 400,
     since: "2024-09-02",
   },
   {
@@ -75,6 +77,8 @@ const DEFAULT_STUDENTS: Student[] = [
     homework: "Карточки: family",
     submitted: false,
     done: true,
+    weekday: 3,
+    paid: 100,
     since: "2025-01-15",
   },
   {
@@ -88,6 +92,8 @@ const DEFAULT_STUDENTS: Student[] = [
     homework: "Эссе 180 слов",
     submitted: false,
     done: false,
+    weekday: 5,
+    paid: 0,
     since: "2025-07-15",
   },
 ];
@@ -155,6 +161,8 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
           homework: "",
           submitted: false,
           done: false,
+          weekday: 1,
+          paid: 0,
           since: new Date().toISOString().slice(0, 10),
         },
       ]),
