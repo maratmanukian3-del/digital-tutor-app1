@@ -10,12 +10,22 @@ import {
 
 export type Theme = "dark" | "light";
 export type Language = "ru" | "uk" | "en";
+/** Цветовые схемы фона/акцента */
+export type Palette = "indigo" | "crimson" | "emerald" | "ocean" | "mono";
+
+export const PALETTES: { id: Palette; key: string; colors: [string, string] }[] = [
+  { id: "indigo", key: "palette_indigo", colors: ["#0a0a1a", "#4f46e5"] },
+  { id: "crimson", key: "palette_crimson", colors: ["#120708", "#e11d48"] },
+  { id: "emerald", key: "palette_emerald", colors: ["#04140f", "#10b981"] },
+  { id: "ocean", key: "palette_ocean", colors: ["#04121c", "#0ea5e9"] },
+  { id: "mono", key: "palette_mono", colors: ["#0c0c0c", "#a1a1aa"] },
+];
 
 export type Settings = {
   theme: Theme;
+  palette: Palette;
   language: Language;
   currency: "UAH" | "USD" | "EUR";
-  notifications: boolean;
   compact: boolean;
   weekStart: "mon" | "sun";
   /** За сколько минут напоминать об уроке (0 — выключено) */
@@ -28,9 +38,9 @@ export type Settings = {
 
 const DEFAULTS: Settings = {
   theme: "dark",
+  palette: "indigo",
   language: "ru",
   currency: "UAH",
-  notifications: true,
   compact: false,
   weekStart: "mon",
   lessonReminderMin: 30,
