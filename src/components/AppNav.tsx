@@ -1,5 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, GraduationCap, LayoutDashboard, Settings, Sparkles } from "lucide-react";
+import {
+  CalendarDays,
+  CalendarRange,
+  GraduationCap,
+  LayoutDashboard,
+  Settings,
+  Sparkles,
+} from "lucide-react";
 
 import { useSettings } from "@/lib/app-settings";
 
@@ -9,6 +16,7 @@ export function AppNav() {
   const items = [
     { to: "/dashboard", label: t("nav_dashboard"), icon: LayoutDashboard },
     { to: "/students", label: t("nav_students"), icon: GraduationCap },
+    { to: "/schedule", label: t("nav_schedule"), icon: CalendarRange },
     { to: "/calendar", label: t("nav_calendar"), icon: CalendarDays },
     { to: "/premium", label: t("nav_premium"), icon: Sparkles },
     { to: "/settings", label: t("nav_settings"), icon: Settings },

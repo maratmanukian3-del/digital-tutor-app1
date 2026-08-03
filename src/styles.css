@@ -100,6 +100,99 @@
   --ring: oklch(0.511 0.226 277);
 }
 
+/* ---- Дополнительные цветовые схемы (тёмная тема) ---- */
+:root[data-palette="crimson"]:not(.light) {
+  --background: oklch(0.14 0.03 15);
+  --surface: oklch(0.21 0.05 15);
+  --card: oklch(0.21 0.05 15);
+  --popover: oklch(0.21 0.05 15);
+  --muted: oklch(0.21 0.05 15);
+  --muted-foreground: oklch(0.72 0.04 20);
+  --primary: oklch(0.58 0.22 20);
+  --accent: oklch(0.58 0.22 20);
+  --secondary: oklch(0.29 0.09 18);
+  --border: oklch(0.3 0.09 18);
+  --input: oklch(0.3 0.09 18);
+  --ring: oklch(0.58 0.22 20);
+  --shadow-glow: 0 0 8px oklch(0.58 0.22 20);
+}
+
+:root[data-palette="emerald"]:not(.light) {
+  --background: oklch(0.14 0.03 165);
+  --surface: oklch(0.21 0.045 165);
+  --card: oklch(0.21 0.045 165);
+  --popover: oklch(0.21 0.045 165);
+  --muted: oklch(0.21 0.045 165);
+  --muted-foreground: oklch(0.73 0.035 165);
+  --primary: oklch(0.7 0.16 165);
+  --accent: oklch(0.7 0.16 165);
+  --accent-foreground: oklch(0.16 0.03 165);
+  --primary-foreground: oklch(0.16 0.03 165);
+  --secondary: oklch(0.29 0.07 165);
+  --border: oklch(0.3 0.07 165);
+  --input: oklch(0.3 0.07 165);
+  --ring: oklch(0.7 0.16 165);
+  --shadow-glow: 0 0 8px oklch(0.7 0.16 165);
+}
+
+:root[data-palette="ocean"]:not(.light) {
+  --background: oklch(0.14 0.035 240);
+  --surface: oklch(0.21 0.05 240);
+  --card: oklch(0.21 0.05 240);
+  --popover: oklch(0.21 0.05 240);
+  --muted: oklch(0.21 0.05 240);
+  --muted-foreground: oklch(0.73 0.04 235);
+  --primary: oklch(0.68 0.15 230);
+  --accent: oklch(0.68 0.15 230);
+  --accent-foreground: oklch(0.15 0.03 240);
+  --primary-foreground: oklch(0.15 0.03 240);
+  --secondary: oklch(0.29 0.08 240);
+  --border: oklch(0.3 0.08 240);
+  --input: oklch(0.3 0.08 240);
+  --ring: oklch(0.68 0.15 230);
+  --shadow-glow: 0 0 8px oklch(0.68 0.15 230);
+}
+
+:root[data-palette="mono"]:not(.light) {
+  --background: oklch(0.15 0 0);
+  --surface: oklch(0.22 0 0);
+  --card: oklch(0.22 0 0);
+  --popover: oklch(0.22 0 0);
+  --muted: oklch(0.22 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --primary: oklch(0.78 0 0);
+  --accent: oklch(0.78 0 0);
+  --accent-foreground: oklch(0.16 0 0);
+  --primary-foreground: oklch(0.16 0 0);
+  --secondary: oklch(0.3 0 0);
+  --border: oklch(0.31 0 0);
+  --input: oklch(0.31 0 0);
+  --ring: oklch(0.78 0 0);
+  --shadow-glow: 0 0 8px oklch(0.78 0 0);
+}
+
+/* ---- Акценты схем в светлой теме ---- */
+.light[data-palette="crimson"] {
+  --primary: oklch(0.55 0.22 20);
+  --accent: oklch(0.55 0.22 20);
+  --ring: oklch(0.55 0.22 20);
+}
+.light[data-palette="emerald"] {
+  --primary: oklch(0.55 0.14 165);
+  --accent: oklch(0.55 0.14 165);
+  --ring: oklch(0.55 0.14 165);
+}
+.light[data-palette="ocean"] {
+  --primary: oklch(0.55 0.14 235);
+  --accent: oklch(0.55 0.14 235);
+  --ring: oklch(0.55 0.14 235);
+}
+.light[data-palette="mono"] {
+  --primary: oklch(0.35 0 0);
+  --accent: oklch(0.35 0 0);
+  --ring: oklch(0.35 0 0);
+}
+
 
 @keyframes fade-in-up {
   from {

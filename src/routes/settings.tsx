@@ -1,8 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Bell, Globe, Moon, RotateCcw, Sun } from "lucide-react";
+import { BellRing, Globe, Lock, Moon, Palette as PaletteIcon, RotateCcw, Sun } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
-import { useSettings, type Language, type Settings } from "@/lib/app-settings";
+import { PALETTES, useSettings, type Language, type Settings } from "@/lib/app-settings";
+import { notify, requestNotificationPermission } from "@/lib/notifications";
+import { useSubscription } from "@/lib/subscription";
 
 export const Route = createFileRoute("/settings")({
   ssr: false,
@@ -97,6 +100,85 @@ function Segmented<T extends string>({
   );
 }
 
+function NotificationsSection() {
+  const { settings, update, t } = useSettings();
+  const { isPro } = useSubscription();
+  const [perm, setPerm] = useState<string>("default");
+
+  useEffect(() => {
+    if (typeof Notification !== "undefined") setPerm(Notification.permission);
+  }, []);
+
+  return (
+    <section
+      className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+      style={{ animationDelay: "0.25s" }}
+    >
+      <h2 className="mb-1 flex items-center gap-2 font-display text-lg font-bold">
+        <BellRing className="size-4 text-accent" />
+        {t("notif_section")}
+      </h2>
+      {!isPro ? (
+        <p className="mb-4 flex items-center gap-2 text-xs text-muted-foreground">
+          <Lock className="size-3.5" /> {t("notif_pro")}
+        </p>
+      ) : null}
+
+      <div className={`divide-y divide-border/60 ${isPro ? "" : "pointer-events-none opacity-50"}`}>
+        <Row title={t("notif_lesson_time")} hint={t("notif_lesson_time_hint")}>
+          <Segmented
+            value={String(settings.lessonReminderMin)}
+            onChange={(v) => update({ lessonReminderMin: Number(v) })}
+            options={[
+              { id: "0", label: t("notif_off") },
+              { id: "10", label: "10" },
+              { id: "30", label: "30" },
+              { id: "60", label: "60" },
+            ]}
+          />
+        </Row>
+        <Row title={t("notif_payment")} hint={t("notif_payment_hint")}>
+          <Toggle
+            on={settings.paymentReminders}
+            onChange={(v) => update({ paymentReminders: v })}
+          />
+        </Row>
+        <Row title={t("notif_payment_day")}>
+          <select
+            value={settings.paymentDay}
+            onChange={(e) => update({ paymentDay: Number(e.target.value) })}
+            className="rounded-full border border-border bg-background px-4 py-1.5 text-xs font-semibold"
+          >
+            {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </Row>
+        <Row title={perm === "granted" ? t("notif_permission_on") : t("notif_permission")}>
+          <span className="flex flex-wrap gap-2">
+            {perm !== "granted" ? (
+              <button
+                onClick={async () => setPerm(await requestNotificationPermission())}
+                className="rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-accent-foreground"
+              >
+                {t("notif_permission")}
+              </button>
+            ) : null}
+            <button
+              onClick={() => notify(t("notif_lesson_title"), t("notif_test"))}
+              className="rounded-full border border-border px-4 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              {t("notif_test")}
+            </button>
+          </span>
+        </Row>
+      </div>
+    </section>
+  );
+}
+
 function SettingsPage() {
   const { settings, update, reset, t } = useSettings();
 
@@ -129,6 +211,38 @@ function SettingsPage() {
             <Row title={t("settings_compact")} hint={t("settings_compact_hint")}>
               <Toggle on={settings.compact} onChange={(v) => update({ compact: v })} />
             </Row>
+            <div className="py-4 last:pb-0">
+              <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                <PaletteIcon className="size-4 text-accent" />
+                {t("settings_palette")}
+              </div>
+              <div className="mb-3 text-xs text-muted-foreground">{t("settings_palette_hint")}</div>
+              <div className="flex flex-wrap gap-2">
+                {PALETTES.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => update({ palette: p.id })}
+                    className={`flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition-colors ${
+                      settings.palette === p.id
+                        ? "border-accent text-foreground"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <span className="flex">
+                      <span
+                        className="size-4 rounded-full ring-1 ring-border"
+                        style={{ background: p.colors[0] }}
+                      />
+                      <span
+                        className="-ml-1.5 size-4 rounded-full ring-1 ring-border"
+                        style={{ background: p.colors[1] }}
+                      />
+                    </span>
+                    {t(p.key)}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -184,17 +298,10 @@ function SettingsPage() {
                 ]}
               />
             </Row>
-            <Row title={t("settings_notifications")} hint={t("settings_notifications_hint")}>
-              <span className="flex items-center gap-3">
-                <Bell className="size-4 text-muted-foreground" />
-                <Toggle
-                  on={settings.notifications}
-                  onChange={(v) => update({ notifications: v })}
-                />
-              </span>
-            </Row>
           </div>
         </section>
+
+        <NotificationsSection />
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">{t("settings_saved")}</p>

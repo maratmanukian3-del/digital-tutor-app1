@@ -10,23 +10,42 @@ import {
 
 export type Theme = "dark" | "light";
 export type Language = "ru" | "uk" | "en";
+/** Цветовые схемы фона/акцента */
+export type Palette = "indigo" | "crimson" | "emerald" | "ocean" | "mono";
+
+export const PALETTES: { id: Palette; key: string; colors: [string, string] }[] = [
+  { id: "indigo", key: "palette_indigo", colors: ["#0a0a1a", "#4f46e5"] },
+  { id: "crimson", key: "palette_crimson", colors: ["#120708", "#e11d48"] },
+  { id: "emerald", key: "palette_emerald", colors: ["#04140f", "#10b981"] },
+  { id: "ocean", key: "palette_ocean", colors: ["#04121c", "#0ea5e9"] },
+  { id: "mono", key: "palette_mono", colors: ["#0c0c0c", "#a1a1aa"] },
+];
 
 export type Settings = {
   theme: Theme;
+  palette: Palette;
   language: Language;
   currency: "UAH" | "USD" | "EUR";
-  notifications: boolean;
   compact: boolean;
   weekStart: "mon" | "sun";
+  /** За сколько минут напоминать об уроке (0 — выключено) */
+  lessonReminderMin: number;
+  /** Напоминание об оплате раз в месяц */
+  paymentReminders: boolean;
+  /** День месяца для напоминания об оплате */
+  paymentDay: number;
 };
 
 const DEFAULTS: Settings = {
   theme: "dark",
+  palette: "indigo",
   language: "ru",
   currency: "UAH",
-  notifications: true,
   compact: false,
   weekStart: "mon",
+  lessonReminderMin: 30,
+  paymentReminders: true,
+  paymentDay: 1,
 };
 
 const STORAGE_KEY = "tutorflow.settings";
@@ -279,6 +298,197 @@ const strings: Record<Language, Dict> = {
   },
 };
 
+/** Дополнительные строки (уведомления и аналитика) */
+const extraStrings: Record<Language, Dict> = {
+  ru: {
+    notif_section: "Уведомления",
+    notif_pro: "Доступно в Premium Pro",
+    notif_lesson_time: "Напоминать об уроке",
+    notif_lesson_time_hint: "За сколько минут до начала",
+    notif_off: "Выкл",
+    notif_payment: "Напоминание об оплате",
+    notif_payment_hint: "Раз в месяц в выбранный день",
+    notif_payment_day: "День напоминания",
+    notif_permission: "Разрешить уведомления браузера",
+    notif_permission_on: "Уведомления разрешены",
+    notif_test: "Проверить уведомление",
+    notif_lesson_title: "Скоро урок",
+    notif_lesson_body: "начнётся через {min} мин",
+    notif_payment_title: "Напоминание об оплате",
+    notif_payment_body: "Пора выставить счета ученикам за занятия.",
+    an_total: "Всего за период",
+    an_avg: "В среднем",
+    an_best: "Лучший день",
+    an_hint: "Нажмите на столбик, чтобы увидеть уроки этого дня",
+    an_detail: "Уроки",
+    an_attended: "Был",
+    an_missed: "Пропуск",
+    an_lessons: "уроков",
+    an_sum: "Итого",
+    an_close: "Закрыть",
+  },
+  uk: {
+    notif_section: "Сповіщення",
+    notif_pro: "Доступно у Premium Pro",
+    notif_lesson_time: "Нагадувати про урок",
+    notif_lesson_time_hint: "За скільки хвилин до початку",
+    notif_off: "Вимк",
+    notif_payment: "Нагадування про оплату",
+    notif_payment_hint: "Раз на місяць у вибраний день",
+    notif_payment_day: "День нагадування",
+    notif_permission: "Дозволити сповіщення браузера",
+    notif_permission_on: "Сповіщення дозволені",
+    notif_test: "Перевірити сповіщення",
+    notif_lesson_title: "Скоро урок",
+    notif_lesson_body: "почнеться через {min} хв",
+    notif_payment_title: "Нагадування про оплату",
+    notif_payment_body: "Час виставити рахунки учням за заняття.",
+    an_total: "Усього за період",
+    an_avg: "У середньому",
+    an_best: "Найкращий день",
+    an_hint: "Натисніть на стовпчик, щоб побачити уроки цього дня",
+    an_detail: "Уроки",
+    an_attended: "Був",
+    an_missed: "Пропуск",
+    an_lessons: "уроків",
+    an_sum: "Разом",
+    an_close: "Закрити",
+  },
+  en: {
+    notif_section: "Notifications",
+    notif_pro: "Available on Premium Pro",
+    notif_lesson_time: "Lesson reminder",
+    notif_lesson_time_hint: "How long before the lesson",
+    notif_off: "Off",
+    notif_payment: "Payment reminder",
+    notif_payment_hint: "Once a month on the chosen day",
+    notif_payment_day: "Reminder day",
+    notif_permission: "Allow browser notifications",
+    notif_permission_on: "Notifications allowed",
+    notif_test: "Send a test notification",
+    notif_lesson_title: "Lesson soon",
+    notif_lesson_body: "starts in {min} min",
+    notif_payment_title: "Payment reminder",
+    notif_payment_body: "Time to invoice your students.",
+    an_total: "Total for period",
+    an_avg: "Average",
+    an_best: "Best day",
+    an_hint: "Tap a bar to see that day's lessons",
+    an_detail: "Lessons",
+    an_attended: "Attended",
+    an_missed: "Missed",
+    an_lessons: "lessons",
+    an_sum: "Total",
+    an_close: "Close",
+  },
+};
+
+/** Строки: палитры, расписание, долг */
+const moreStrings: Record<Language, Dict> = {
+  ru: {
+    nav_schedule: "Расписание",
+    settings_palette: "Цветовая схема",
+    settings_palette_hint: "Фон и акцент интерфейса",
+    palette_indigo: "Индиго",
+    palette_crimson: "Чёрно-красная",
+    palette_emerald: "Изумруд",
+    palette_ocean: "Океан",
+    palette_mono: "Графит",
+    f_weekday: "День урока",
+    f_paid: "Оплачено",
+    f_debt: "Долг",
+    weekday_none: "Не задан",
+    wd_1: "Понедельник",
+    wd_2: "Вторник",
+    wd_3: "Среда",
+    wd_4: "Четверг",
+    wd_5: "Пятница",
+    wd_6: "Суббота",
+    wd_0: "Воскресенье",
+    wd_s1: "Пн",
+    wd_s2: "Вт",
+    wd_s3: "Ср",
+    wd_s4: "Чт",
+    wd_s5: "Пт",
+    wd_s6: "Сб",
+    wd_s0: "Вс",
+    schedule_title: "Расписание",
+    schedule_sub: "Уроки по дням недели на месяц вперёд",
+    schedule_lessons: "уроков",
+    schedule_empty: "В этот день уроков нет",
+    schedule_total: "Всего за день",
+    schedule_debt_total: "Общий долг учеников",
+  },
+  uk: {
+    nav_schedule: "Розклад",
+    settings_palette: "Кольорова схема",
+    settings_palette_hint: "Фон та акцент інтерфейсу",
+    palette_indigo: "Індиго",
+    palette_crimson: "Чорно-червона",
+    palette_emerald: "Смарагд",
+    palette_ocean: "Океан",
+    palette_mono: "Графіт",
+    f_weekday: "День уроку",
+    f_paid: "Сплачено",
+    f_debt: "Борг",
+    weekday_none: "Не задано",
+    wd_1: "Понеділок",
+    wd_2: "Вівторок",
+    wd_3: "Середа",
+    wd_4: "Четвер",
+    wd_5: "П'ятниця",
+    wd_6: "Субота",
+    wd_0: "Неділя",
+    wd_s1: "Пн",
+    wd_s2: "Вт",
+    wd_s3: "Ср",
+    wd_s4: "Чт",
+    wd_s5: "Пт",
+    wd_s6: "Сб",
+    wd_s0: "Нд",
+    schedule_title: "Розклад",
+    schedule_sub: "Уроки за днями тижня на місяць уперед",
+    schedule_lessons: "уроків",
+    schedule_empty: "Цього дня уроків немає",
+    schedule_total: "Разом за день",
+    schedule_debt_total: "Загальний борг учнів",
+  },
+  en: {
+    nav_schedule: "Schedule",
+    settings_palette: "Color scheme",
+    settings_palette_hint: "Interface background and accent",
+    palette_indigo: "Indigo",
+    palette_crimson: "Black & red",
+    palette_emerald: "Emerald",
+    palette_ocean: "Ocean",
+    palette_mono: "Graphite",
+    f_weekday: "Lesson day",
+    f_paid: "Paid",
+    f_debt: "Debt",
+    weekday_none: "Not set",
+    wd_1: "Monday",
+    wd_2: "Tuesday",
+    wd_3: "Wednesday",
+    wd_4: "Thursday",
+    wd_5: "Friday",
+    wd_6: "Saturday",
+    wd_0: "Sunday",
+    wd_s1: "Mon",
+    wd_s2: "Tue",
+    wd_s3: "Wed",
+    wd_s4: "Thu",
+    wd_s5: "Fri",
+    wd_s6: "Sat",
+    wd_s0: "Sun",
+    schedule_title: "Schedule",
+    schedule_sub: "Lessons by weekday for the month ahead",
+    schedule_lessons: "lessons",
+    schedule_empty: "No lessons on this day",
+    schedule_total: "Day total",
+    schedule_debt_total: "Total student debt",
+  },
+};
+
 type Ctx = {
   settings: Settings;
   update: (patch: Partial<Settings>) => void;
@@ -305,7 +515,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     root.classList.toggle("light", settings.theme === "light");
     root.classList.toggle("dark", settings.theme === "dark");
     root.setAttribute("lang", settings.language);
-  }, [settings.theme, settings.language]);
+    root.setAttribute("data-palette", settings.palette);
+  }, [settings.theme, settings.language, settings.palette]);
 
   const update = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => {
@@ -333,7 +544,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       settings,
       update,
       reset,
-      t: (key: string) => strings[settings.language][key] ?? strings.ru[key] ?? key,
+      t: (key: string) =>
+        strings[settings.language][key] ??
+        extraStrings[settings.language][key] ??
+        moreStrings[settings.language][key] ??
+        strings.ru[key] ??
+        extraStrings.ru[key] ??
+        moreStrings.ru[key] ??
+        key,
     }),
     [settings, update, reset],
   );

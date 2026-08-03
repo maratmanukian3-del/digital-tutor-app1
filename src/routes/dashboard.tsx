@@ -26,46 +26,110 @@ export const Route = createFileRoute("/dashboard")({
   component: Dashboard,
 });
 
-function Chart({ data, cur }: { data: Point[]; cur: string }) {
+function Analytics({
+  data,
+  cur,
+  t,
+}: {
+  data: Point[];
+  cur: string;
+  t: (k: string) => string;
+}) {
+  const [active, setActive] = useState<string | null>(null);
   const max = Math.max(1, ...data.map((d) => d.income));
+  const total = data.reduce((s, d) => s + d.income, 0);
+  const avg = data.length ? Math.round(total / data.length) : 0;
+  const best = data.reduce((a, b) => (b.income > a.income ? b : a), data[0]);
+  const point = data.find((d) => d.label === active) ?? null;
+  const fmt = (n: number) => `${n.toLocaleString("uk-UA")} ${cur}`;
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div>
-        <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {cur}
-        </div>
-        <div className="flex h-40 items-end gap-2">
-          {data.map((d) => (
-            <div key={d.label} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
-              <span className="text-[10px] font-semibold text-muted-foreground">{d.income}</span>
+    <div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[
+          { label: t("an_total"), value: fmt(total) },
+          { label: t("an_avg"), value: fmt(avg) },
+          { label: t("an_best"), value: best ? `${best.label} · ${fmt(best.income)}` : "—" },
+        ].map((s) => (
+          <div key={s.label} className="rounded-xl border border-border/60 p-4">
+            <div className="text-xs text-muted-foreground">{s.label}</div>
+            <div className="mt-1 font-display text-lg font-bold">{s.value}</div>
+          </div>
+        ))}
+      </div>
+
+      <p className="mt-5 text-xs text-muted-foreground">{t("an_hint")}</p>
+
+      <div className="mt-3 flex h-48 items-end gap-2">
+        {data.map((d) => {
+          const on = d.label === active;
+          return (
+            <button
+              key={d.label}
+              onClick={() => setActive(on ? null : d.label)}
+              aria-pressed={on}
+              className="flex h-full flex-1 cursor-pointer flex-col items-center justify-end gap-1.5 rounded-lg px-1 py-1 transition-colors hover:bg-accent/10"
+            >
+              <span className="text-[10px] font-semibold">{d.income.toLocaleString("uk-UA")}</span>
               <div
-                className="w-full min-h-1 flex-none rounded-t-md bg-accent transition-all"
+                className={`w-full min-h-1 flex-none rounded-t-md transition-all ${
+                  on ? "bg-accent" : "bg-accent/60"
+                }`}
                 style={{ height: `${Math.max(6, Math.round((d.income / max) * 110))}px` }}
               />
-              <span className="text-[11px] text-muted-foreground">{d.label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div>
-        <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          %
-        </div>
-        <div className="flex h-40 items-end gap-2">
-          {data.map((d) => (
-            <div key={d.label} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
-              <span className="text-[10px] font-semibold text-muted-foreground">
-                {d.attendance}%
+              <span className="text-[10px] text-muted-foreground">{d.attendance}%</span>
+              <span className={`text-[11px] ${on ? "font-bold text-accent" : "text-muted-foreground"}`}>
+                {d.label}
               </span>
-              <div
-                className="w-full min-h-1 flex-none rounded-t-md bg-accent/40 transition-all"
-                style={{ height: `${Math.max(6, Math.round(d.attendance * 1.1))}px` }}
-              />
-              <span className="text-[11px] text-muted-foreground">{d.label}</span>
-            </div>
-          ))}
-        </div>
+            </button>
+          );
+        })}
       </div>
+
+      {point ? (
+        <div className="mt-5 rounded-xl border border-border/60 bg-background/40 p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="font-display text-sm font-bold">
+              {point.label} · {t("an_detail")}
+            </div>
+            <button
+              onClick={() => setActive(null)}
+              className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:text-foreground"
+            >
+              {t("an_close")}
+            </button>
+          </div>
+          <ul className="divide-y divide-border/60">
+            {point.entries.map((e) => (
+              <li key={e.id} className="flex items-center justify-between gap-3 py-2.5">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">{e.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {e.time} · {t("level")} {e.level}
+                    {e.count > 1 ? ` · ${e.count} ${t("an_lessons")}` : ""}
+                  </span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      e.attended
+                        ? "bg-accent/15 text-accent"
+                        : "bg-muted text-muted-foreground line-through"
+                    }`}
+                  >
+                    {e.attended ? t("an_attended") : t("an_missed")}
+                  </span>
+                  <span className="text-sm font-semibold">{fmt(e.amount)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-sm font-bold">
+            <span>{t("an_sum")}</span>
+            <span>{fmt(point.income)}</span>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -151,7 +215,7 @@ function Dashboard() {
           </div>
 
           {isPro ? (
-            <Chart data={range === "week" ? weekSeries : monthSeries} cur={cur} />
+            <Analytics data={range === "week" ? weekSeries : monthSeries} cur={cur} t={t} />
           ) : (
             <div className="flex flex-col items-start gap-4 rounded-xl border border-dashed border-border p-6">
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
