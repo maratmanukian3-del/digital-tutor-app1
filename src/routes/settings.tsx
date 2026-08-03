@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Bell, BellRing, Globe, Lock, Moon, RotateCcw, Sun } from "lucide-react";
+import { BellRing, Globe, Lock, Moon, Palette as PaletteIcon, RotateCcw, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
-import { useSettings, type Language, type Settings } from "@/lib/app-settings";
+import { PALETTES, useSettings, type Language, type Settings } from "@/lib/app-settings";
 import { notify, requestNotificationPermission } from "@/lib/notifications";
 import { useSubscription } from "@/lib/subscription";
 
@@ -211,6 +211,38 @@ function SettingsPage() {
             <Row title={t("settings_compact")} hint={t("settings_compact_hint")}>
               <Toggle on={settings.compact} onChange={(v) => update({ compact: v })} />
             </Row>
+            <div className="py-4 last:pb-0">
+              <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                <PaletteIcon className="size-4 text-accent" />
+                {t("settings_palette")}
+              </div>
+              <div className="mb-3 text-xs text-muted-foreground">{t("settings_palette_hint")}</div>
+              <div className="flex flex-wrap gap-2">
+                {PALETTES.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => update({ palette: p.id })}
+                    className={`flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition-colors ${
+                      settings.palette === p.id
+                        ? "border-accent text-foreground"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <span className="flex">
+                      <span
+                        className="size-4 rounded-full ring-1 ring-border"
+                        style={{ background: p.colors[0] }}
+                      />
+                      <span
+                        className="-ml-1.5 size-4 rounded-full ring-1 ring-border"
+                        style={{ background: p.colors[1] }}
+                      />
+                    </span>
+                    {t(p.key)}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -265,15 +297,6 @@ function SettingsPage() {
                   { id: "sun", label: t("week_sun") },
                 ]}
               />
-            </Row>
-            <Row title={t("settings_notifications")} hint={t("settings_notifications_hint")}>
-              <span className="flex items-center gap-3">
-                <Bell className="size-4 text-muted-foreground" />
-                <Toggle
-                  on={settings.notifications}
-                  onChange={(v) => update({ notifications: v })}
-                />
-              </span>
             </Row>
           </div>
         </section>
