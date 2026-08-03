@@ -157,43 +157,65 @@ function Index() {
           </div>
         </section>
 
-        <section id="premium" className="mx-auto max-w-md">
-          <div
-            className="animate-rise relative overflow-hidden rounded-3xl bg-gradient-to-b from-surface to-background p-px ring-1 ring-border"
-            style={{ animationDelay: "0.7s", animationDuration: "0.8s" }}
-          >
-            <div className="absolute inset-0 bg-accent/5" />
-            <div className="relative rounded-[23px] bg-surface p-8 sm:p-10">
-              <div className="mb-8 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
-                <div className="min-w-0">
-                  <h2 className="font-display text-2xl font-bold">Premium</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Для активной практики</p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <div className="text-2xl font-bold sm:text-3xl">200 грн</div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-accent">
-                    в месяц
-                  </div>
-                </div>
-              </div>
-
-              <ul className="mb-10 space-y-4">
-                {premiumPerks.map((perk) => (
-                  <li key={perk} className="flex items-center gap-3 text-sm">
-                    <div className="dot-glow size-1.5 shrink-0 rounded-full bg-accent" />
-                    <span>{perk}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <Link
-                to="/premium"
-                className="block w-full rounded-xl border border-accent/40 bg-accent/10 py-4 text-center text-sm font-bold transition-all hover:bg-accent hover:text-accent-foreground"
-              >
-                Выбрать Premium
-              </Link>
-            </div>
+        <section id="premium">
+          <div className="mb-10 text-center">
+            <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Три тарифа — под любую загрузку
+            </h2>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Начните бесплатно и переходите на Premium, когда учеников станет больше. Отмена в
+              любой момент.
+            </p>
           </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            {plans.map((plan, i) => (
+              <div
+                key={plan.name}
+                className={`animate-rise relative flex flex-col rounded-3xl bg-surface p-8 ring-1 transition-all hover:-translate-y-1 ${
+                  plan.featured ? "ring-accent/60" : "ring-border hover:ring-accent/40"
+                }`}
+                style={{ animationDelay: `${0.6 + i * 0.1}s` }}
+              >
+                {plan.featured ? (
+                  <span className="absolute -top-3 left-8 rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent-foreground">
+                    Популярный
+                  </span>
+                ) : null}
+                <h3 className="font-display text-xl font-bold">{plan.name}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{plan.tagline}</p>
+                <div className="mt-6 flex items-end gap-2">
+                  <span className="font-display text-3xl font-extrabold">{plan.price}</span>
+                  <span className="pb-1 text-xs font-semibold uppercase tracking-wider text-accent">
+                    в месяц
+                  </span>
+                </div>
+                <ul className="my-8 space-y-4">
+                  {plan.perks.map((perk) => (
+                    <li key={perk} className="flex items-center gap-3 text-sm">
+                      <div className="dot-glow size-1.5 shrink-0 rounded-full bg-accent" />
+                      <span>{perk}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  to={plan.name === "Free" ? "/dashboard" : "/premium"}
+                  className={`mt-auto block w-full rounded-xl py-4 text-center text-sm font-bold transition-all ${
+                    plan.featured
+                      ? "bg-accent text-accent-foreground hover:opacity-90"
+                      : "border border-accent/40 bg-accent/10 hover:bg-accent hover:text-accent-foreground"
+                  }`}
+                >
+                  {plan.cta}
+                </Link>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-8 text-center text-xs text-muted-foreground">
+            Оплата помесячно или за год — 2 месяца в подарок. Доступ сохраняется до конца
+            оплаченного периода.
+          </p>
         </section>
       </main>
 
