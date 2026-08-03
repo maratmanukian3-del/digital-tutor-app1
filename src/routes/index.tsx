@@ -56,10 +56,31 @@ const features: { icon: LucideIcon; title: string; text: string; delay: string }
   },
 ];
 
-const premiumPerks = [
-  "Неограниченное количество учеников",
-  "Напоминания и статистика доходов",
-  "Резервное копирование и экспорт отчётов",
+const plans = [
+  {
+    name: "Free",
+    price: "0 грн",
+    tagline: "Чтобы попробовать",
+    perks: ["До 3 учеников", "Уроки и домашние задания", "Подсчёт дохода за день"],
+    featured: false,
+    cta: "Начать бесплатно",
+  },
+  {
+    name: "Premium",
+    price: "200 грн",
+    tagline: "Для активной практики",
+    perks: ["До 7 учеников", "Напоминания об уроках", "Экспорт и расписание на месяц"],
+    featured: true,
+    cta: "Выбрать Premium",
+  },
+  {
+    name: "Premium Pro",
+    price: "350 грн",
+    tagline: "Для полной загрузки",
+    perks: ["Безлимит учеников", "История оплат и долги", "Аналитика дохода и посещаемости"],
+    featured: false,
+    cta: "Выбрать Premium Pro",
+  },
 ];
 
 function Index() {
