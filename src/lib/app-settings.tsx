@@ -409,7 +409,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     root.classList.toggle("light", settings.theme === "light");
     root.classList.toggle("dark", settings.theme === "dark");
     root.setAttribute("lang", settings.language);
-  }, [settings.theme, settings.language]);
+    root.setAttribute("data-palette", settings.palette);
+  }, [settings.theme, settings.language, settings.palette]);
 
   const update = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => {

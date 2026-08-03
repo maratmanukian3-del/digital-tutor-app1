@@ -57,7 +57,7 @@ export function NotificationsRunner() {
   useEffect(() => {
     const tick = () => {
       const { settings: s, lessons: ls, isPro: pro, t: tr } = ref.current;
-      if (!pro || !s.notifications) return;
+      if (!pro) return;
       const now = new Date();
       const today = now.toISOString().slice(0, 10);
 
