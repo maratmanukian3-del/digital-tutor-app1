@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
-import { useTutorData, type Student } from "@/lib/tutor-data";
+import { studentDebt, useTutorData, type Student } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/students")({
   ssr: false,
@@ -108,7 +108,38 @@ function EditCard({
             onChange={(e) => setDraft({ ...draft, homework: e.target.value })}
           />
         </Field>
+        <Field label={t("f_weekday")}>
+          <select
+            className={inputClass}
+            value={String(draft.weekday ?? -1)}
+            onChange={(e) => setDraft({ ...draft, weekday: Number(e.target.value) })}
+          >
+            <option value="-1">{t("weekday_none")}</option>
+            {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+              <option key={d} value={d}>
+                {t(`wd_${d}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={`${t("f_paid")} (${cur})`}>
+          <input
+            type="number"
+            min={0}
+            step="0.5"
+            className={inputClass}
+            value={draft.paid ?? 0}
+            onChange={(e) => setDraft({ ...draft, paid: Number(e.target.value) })}
+          />
+        </Field>
+        <div className="sm:col-span-2 rounded-lg border border-border/60 px-3 py-2 text-xs">
+          <span className="text-muted-foreground">{t("f_debt")}: </span>
+          <span className={studentDebt(draft) > 0 ? "font-bold text-destructive" : "font-bold"}>
+            {studentDebt(draft).toLocaleString("uk-UA")} {cur}
+          </span>
+        </div>
         <div className="sm:col-span-2">
+
           <Field label={t("f_note")}>
             <input
               className={inputClass}
@@ -197,7 +228,15 @@ function StudentsPage() {
                     {s.age} {t("years")} · {s.price.toLocaleString("uk-UA")} {cur} {t("per_lesson")} ·{" "}
                     {s.time}
                   </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {s.weekday != null && s.weekday >= 0 ? t(`wd_${s.weekday}`) : t("weekday_none")}
+                    {" · "}
+                    <span className={studentDebt(s) > 0 ? "font-semibold text-destructive" : ""}>
+                      {t("f_debt")}: {studentDebt(s).toLocaleString("uk-UA")} {cur}
+                    </span>
+                  </p>
                   <p className="mt-3 text-sm">{s.note}</p>
+
                   <button
                     onClick={() => setEditing(s.id)}
                     className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
