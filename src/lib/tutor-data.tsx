@@ -87,7 +87,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Student[];
-        if (Array.isArray(parsed) && parsed.length) setStudents(parsed);
+        if (Array.isArray(parsed)) setStudents(parsed);
       }
     } catch {
       /* ignore */
