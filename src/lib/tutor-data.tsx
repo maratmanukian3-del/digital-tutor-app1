@@ -19,8 +19,10 @@ export type Student = {
   homework: string;
   submitted: boolean;
   done: boolean;
-  /** День недели урока: 0 — вс, 1 — пн … 6 — сб, -1 — не задан */
+  /** День недели урока: 0 — вс, 1 — пн … 6 — сб, -1 — не задан (устаревшее поле) */
   weekday?: number;
+  /** Дни недели урока — можно несколько */
+  weekdays?: number[];
   /** Сколько ученик уже оплатил за урок */
   paid?: number;
   /** ISO дата начала занятий — используется для статистики новых/постоянных учеников */
@@ -32,8 +34,15 @@ export function studentDebt(s: Student): number {
   return Math.max(0, (Number(s.price) || 0) - (Number(s.paid) || 0));
 }
 
+/** Дни недели ученика с поддержкой старого одиночного поля */
+export function studentWeekdays(s: Student): number[] {
+  if (Array.isArray(s.weekdays)) return s.weekdays.filter((d) => d >= 0 && d <= 6);
+  return s.weekday != null && s.weekday >= 0 ? [s.weekday] : [];
+}
+
 /** Ученик считается новым первые 30 дней занятий */
 export const NEW_STUDENT_DAYS = 30;
+
 
 /** Одна строка в детализации столбика графика */
 export type SeriesEntry = {
