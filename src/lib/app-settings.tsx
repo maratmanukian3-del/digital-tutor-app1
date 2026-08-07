@@ -418,6 +418,13 @@ const moreStrings: Record<Language, Dict> = {
     schedule_empty: "В этот день уроков нет",
     schedule_total: "Всего за день",
     schedule_debt_total: "Общий долг учеников",
+    f_weekdays: "Дни урока",
+    weekdays_hint: "Можно выбрать несколько дней",
+    range_week: "Неделя",
+    range_month: "Месяц",
+    range_quarter: "Квартал",
+    schedule_period_total: "Всего за период",
+
   },
   uk: {
     nav_schedule: "Розклад",
@@ -452,6 +459,13 @@ const moreStrings: Record<Language, Dict> = {
     schedule_empty: "Цього дня уроків немає",
     schedule_total: "Разом за день",
     schedule_debt_total: "Загальний борг учнів",
+    f_weekdays: "Дні уроку",
+    weekdays_hint: "Можна обрати кілька днів",
+    range_week: "Тиждень",
+    range_month: "Місяць",
+    range_quarter: "Квартал",
+    schedule_period_total: "Разом за період",
+
   },
   en: {
     nav_schedule: "Schedule",
@@ -486,6 +500,13 @@ const moreStrings: Record<Language, Dict> = {
     schedule_empty: "No lessons on this day",
     schedule_total: "Day total",
     schedule_debt_total: "Total student debt",
+    f_weekdays: "Lesson days",
+    weekdays_hint: "You can pick several days",
+    range_week: "Week",
+    range_month: "Month",
+    range_quarter: "Quarter",
+    schedule_period_total: "Period total",
+
   },
 };
 
