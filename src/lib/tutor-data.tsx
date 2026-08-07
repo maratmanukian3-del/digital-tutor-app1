@@ -125,7 +125,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
           homework: "",
           submitted: false,
           done: false,
-          weekday: 1,
+          weekdays: [],
           paid: 0,
           since: new Date().toISOString().slice(0, 10),
         },
