@@ -252,7 +252,12 @@ function StudentsPage() {
                     {s.time}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {s.weekday != null && s.weekday >= 0 ? t(`wd_${s.weekday}`) : t("weekday_none")}
+                    {studentWeekdays(s).length
+                      ? studentWeekdays(s)
+                          .map((d) => t(`wd_s${d}`))
+                          .join(", ")
+                      : t("weekday_none")}
+
                     {" · "}
                     <span className={studentDebt(s) > 0 ? "font-semibold text-destructive" : ""}>
                       {t("f_debt")}: {studentDebt(s).toLocaleString("uk-UA")} {cur}
