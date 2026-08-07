@@ -59,55 +59,10 @@ export type SeriesEntry = {
 
 export type Point = { label: string; income: number; attendance: number; entries: SeriesEntry[] };
 
-const DEFAULT_STUDENTS: Student[] = [
-  {
-    id: "s1",
-    name: "Аня К.",
-    age: 14,
-    level: "B1",
-    price: 400,
-    time: "10:00",
-    note: "Готовим ВНО",
-    homework: "Unit 5, ex. 3–6",
-    submitted: true,
-    done: true,
-    weekday: 1,
-    paid: 400,
-    since: "2024-09-02",
-  },
-  {
-    id: "s2",
-    name: "Максим Д.",
-    age: 9,
-    level: "A2",
-    price: 400,
-    time: "14:30",
-    note: "Игровые задания",
-    homework: "Карточки: family",
-    submitted: false,
-    done: true,
-    weekday: 3,
-    paid: 100,
-    since: "2025-01-15",
-  },
-  {
-    id: "s3",
-    name: "Ирина С.",
-    age: 31,
-    level: "C1",
-    price: 500,
-    time: "18:00",
-    note: "Business English",
-    homework: "Эссе 180 слов",
-    submitted: false,
-    done: false,
-    weekday: 5,
-    paid: 0,
-    since: "2025-07-15",
-  },
-];
+const DEFAULT_STUDENTS: Student[] = [];
 
-const STORAGE_KEY = "tutorflow.students";
+const STORAGE_KEY = "tutorflow.students.v2";
+
 
 type Ctx = {
   students: Student[];
