@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
-import { studentDebt, useTutorData, type Student } from "@/lib/tutor-data";
+import { studentDebt, studentWeekdays, useTutorData, type Student } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/students")({
   ssr: false,
@@ -55,7 +55,9 @@ function EditCard({
   const { t, settings } = useSettings();
   const { updateStudent, removeStudent } = useTutorData();
   const [draft, setDraft] = useState(student);
+  const days = studentWeekdays(draft);
   const cur = CURRENCY_SYMBOL[settings.currency];
+
 
   return (
     <div className="rounded-xl border border-accent/40 p-5">
