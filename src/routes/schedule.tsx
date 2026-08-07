@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
-import { studentDebt, useTutorData } from "@/lib/tutor-data";
+import { studentDebt, studentWeekdays, useTutorData } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/schedule")({
   ssr: false,
@@ -25,21 +25,33 @@ export const Route = createFileRoute("/schedule")({
   component: SchedulePage,
 });
 
+/** Сколько раз повторяется день недели в выбранном периоде */
+const RANGE_WEEKS = { week: 1, month: 4, quarter: 13 } as const;
+type RangeKey = keyof typeof RANGE_WEEKS;
+
 function SchedulePage() {
   const { t, settings } = useSettings();
   const { students } = useTutorData();
   const cur = CURRENCY_SYMBOL[settings.currency];
   const order = settings.weekStart === "sun" ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 0];
   const [open, setOpen] = useState<number | null>(order[0] ?? 1);
+  const [range, setRange] = useState<RangeKey>("week");
+  const mult = RANGE_WEEKS[range];
 
   const byDay = (d: number) =>
     students
-      .filter((s) => (s.weekday ?? -1) === d)
+      .filter((s) => studentWeekdays(s).includes(d))
       .sort((a, b) => a.time.localeCompare(b.time));
 
   const debtTotal = students.reduce((sum, s) => sum + studentDebt(s), 0);
   const active = open == null ? [] : byDay(open);
-  const dayTotal = active.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+  const dayTotal = active.reduce((sum, s) => sum + (Number(s.price) || 0), 0) * mult;
+  const periodTotal =
+    order.reduce(
+      (sum, d) => sum + byDay(d).reduce((s2, st) => s2 + (Number(st.price) || 0), 0),
+      0,
+    ) * mult;
+  const fmt = (n: number) => `${n.toLocaleString("uk-UA")} ${cur}`;
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
@@ -55,11 +67,28 @@ function SchedulePage() {
           className="animate-rise mt-8 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
           style={{ animationDelay: "0.1s" }}
         >
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
-              <CalendarRange className="size-4 text-accent" />
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
+                <CalendarRange className="size-4 text-accent" />
+              </div>
+              <h2 className="font-display text-lg font-bold">{t("schedule_title")}</h2>
             </div>
-            <h2 className="font-display text-lg font-bold">{t("schedule_title")}</h2>
+            <div className="flex rounded-full bg-background/60 p-1 ring-1 ring-border">
+              {(["week", "month", "quarter"] as const).map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setRange(r)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    range === r
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {t(`range_${r}`)}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
@@ -71,17 +100,20 @@ function SchedulePage() {
                   key={d}
                   onClick={() => setOpen(on ? null : d)}
                   className={`rounded-xl border p-3 text-left transition-colors ${
-                    on
-                      ? "border-accent bg-accent/10"
-                      : "border-border/60 hover:border-accent/40"
+                    on ? "border-accent bg-accent/10" : "border-border/60 hover:border-accent/40"
                   }`}
                 >
                   <div className="text-xs font-semibold text-muted-foreground">{t(`wd_s${d}`)}</div>
-                  <div className="mt-1 font-display text-2xl font-bold">{list.length}</div>
+                  <div className="mt-1 font-display text-2xl font-bold">{list.length * mult}</div>
                   <div className="text-[11px] text-muted-foreground">{t("schedule_lessons")}</div>
                 </button>
               );
             })}
+          </div>
+
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-border/60 px-4 py-3 text-sm font-bold">
+            <span>{t("schedule_period_total")}</span>
+            <span>{fmt(periodTotal)}</span>
           </div>
 
           {open != null ? (
@@ -102,18 +134,23 @@ function SchedulePage() {
                         <span className="shrink-0 font-display text-sm font-bold text-accent">
                           {s.time}
                         </span>
-                        <span className="truncate text-sm font-semibold">{s.name}</span>
+                        <span className="truncate text-sm font-semibold">
+                          {s.name}
+                          {mult > 1 ? (
+                            <span className="ml-2 text-xs font-normal text-muted-foreground">
+                              ×{mult}
+                            </span>
+                          ) : null}
+                        </span>
                         <span className="shrink-0 text-sm font-semibold">
-                          {s.price.toLocaleString("uk-UA")} {cur}
+                          {fmt((Number(s.price) || 0) * mult)}
                         </span>
                       </li>
                     ))}
                   </ul>
                   <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-sm font-bold">
                     <span>{t("schedule_total")}</span>
-                    <span>
-                      {dayTotal.toLocaleString("uk-UA")} {cur}
-                    </span>
+                    <span>{fmt(dayTotal)}</span>
                   </div>
                 </>
               )}
@@ -128,11 +165,9 @@ function SchedulePage() {
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm font-semibold">{t("schedule_debt_total")}</span>
             <span
-              className={`font-display text-xl font-bold ${
-                debtTotal > 0 ? "text-destructive" : ""
-              }`}
+              className={`font-display text-xl font-bold ${debtTotal > 0 ? "text-destructive" : ""}`}
             >
-              {debtTotal.toLocaleString("uk-UA")} {cur}
+              {fmt(debtTotal)}
             </span>
           </div>
         </section>

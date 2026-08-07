@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { BarChart3, CalendarClock, Check, Lock, TrendingUp, Users } from "lucide-react";
+import { BarChart3, CalendarClock, Check, Lock, TrendingUp } from "lucide-react";
 import { useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
@@ -136,8 +136,8 @@ function Analytics({
 
 function Dashboard() {
   const { t, settings } = useSettings();
-  const { lessons, income, counts, updateStudent, weekSeries, monthSeries, studentStats } =
-    useTutorData();
+  const { lessons, income, counts, updateStudent, weekSeries, monthSeries } = useTutorData();
+
   const { isPro } = useSubscription();
   const [range, setRange] = useState<"week" | "month">("week");
   const cur = CURRENCY_SYMBOL[settings.currency];
@@ -231,33 +231,8 @@ function Dashboard() {
           )}
         </section>
 
-        <section
-          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
-          style={{ animationDelay: "0.4s" }}
-        >
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
-              <Users className="size-4 text-accent" />
-            </div>
-            <h2 className="font-display text-lg font-bold">{t("students_stats")}</h2>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {[
-              { label: t("students_regular"), value: studentStats.regular },
-              { label: t("students_new"), value: studentStats.fresh },
-              { label: "%", value: `${studentStats.newShare}%` },
-            ].map((b) => (
-              <div key={b.label} className="rounded-xl border border-border/60 p-4">
-                <div className="font-display text-2xl font-bold">{b.value}</div>
-                <div className="mt-1 text-xs text-muted-foreground">{b.label}</div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-background/60">
-            <div className="bg-accent" style={{ width: `${100 - studentStats.newShare}%` }} />
-            <div className="bg-accent/40" style={{ width: `${studentStats.newShare}%` }} />
-          </div>
-        </section>
+
+
 
         <section
           className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"

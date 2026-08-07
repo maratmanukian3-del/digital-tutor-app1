@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
-import { studentDebt, useTutorData, type Student } from "@/lib/tutor-data";
+import { studentDebt, studentWeekdays, useTutorData, type Student } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/students")({
   ssr: false,
@@ -55,7 +55,9 @@ function EditCard({
   const { t, settings } = useSettings();
   const { updateStudent, removeStudent } = useTutorData();
   const [draft, setDraft] = useState(student);
+  const days = studentWeekdays(draft);
   const cur = CURRENCY_SYMBOL[settings.currency];
+
 
   return (
     <div className="rounded-xl border border-accent/40 p-5">
@@ -72,9 +74,10 @@ function EditCard({
             type="number"
             min={0}
             step="0.5"
+            placeholder="0"
             className={inputClass}
-            value={draft.price}
-            onChange={(e) => setDraft({ ...draft, price: Number(e.target.value) })}
+            value={draft.price === 0 ? "" : String(draft.price)}
+            onChange={(e) => setDraft({ ...draft, price: Number(e.target.value) || 0 })}
           />
         </Field>
         <Field label={t("f_time")}>
@@ -96,9 +99,10 @@ function EditCard({
           <input
             type="number"
             min={0}
+            placeholder="0"
             className={inputClass}
-            value={draft.age}
-            onChange={(e) => setDraft({ ...draft, age: Number(e.target.value) })}
+            value={draft.age === 0 ? "" : String(draft.age)}
+            onChange={(e) => setDraft({ ...draft, age: Number(e.target.value) || 0 })}
           />
         </Field>
         <Field label={t("f_homework")}>
@@ -108,30 +112,49 @@ function EditCard({
             onChange={(e) => setDraft({ ...draft, homework: e.target.value })}
           />
         </Field>
-        <Field label={t("f_weekday")}>
-          <select
-            className={inputClass}
-            value={String(draft.weekday ?? -1)}
-            onChange={(e) => setDraft({ ...draft, weekday: Number(e.target.value) })}
-          >
-            <option value="-1">{t("weekday_none")}</option>
-            {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-              <option key={d} value={d}>
-                {t(`wd_${d}`)}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <div className="sm:col-span-2">
+          <Field label={t("f_weekdays")}>
+            <div className="flex flex-wrap gap-2">
+              {[1, 2, 3, 4, 5, 6, 0].map((d) => {
+                const on = days.includes(d);
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        weekday: undefined,
+                        weekdays: on ? days.filter((x) => x !== d) : [...days, d].sort(),
+                      })
+                    }
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      on
+                        ? "border-accent bg-accent text-accent-foreground"
+                        : "border-border text-muted-foreground hover:border-accent/40"
+                    }`}
+                  >
+                    {t(`wd_s${d}`)}
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
+          <p className="mt-1 text-[11px] text-muted-foreground">{t("weekdays_hint")}</p>
+        </div>
         <Field label={`${t("f_paid")} (${cur})`}>
           <input
             type="number"
             min={0}
             step="0.5"
+            placeholder="0"
             className={inputClass}
-            value={draft.paid ?? 0}
-            onChange={(e) => setDraft({ ...draft, paid: Number(e.target.value) })}
+            value={!draft.paid ? "" : String(draft.paid)}
+            onChange={(e) => setDraft({ ...draft, paid: Number(e.target.value) || 0 })}
           />
         </Field>
+
         <div className="sm:col-span-2 rounded-lg border border-border/60 px-3 py-2 text-xs">
           <span className="text-muted-foreground">{t("f_debt")}: </span>
           <span className={studentDebt(draft) > 0 ? "font-bold text-destructive" : "font-bold"}>
@@ -229,7 +252,12 @@ function StudentsPage() {
                     {s.time}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {s.weekday != null && s.weekday >= 0 ? t(`wd_${s.weekday}`) : t("weekday_none")}
+                    {studentWeekdays(s).length
+                      ? studentWeekdays(s)
+                          .map((d) => t(`wd_s${d}`))
+                          .join(", ")
+                      : t("weekday_none")}
+
                     {" · "}
                     <span className={studentDebt(s) > 0 ? "font-semibold text-destructive" : ""}>
                       {t("f_debt")}: {studentDebt(s).toLocaleString("uk-UA")} {cur}

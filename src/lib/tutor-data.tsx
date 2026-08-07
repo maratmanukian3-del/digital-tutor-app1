@@ -19,8 +19,10 @@ export type Student = {
   homework: string;
   submitted: boolean;
   done: boolean;
-  /** День недели урока: 0 — вс, 1 — пн … 6 — сб, -1 — не задан */
+  /** День недели урока: 0 — вс, 1 — пн … 6 — сб, -1 — не задан (устаревшее поле) */
   weekday?: number;
+  /** Дни недели урока — можно несколько */
+  weekdays?: number[];
   /** Сколько ученик уже оплатил за урок */
   paid?: number;
   /** ISO дата начала занятий — используется для статистики новых/постоянных учеников */
@@ -32,8 +34,15 @@ export function studentDebt(s: Student): number {
   return Math.max(0, (Number(s.price) || 0) - (Number(s.paid) || 0));
 }
 
+/** Дни недели ученика с поддержкой старого одиночного поля */
+export function studentWeekdays(s: Student): number[] {
+  if (Array.isArray(s.weekdays)) return s.weekdays.filter((d) => d >= 0 && d <= 6);
+  return s.weekday != null && s.weekday >= 0 ? [s.weekday] : [];
+}
+
 /** Ученик считается новым первые 30 дней занятий */
 export const NEW_STUDENT_DAYS = 30;
+
 
 /** Одна строка в детализации столбика графика */
 export type SeriesEntry = {
@@ -50,55 +59,10 @@ export type SeriesEntry = {
 
 export type Point = { label: string; income: number; attendance: number; entries: SeriesEntry[] };
 
-const DEFAULT_STUDENTS: Student[] = [
-  {
-    id: "s1",
-    name: "Аня К.",
-    age: 14,
-    level: "B1",
-    price: 400,
-    time: "10:00",
-    note: "Готовим ВНО",
-    homework: "Unit 5, ex. 3–6",
-    submitted: true,
-    done: true,
-    weekday: 1,
-    paid: 400,
-    since: "2024-09-02",
-  },
-  {
-    id: "s2",
-    name: "Максим Д.",
-    age: 9,
-    level: "A2",
-    price: 400,
-    time: "14:30",
-    note: "Игровые задания",
-    homework: "Карточки: family",
-    submitted: false,
-    done: true,
-    weekday: 3,
-    paid: 100,
-    since: "2025-01-15",
-  },
-  {
-    id: "s3",
-    name: "Ирина С.",
-    age: 31,
-    level: "C1",
-    price: 500,
-    time: "18:00",
-    note: "Business English",
-    homework: "Эссе 180 слов",
-    submitted: false,
-    done: false,
-    weekday: 5,
-    paid: 0,
-    since: "2025-07-15",
-  },
-];
+const DEFAULT_STUDENTS: Student[] = [];
 
-const STORAGE_KEY = "tutorflow.students";
+const STORAGE_KEY = "tutorflow.students.v2";
+
 
 type Ctx = {
   students: Student[];
@@ -123,7 +87,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Student[];
-        if (Array.isArray(parsed) && parsed.length) setStudents(parsed);
+        if (Array.isArray(parsed)) setStudents(parsed);
       }
     } catch {
       /* ignore */
@@ -161,7 +125,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
           homework: "",
           submitted: false,
           done: false,
-          weekday: 1,
+          weekdays: [],
           paid: 0,
           since: new Date().toISOString().slice(0, 10),
         },
