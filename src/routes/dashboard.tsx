@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { BarChart3, CalendarClock, Check, Lock, TrendingUp, Users } from "lucide-react";
+import { BarChart3, CalendarClock, Check, Lock, TrendingUp } from "lucide-react";
 import { useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
@@ -136,8 +136,8 @@ function Analytics({
 
 function Dashboard() {
   const { t, settings } = useSettings();
-  const { lessons, income, counts, updateStudent, weekSeries, monthSeries, studentStats } =
-    useTutorData();
+  const { lessons, income, counts, updateStudent, weekSeries, monthSeries } = useTutorData();
+
   const { isPro } = useSubscription();
   const [range, setRange] = useState<"week" | "month">("week");
   const cur = CURRENCY_SYMBOL[settings.currency];
