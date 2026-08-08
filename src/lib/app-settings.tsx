@@ -752,9 +752,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         strings[settings.language][key] ??
         extraStrings[settings.language][key] ??
         moreStrings[settings.language][key] ??
+        uiStrings[settings.language][key] ??
         strings.ru[key] ??
         extraStrings.ru[key] ??
         moreStrings.ru[key] ??
+        uiStrings.ru[key] ??
+
         key,
     }),
     [settings, update, reset],
