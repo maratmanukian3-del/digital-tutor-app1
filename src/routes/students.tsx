@@ -105,13 +105,19 @@ function EditCard({
             onChange={(e) => setDraft({ ...draft, age: Number(e.target.value) || 0 })}
           />
         </Field>
-        <Field label={t("f_homework")}>
-          <input
-            className={inputClass}
-            value={draft.homework}
-            onChange={(e) => setDraft({ ...draft, homework: e.target.value })}
-          />
-        </Field>
+        <div className="sm:col-span-2">
+          <Field label={t("f_materials")}>
+            <textarea
+              rows={3}
+              placeholder={t("materials_hint")}
+              className={inputClass}
+              value={draft.materials ?? ""}
+              onChange={(e) => setDraft({ ...draft, materials: e.target.value })}
+            />
+          </Field>
+          <p className="mt-1 text-[11px] text-muted-foreground">{t("materials_hint")}</p>
+        </div>
+
         <div className="sm:col-span-2">
           <Field label={t("f_weekdays")}>
             <div className="flex flex-wrap gap-2">
