@@ -353,8 +353,9 @@ function SettingsPage() {
             >
               {t("support_btn")}
             </button>
-
+          </div>
         </section>
+
 
         <NotificationsSection />
 
