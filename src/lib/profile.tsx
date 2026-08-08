@@ -1,0 +1,85 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+
+export type Profile = {
+  nickname: string;
+  fullName: string;
+  age: number;
+  city: string;
+  email: string;
+  phone: string;
+  bio: string;
+  /** data-URL аватарки */
+  avatar: string;
+};
+
+const DEFAULT_PROFILE: Profile = {
+  nickname: "",
+  fullName: "",
+  age: 0,
+  city: "",
+  email: "",
+  phone: "",
+  bio: "",
+  avatar: "",
+};
+
+const STORAGE_KEY = "tutorflow.profile.v1";
+
+type Ctx = {
+  profile: Profile;
+  update: (patch: Partial<Profile>) => void;
+  reset: () => void;
+};
+
+const ProfileContext = createContext<Ctx | null>(null);
+
+export function ProfileProvider({ children }: { children: ReactNode }) {
+  const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) setProfile({ ...DEFAULT_PROFILE, ...(JSON.parse(raw) as Partial<Profile>) });
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const update = useCallback((patch: Partial<Profile>) => {
+    setProfile((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  const reset = useCallback(() => {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+    setProfile(DEFAULT_PROFILE);
+  }, []);
+
+  const value = useMemo<Ctx>(() => ({ profile, update, reset }), [profile, update, reset]);
+  return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
+}
+
+export function useProfile() {
+  const ctx = useContext(ProfileContext);
+  if (!ctx) throw new Error("useProfile must be used within ProfileProvider");
+  return ctx;
+}

@@ -105,13 +105,19 @@ function EditCard({
             onChange={(e) => setDraft({ ...draft, age: Number(e.target.value) || 0 })}
           />
         </Field>
-        <Field label={t("f_homework")}>
-          <input
-            className={inputClass}
-            value={draft.homework}
-            onChange={(e) => setDraft({ ...draft, homework: e.target.value })}
-          />
-        </Field>
+        <div className="sm:col-span-2">
+          <Field label={t("f_materials")}>
+            <textarea
+              rows={3}
+              placeholder={t("materials_hint")}
+              className={inputClass}
+              value={draft.materials ?? ""}
+              onChange={(e) => setDraft({ ...draft, materials: e.target.value })}
+            />
+          </Field>
+          <p className="mt-1 text-[11px] text-muted-foreground">{t("materials_hint")}</p>
+        </div>
+
         <div className="sm:col-span-2">
           <Field label={t("f_weekdays")}>
             <div className="flex flex-wrap gap-2">
@@ -298,29 +304,51 @@ function StudentsPage() {
             {students.map((h) => (
               <li
                 key={h.id}
-                className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 ${
-                  settings.compact ? "py-2.5" : "py-4"
-                } first:pt-0 last:pb-0`}
+                className={`${settings.compact ? "py-2.5" : "py-4"} first:pt-0 last:pb-0`}
               >
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{h.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {h.homework || "—"}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-sm font-semibold">{h.name}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="text-[11px] text-muted-foreground">
+                      {h.homeworkDate ? `${t("hw_date")}: ${h.homeworkDate}` : t("hw_none")}
+                    </span>
+                    <button
+                      onClick={() => updateStudent(h.id, { submitted: !h.submitted })}
+                      className={
+                        h.submitted
+                          ? "shrink-0 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent"
+                          : "shrink-0 rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground"
+                      }
+                    >
+                      {h.submitted ? t("submitted") : t("pending")}
+                    </button>
                   </span>
-                </span>
-                <button
-                  onClick={() => updateStudent(h.id, { submitted: !h.submitted })}
-                  className={
-                    h.submitted
-                      ? "shrink-0 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent"
-                      : "shrink-0 rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground"
-                  }
-                >
-                  {h.submitted ? t("submitted") : t("pending")}
-                </button>
+                </div>
+                <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                  <input
+                    className={inputClass}
+                    placeholder={t("hw_placeholder")}
+                    value={h.homework}
+                    onChange={(e) =>
+                      updateStudent(h.id, {
+                        homework: e.target.value,
+                        homeworkDate: e.target.value
+                          ? h.homeworkDate || new Date().toISOString().slice(0, 10)
+                          : undefined,
+                      })
+                    }
+                  />
+                  <input
+                    type="date"
+                    className={`${inputClass} sm:w-44`}
+                    value={h.homeworkDate ?? ""}
+                    onChange={(e) => updateStudent(h.id, { homeworkDate: e.target.value })}
+                  />
+                </div>
               </li>
             ))}
           </ul>
+
         </section>
       </main>
     </div>

@@ -298,8 +298,64 @@ function SettingsPage() {
                 ]}
               />
             </Row>
+            <Row title={t("settings_nav")} hint={t("settings_nav_hint")}>
+              <Segmented
+                value={settings.navStyle}
+                onChange={(v) => update({ navStyle: v as Settings["navStyle"] })}
+                options={[
+                  { id: "bottom", label: t("navstyle_bottom") },
+                  { id: "sidebar", label: t("navstyle_sidebar") },
+                  { id: "top", label: t("navstyle_top") },
+                ]}
+              />
+            </Row>
+            <Row title={t("settings_cards")} hint={t("settings_cards_hint")}>
+              <Segmented
+                value={settings.cardLayout}
+                onChange={(v) => update({ cardLayout: v as Settings["cardLayout"] })}
+                options={[
+                  { id: "grid", label: t("cards_grid") },
+                  { id: "list", label: t("cards_list") },
+                  { id: "compact", label: t("cards_compact") },
+                ]}
+              />
+            </Row>
+            <Row title={t("auto_done")} hint={t("auto_done_hint")}>
+              <Toggle on={settings.autoDone} onChange={(v) => update({ autoDone: v })} />
+            </Row>
           </div>
         </section>
+
+        <section
+          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          style={{ animationDelay: "0.35s" }}
+        >
+          <h2 className="mb-4 font-display text-lg font-bold">{t("faq_title")}</h2>
+          <div className="divide-y divide-border/60">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <details key={i} className="group py-3 first:pt-0 last:pb-0">
+                <summary className="cursor-pointer list-none text-sm font-semibold marker:hidden">
+                  {t(`faq_q${i}`)}
+                </summary>
+                <p className="mt-2 text-sm text-muted-foreground">{t(`faq_a${i}`)}</p>
+              </details>
+            ))}
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 p-4">
+            <div>
+              <div className="text-sm font-semibold">{t("support_title")}</div>
+              <div className="text-xs text-muted-foreground">{t("support_hint")}</div>
+            </div>
+            <button
+              onClick={() => window.alert(t("support_soon"))}
+              className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground"
+            >
+              {t("support_btn")}
+            </button>
+          </div>
+        </section>
+
 
         <NotificationsSection />
 

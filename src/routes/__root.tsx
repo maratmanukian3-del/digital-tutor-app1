@@ -13,7 +13,9 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SettingsProvider } from "../lib/app-settings";
 import { TutorDataProvider } from "../lib/tutor-data";
+import { ProfileProvider } from "../lib/profile";
 import { SubscriptionProvider } from "../lib/subscription";
+
 import { NotificationsRunner } from "../lib/notifications";
 import { Toaster } from "../components/ui/sonner";
 
@@ -133,12 +135,14 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
         <TutorDataProvider>
+          <ProfileProvider>
           <SubscriptionProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
             <NotificationsRunner />
             <Toaster />
           </SubscriptionProvider>
+          </ProfileProvider>
         </TutorDataProvider>
       </SettingsProvider>
     </QueryClientProvider>

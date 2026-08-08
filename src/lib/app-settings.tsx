@@ -21,6 +21,11 @@ export const PALETTES: { id: Palette; key: string; colors: [string, string] }[] 
   { id: "mono", key: "palette_mono", colors: ["#0c0c0c", "#a1a1aa"] },
 ];
 
+/** Вид навигации */
+export type NavStyle = "bottom" | "sidebar" | "top";
+/** Расположение карточек статистики */
+export type CardLayout = "grid" | "list" | "compact";
+
 export type Settings = {
   theme: Theme;
   palette: Palette;
@@ -34,6 +39,12 @@ export type Settings = {
   paymentReminders: boolean;
   /** День месяца для напоминания об оплате */
   paymentDay: number;
+  /** Вид меню навигации */
+  navStyle: NavStyle;
+  /** Расположение блоков статистики */
+  cardLayout: CardLayout;
+  /** Автоотметка уроков как проведённых после времени урока */
+  autoDone: boolean;
 };
 
 const DEFAULTS: Settings = {
@@ -46,7 +57,11 @@ const DEFAULTS: Settings = {
   lessonReminderMin: 30,
   paymentReminders: true,
   paymentDay: 1,
+  navStyle: "bottom",
+  cardLayout: "grid",
+  autoDone: false,
 };
+
 
 const STORAGE_KEY = "tutorflow.settings";
 
@@ -510,6 +525,174 @@ const moreStrings: Record<Language, Dict> = {
   },
 };
 
+/** Строки: профиль, вид меню, материалы, FAQ */
+const uiStrings: Record<Language, Dict> = {
+  ru: {
+    nav_profile: "Профиль",
+    profile_title: "Профиль",
+    profile_sub: "Аватар, никнейм и контактные данные",
+    p_avatar: "Аватар",
+    p_upload: "Загрузить фото",
+    p_remove: "Удалить фото",
+    p_nickname: "Никнейм",
+    p_fullname: "Имя и фамилия",
+    p_age: "Возраст",
+    p_city: "Город",
+    p_email: "Email",
+    p_phone: "Телефон",
+    p_bio: "О себе",
+    profile_saved: "Изменения сохраняются автоматически",
+    settings_nav: "Вид меню",
+    settings_nav_hint: "Как переключать страницы",
+    navstyle_bottom: "Панель снизу",
+    navstyle_sidebar: "Меню слева",
+    navstyle_top: "Меню справа сверху",
+    settings_cards: "Расположение блоков",
+    settings_cards_hint: "Как показывать карточки статистики",
+    cards_grid: "В ряд",
+    cards_list: "Столбиком",
+    cards_compact: "Компактно",
+    auto_done: "Автоотметка уроков",
+    auto_done_hint: "Отмечать урок проведённым после его времени",
+    f_materials: "Материалы",
+    materials_hint: "Учебник, ссылки на материалы",
+    hw_assign: "Задать задание",
+    hw_date: "Задано",
+    hw_placeholder: "Что задано ученику…",
+    hw_none: "Задание не задано",
+    period_prev: "Назад",
+    period_next: "Вперёд",
+    period_today: "Сегодня",
+    faq_title: "Частые вопросы",
+    faq_q1: "Как добавить ученика?",
+    faq_a1: "Откройте вкладку «Ученики» и нажмите «Добавить ученика». Затем в редактировании укажите имя, цену, время и дни недели урока.",
+    faq_q2: "Почему доход считается неверно?",
+    faq_a2: "Доход считается по реальным дням уроков. За день учитываются только проведённые уроки, за неделю и месяц — все уроки по выбранным дням недели.",
+    faq_q3: "Как посмотреть прошлые периоды?",
+    faq_a3: "На странице «Расписание» используйте стрелки назад и вперёд — можно посмотреть любую неделю, месяц или квартал прошлых и будущих лет.",
+    faq_q4: "Что даёт Premium Pro?",
+    faq_a4: "Безлимит учеников, история оплат, подробная аналитика по дням и уведомления об уроках и оплате.",
+    faq_q5: "Где хранятся мои данные?",
+    faq_a5: "Данные сохраняются локально в вашем браузере на этом устройстве. Очистка данных браузера удалит их.",
+    support_title: "Поддержка",
+    support_hint: "Не нашли ответ? Напишите нам",
+    support_btn: "Написать в поддержку",
+    support_soon: "Поддержка скоро заработает",
+  },
+  uk: {
+    nav_profile: "Профіль",
+    profile_title: "Профіль",
+    profile_sub: "Аватар, нікнейм і контактні дані",
+    p_avatar: "Аватар",
+    p_upload: "Завантажити фото",
+    p_remove: "Видалити фото",
+    p_nickname: "Нікнейм",
+    p_fullname: "Ім'я та прізвище",
+    p_age: "Вік",
+    p_city: "Місто",
+    p_email: "Email",
+    p_phone: "Телефон",
+    p_bio: "Про себе",
+    profile_saved: "Зміни зберігаються автоматично",
+    settings_nav: "Вигляд меню",
+    settings_nav_hint: "Як перемикати сторінки",
+    navstyle_bottom: "Панель знизу",
+    navstyle_sidebar: "Меню зліва",
+    navstyle_top: "Меню справа зверху",
+    settings_cards: "Розташування блоків",
+    settings_cards_hint: "Як показувати картки статистики",
+    cards_grid: "У ряд",
+    cards_list: "Стовпчиком",
+    cards_compact: "Компактно",
+    auto_done: "Автовідмітка уроків",
+    auto_done_hint: "Позначати урок проведеним після його часу",
+    f_materials: "Матеріали",
+    materials_hint: "Підручник, посилання на матеріали",
+    hw_assign: "Задати завдання",
+    hw_date: "Задано",
+    hw_placeholder: "Що задано учню…",
+    hw_none: "Завдання не задано",
+    period_prev: "Назад",
+    period_next: "Вперед",
+    period_today: "Сьогодні",
+    faq_title: "Часті запитання",
+    faq_q1: "Як додати учня?",
+    faq_a1: "Відкрийте вкладку «Учні» та натисніть «Додати учня». Потім у редагуванні вкажіть ім'я, ціну, час і дні тижня уроку.",
+    faq_q2: "Чому дохід рахується неправильно?",
+    faq_a2: "Дохід рахується за реальними днями уроків. За день враховуються лише проведені уроки, за тиждень і місяць — усі уроки за обраними днями тижня.",
+    faq_q3: "Як подивитися минулі періоди?",
+    faq_a3: "На сторінці «Розклад» використовуйте стрілки назад і вперед — можна переглянути будь-який тиждень, місяць чи квартал минулих і майбутніх років.",
+    faq_q4: "Що дає Premium Pro?",
+    faq_a4: "Безліміт учнів, історія оплат, детальна аналітика по днях та сповіщення про уроки й оплату.",
+    faq_q5: "Де зберігаються мої дані?",
+    faq_a5: "Дані зберігаються локально у вашому браузері на цьому пристрої.",
+    support_title: "Підтримка",
+    support_hint: "Не знайшли відповідь? Напишіть нам",
+    support_btn: "Написати у підтримку",
+    support_soon: "Підтримка скоро запрацює",
+  },
+  en: {
+    nav_profile: "Profile",
+    profile_title: "Profile",
+    profile_sub: "Avatar, nickname and contact details",
+    p_avatar: "Avatar",
+    p_upload: "Upload photo",
+    p_remove: "Remove photo",
+    p_nickname: "Nickname",
+    p_fullname: "Full name",
+    p_age: "Age",
+    p_city: "City",
+    p_email: "Email",
+    p_phone: "Phone",
+    p_bio: "About me",
+    profile_saved: "Changes are saved automatically",
+    settings_nav: "Menu style",
+    settings_nav_hint: "How to switch pages",
+    navstyle_bottom: "Bottom bar",
+    navstyle_sidebar: "Left drawer",
+    navstyle_top: "Top-right menu",
+    settings_cards: "Cards layout",
+    settings_cards_hint: "How stat cards are arranged",
+    cards_grid: "Row",
+    cards_list: "Column",
+    cards_compact: "Compact",
+    auto_done: "Auto-complete lessons",
+    auto_done_hint: "Mark a lesson done once its time has passed",
+    f_materials: "Materials",
+    materials_hint: "Coursebook, links to materials",
+    hw_assign: "Assign homework",
+    hw_date: "Assigned",
+    hw_placeholder: "What is assigned…",
+    hw_none: "No homework assigned",
+    period_prev: "Back",
+    period_next: "Forward",
+    period_today: "Today",
+    faq_title: "FAQ",
+    faq_q1: "How do I add a student?",
+    faq_a1: "Open the Students tab and click Add student, then set name, price, time and weekdays in edit mode.",
+    faq_q2: "Why does income look wrong?",
+    faq_a2: "Income is based on real lesson dates. The day total counts completed lessons only; week and month totals count all lessons on the selected weekdays.",
+    faq_q3: "How do I view past periods?",
+    faq_a3: "On the Schedule page use the back and forward arrows to browse any week, month or quarter of past and future years.",
+    faq_q4: "What does Premium Pro give me?",
+    faq_a4: "Unlimited students, payment history, detailed daily analytics and lesson/payment reminders.",
+    faq_q5: "Where is my data stored?",
+    faq_a5: "Data is stored locally in your browser on this device.",
+    support_title: "Support",
+    support_hint: "Didn't find an answer? Write to us",
+    support_btn: "Contact support",
+    support_soon: "Support is coming soon",
+  },
+};
+
+export const LOCALES: Record<Language, string> = {
+  ru: "ru-RU",
+  uk: "uk-UA",
+  en: "en-GB",
+};
+
+
+
 type Ctx = {
   settings: Settings;
   update: (patch: Partial<Settings>) => void;
@@ -569,9 +752,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         strings[settings.language][key] ??
         extraStrings[settings.language][key] ??
         moreStrings[settings.language][key] ??
+        uiStrings[settings.language][key] ??
         strings.ru[key] ??
         extraStrings.ru[key] ??
         moreStrings.ru[key] ??
+        uiStrings.ru[key] ??
+
         key,
     }),
     [settings, update, reset],

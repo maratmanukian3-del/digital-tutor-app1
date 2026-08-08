@@ -17,15 +17,19 @@ export type Student = {
   time: string;
   note: string;
   homework: string;
+  /** ISO дата, когда задано домашнее задание */
+  homeworkDate?: string;
+  /** Материалы: учебник, ссылки и т.д. */
+  materials?: string;
   submitted: boolean;
   done: boolean;
-  /** День недели урока: 0 — вс, 1 — пн … 6 — сб, -1 — не задан (устаревшее поле) */
+  /** Устаревшее поле одиночного дня */
   weekday?: number;
   /** Дни недели урока — можно несколько */
   weekdays?: number[];
   /** Сколько ученик уже оплатил за урок */
   paid?: number;
-  /** ISO дата начала занятий — используется для статистики новых/постоянных учеников */
+  /** ISO дата начала занятий */
   since?: string;
 };
 
@@ -40,40 +44,148 @@ export function studentWeekdays(s: Student): number[] {
   return s.weekday != null && s.weekday >= 0 ? [s.weekday] : [];
 }
 
-/** Ученик считается новым первые 30 дней занятий */
 export const NEW_STUDENT_DAYS = 30;
 
-
-/** Одна строка в детализации столбика графика */
 export type SeriesEntry = {
   id: string;
   name: string;
   time: string;
   level: string;
-  /** сколько уроков вошло в столбик */
   count: number;
-  /** сумма за эти уроки */
   amount: number;
   attended: boolean;
 };
 
-export type Point = { label: string; income: number; attendance: number; entries: SeriesEntry[] };
+export type Point = {
+  label: string;
+  /** ISO дата столбика */
+  date: string;
+  income: number;
+  attendance: number;
+  entries: SeriesEntry[];
+};
 
 const DEFAULT_STUDENTS: Student[] = [];
-
 const STORAGE_KEY = "tutorflow.students.v2";
 
+/* ---------- Даты ---------- */
+
+export function iso(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate(),
+  ).padStart(2, "0")}`;
+}
+
+export function startOfWeek(d: Date, weekStart: "mon" | "sun" = "mon"): Date {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const shift = weekStart === "mon" ? (x.getDay() + 6) % 7 : x.getDay();
+  x.setDate(x.getDate() - shift);
+  return x;
+}
+
+export function addDays(d: Date, n: number): Date {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() + n);
+  return x;
+}
+
+export function eachDay(from: Date, to: Date): Date[] {
+  const out: Date[] = [];
+  let cur = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  const end = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+  while (cur <= end) {
+    out.push(cur);
+    cur = addDays(cur, 1);
+  }
+  return out;
+}
+
+/** Начал ли ученик заниматься к этой дате */
+function startedBy(s: Student, date: Date): boolean {
+  if (!s.since) return true;
+  const t = Date.parse(s.since);
+  if (!Number.isFinite(t)) return true;
+  return new Date(t) <= addDays(date, 1);
+}
+
+/** Уроки, которые приходятся на конкретную дату */
+export function lessonsOnDate(students: Student[], date: Date): Student[] {
+  const wd = date.getDay();
+  return students
+    .filter((s) => studentWeekdays(s).includes(wd) && startedBy(s, date))
+    .sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/** Уроки на сегодня; ученики без выбранных дней показываются как незапланированные */
+export function lessonsToday(students: Student[], date = new Date()): Student[] {
+  const scheduled = lessonsOnDate(students, date);
+  const unscheduled = students.filter((s) => studentWeekdays(s).length === 0);
+  return [...scheduled, ...unscheduled].sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/** Прошло ли время урока сегодня */
+export function lessonTimePassed(time: string, now = new Date()): boolean {
+  const [h, m] = (time || "00:00").split(":").map(Number);
+  return now.getHours() * 60 + now.getMinutes() >= (h || 0) * 60 + (m || 0);
+}
+
+/** Сумма дохода за период (плановая) */
+export function rangeIncome(students: Student[], from: Date, to: Date): number {
+  return eachDay(from, to).reduce(
+    (sum, d) => sum + lessonsOnDate(students, d).reduce((s, l) => s + (Number(l.price) || 0), 0),
+    0,
+  );
+}
+
+export function rangeCount(students: Student[], from: Date, to: Date): number {
+  return eachDay(from, to).reduce((sum, d) => sum + lessonsOnDate(students, d).length, 0);
+}
+
+/** Столбики графика: по одному на каждый день периода */
+export function buildPoints(
+  students: Student[],
+  from: Date,
+  to: Date,
+  doneIds: Set<string>,
+  now = new Date(),
+): Point[] {
+  const today = iso(now);
+  return eachDay(from, to).map((d) => {
+    const key = iso(d);
+    const list = lessonsOnDate(students, d);
+    const entries: SeriesEntry[] = list.map((l) => {
+      const attended =
+        key < today ? true : key === today ? doneIds.has(l.id) || lessonTimePassed(l.time, now) : false;
+      return {
+        id: l.id,
+        name: l.name,
+        time: l.time,
+        level: l.level,
+        count: 1,
+        amount: Number(l.price) || 0,
+        attended,
+      };
+    });
+    const attendedCount = entries.filter((e) => e.attended).length;
+    return {
+      label: String(d.getDate()),
+      date: key,
+      income: entries.reduce((s, e) => s + e.amount, 0),
+      attendance: entries.length ? Math.round((attendedCount / entries.length) * 100) : 0,
+      entries,
+    };
+  });
+}
 
 type Ctx = {
   students: Student[];
   updateStudent: (id: string, patch: Partial<Student>) => void;
   addStudent: () => void;
   removeStudent: (id: string) => void;
+  /** Уроки на сегодня */
   lessons: Student[];
   income: { day: number; week: number; month: number };
   counts: { day: number; week: number; month: number };
-  weekSeries: Point[];
-  monthSeries: Point[];
   studentStats: { total: number; fresh: number; regular: number; newShare: number };
 };
 
@@ -123,6 +235,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
           time: "12:00",
           note: "",
           homework: "",
+          materials: "",
           submitted: false,
           done: false,
           weekdays: [],
@@ -141,56 +254,15 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<Ctx>(() => {
-    const lessons = [...students].sort((a, b) => a.time.localeCompare(b.time));
-    const day = lessons.reduce((sum, l) => sum + (Number(l.price) || 0), 0);
+    const now = new Date();
+    const lessons = lessonsToday(students, now);
+    const doneToday = lessons.filter((l) => l.done);
+    const day = doneToday.reduce((sum, l) => sum + (Number(l.price) || 0), 0);
 
-    // Демо-динамика: коэффициент посещаемости по дням недели / неделям месяца.
-    const dayFactors = [1, 0.85, 1, 0.7, 0.9];
-    const weekLabels = ["Пн", "Вт", "Ср", "Чт", "Пт"];
-    const weekSeries: Point[] = weekLabels.map((label, i) => {
-      const attendedCount = Math.round(lessons.length * dayFactors[i]);
-      const entries: SeriesEntry[] = lessons.map((l, idx) => {
-        const attended = idx < attendedCount;
-        return {
-          id: l.id,
-          name: l.name,
-          time: l.time,
-          level: l.level,
-          count: attended ? 1 : 0,
-          amount: attended ? Number(l.price) || 0 : 0,
-          attended,
-        };
-      });
-      const income = entries.reduce((s, e) => s + e.amount, 0);
-      return {
-        label,
-        income,
-        attendance: lessons.length ? Math.round((attendedCount / lessons.length) * 100) : 0,
-        entries,
-      };
-    });
-
-    const weekFactors = [0.9, 1, 0.8, 0.95];
-    const monthSeries: Point[] = weekFactors.map((f, i) => {
-      const entries: SeriesEntry[] = lessons.map((l) => {
-        const count = Math.round(5 * f);
-        return {
-          id: l.id,
-          name: l.name,
-          time: l.time,
-          level: l.level,
-          count,
-          amount: count * (Number(l.price) || 0),
-          attended: count > 0,
-        };
-      });
-      return {
-        label: `Нед. ${i + 1}`,
-        income: entries.reduce((s, e) => s + e.amount, 0),
-        attendance: Math.round(f * 100),
-        entries,
-      };
-    });
+    const weekFrom = startOfWeek(now, "mon");
+    const weekTo = addDays(weekFrom, 6);
+    const monthFrom = new Date(now.getFullYear(), now.getMonth(), 1);
+    const monthTo = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
     const cutoff = Date.now() - NEW_STUDENT_DAYS * 864e5;
     const total = students.length;
@@ -199,19 +271,29 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
       return Number.isFinite(t) && t >= cutoff;
     }).length;
     const regular = total - fresh;
-    const newShare = total ? Math.round((fresh / total) * 100) : 0;
+
     return {
       students,
       updateStudent,
       addStudent,
       removeStudent,
       lessons,
-      // Week = 5 учебных дней, месяц = 21 учебный день — считается от суммы за день.
-      income: { day, week: day * 5, month: day * 21 },
-      counts: { day: lessons.length, week: lessons.length * 5, month: lessons.length * 21 },
-      weekSeries,
-      monthSeries,
-      studentStats: { total, fresh, regular, newShare },
+      income: {
+        day,
+        week: rangeIncome(students, weekFrom, weekTo),
+        month: rangeIncome(students, monthFrom, monthTo),
+      },
+      counts: {
+        day: lessons.length,
+        week: rangeCount(students, weekFrom, weekTo),
+        month: rangeCount(students, monthFrom, monthTo),
+      },
+      studentStats: {
+        total,
+        fresh,
+        regular,
+        newShare: total ? Math.round((fresh / total) * 100) : 0,
+      },
     };
   }, [students, updateStudent, addStudent, removeStudent]);
 
