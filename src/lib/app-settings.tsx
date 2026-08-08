@@ -21,6 +21,11 @@ export const PALETTES: { id: Palette; key: string; colors: [string, string] }[] 
   { id: "mono", key: "palette_mono", colors: ["#0c0c0c", "#a1a1aa"] },
 ];
 
+/** Вид навигации */
+export type NavStyle = "bottom" | "sidebar" | "top";
+/** Расположение карточек статистики */
+export type CardLayout = "grid" | "list" | "compact";
+
 export type Settings = {
   theme: Theme;
   palette: Palette;
@@ -34,6 +39,12 @@ export type Settings = {
   paymentReminders: boolean;
   /** День месяца для напоминания об оплате */
   paymentDay: number;
+  /** Вид меню навигации */
+  navStyle: NavStyle;
+  /** Расположение блоков статистики */
+  cardLayout: CardLayout;
+  /** Автоотметка уроков как проведённых после времени урока */
+  autoDone: boolean;
 };
 
 const DEFAULTS: Settings = {
@@ -46,7 +57,11 @@ const DEFAULTS: Settings = {
   lessonReminderMin: 30,
   paymentReminders: true,
   paymentDay: 1,
+  navStyle: "bottom",
+  cardLayout: "grid",
+  autoDone: false,
 };
+
 
 const STORAGE_KEY = "tutorflow.settings";
 
