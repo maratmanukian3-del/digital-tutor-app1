@@ -160,7 +160,7 @@ function Analytics({
 }
 
 function Dashboard() {
-  const { t, settings } = useSettings();
+  const { t, settings, update } = useSettings();
   const { students, lessons, income, counts, updateStudent } = useTutorData();
   const { isPro } = useSubscription();
 
