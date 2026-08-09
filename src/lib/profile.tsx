@@ -18,6 +18,12 @@ export type Profile = {
   bio: string;
   /** data-URL аватарки */
   avatar: string;
+  /** Публичный профиль по ссылке */
+  publicProfile: boolean;
+  showStudents: boolean;
+  showHours: boolean;
+  showIncome: boolean;
+  showContacts: boolean;
 };
 
 const DEFAULT_PROFILE: Profile = {
@@ -29,6 +35,11 @@ const DEFAULT_PROFILE: Profile = {
   phone: "",
   bio: "",
   avatar: "",
+  publicProfile: false,
+  showStudents: true,
+  showHours: true,
+  showIncome: false,
+  showContacts: false,
 };
 
 const STORAGE_KEY = "tutorflow.profile.v1";
