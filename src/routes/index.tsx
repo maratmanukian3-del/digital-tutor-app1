@@ -157,6 +157,49 @@ function Index() {
           </div>
         </section>
 
+        <section className="mb-28 md:mb-40">
+          <div className="mb-10 text-center">
+            <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Для репетиторов любого предмета
+            </h2>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Вы сами задаёте предмет, уровень и цену — приложение подстраивается под вас.
+            </p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            {subjects.map((s) => (
+              <span
+                key={s}
+                className="rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+              >
+                {s}
+              </span>
+            ))}
+          </div>
+
+          <div className="mt-14 grid gap-4 md:grid-cols-3">
+            {steps.map((step, i) => (
+              <div key={step.title} className="rounded-2xl bg-surface p-8 ring-1 ring-border">
+                <div className="font-display text-4xl font-extrabold text-accent/30">
+                  0{i + 1}
+                </div>
+                <h3 className="mt-4 font-display text-lg font-bold">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 grid gap-4 rounded-3xl bg-surface p-8 ring-1 ring-border sm:grid-cols-3">
+            {highlights.map((h) => (
+              <div key={h.label} className="text-center">
+                <div className="font-display text-3xl font-extrabold">{h.value}</div>
+                <div className="mt-1 text-xs text-muted-foreground">{h.label}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+
         <section id="premium">
           <div className="mb-10 text-center">
             <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
