@@ -21,7 +21,7 @@ export const Route = createFileRoute("/dashboard")({
       { title: "Кабинет репетитора — TutorFlow" },
       {
         name: "description",
-        content: "Расписание на сегодня и статистика дохода репетитора английского.",
+        content: "Расписание на сегодня и статистика дохода репетитора.",
       },
       { property: "og:title", content: "Кабинет репетитора — TutorFlow" },
       { property: "og:description", content: "Уроки дня и доход в одном экране." },

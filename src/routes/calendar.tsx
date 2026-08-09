@@ -13,7 +13,7 @@ export const Route = createFileRoute("/calendar")({
       {
         name: "description",
         content:
-          "Календарь на год: заметки к любому дню, планы уроков и напоминания репетитора английского.",
+          "Календарь на год: заметки к любому дню, планы уроков и напоминания репетитора.",
       },
       { property: "og:title", content: "Календарь заметок — TutorFlow" },
       { property: "og:description", content: "Заметки на каждый день учебного года." },

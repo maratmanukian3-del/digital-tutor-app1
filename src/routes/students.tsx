@@ -13,7 +13,7 @@ export const Route = createFileRoute("/students")({
       { title: "Ученики и домашние задания — TutorFlow" },
       {
         name: "description",
-        content: "Карточки учеников, уровень, стоимость урока и статус домашних заданий.",
+        content: "Карточки учеников, предмет и уровень, стоимость урока и статус домашних заданий.",
       },
       { property: "og:title", content: "Ученики и домашние задания — TutorFlow" },
       { property: "og:description", content: "Все ученики репетитора и их прогресс." },
