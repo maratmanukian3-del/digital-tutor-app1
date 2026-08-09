@@ -4,15 +4,7 @@ import { useMemo, useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
-import {
-  addDays,
-  eachDay,
-  lessonsOnDate,
-  startOfWeek,
-  studentDebt,
-  studentWeekdays,
-  useTutorData,
-} from "@/lib/tutor-data";
+import { eachDay, lessonsOnDate, studentWeekdays, useTutorData } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/schedule")({
   ssr: false,
@@ -22,7 +14,7 @@ export const Route = createFileRoute("/schedule")({
       {
         name: "description",
         content:
-          "Расписание репетитора по дням недели за любую неделю, месяц или квартал — прошлые и будущие периоды.",
+          "Расписание репетитора по дням недели за любую неделю или месяц — прошлые и будущие периоды.",
       },
       { property: "og:title", content: "Расписание уроков — TutorFlow" },
       { property: "og:description", content: "Уроки по дням недели с временем и ценой." },
@@ -34,7 +26,10 @@ export const Route = createFileRoute("/schedule")({
   component: SchedulePage,
 });
 
-type RangeKey = "week" | "month" | "quarter";
+type RangeKey = "week" | "month";
+
+const daysInMonth = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
+const weeksInMonth = (y: number, m: number) => Math.ceil(daysInMonth(y, m) / 7);
 
 function SchedulePage() {
   const { t, settings } = useSettings();
@@ -45,43 +40,68 @@ function SchedulePage() {
 
   const [open, setOpen] = useState<number | null>(order[0] ?? 1);
   const [range, setRange] = useState<RangeKey>("week");
-  const [offset, setOffset] = useState(0);
+  /** сдвиг месяца от текущего */
+  const [monthOffset, setMonthOffset] = useState(0);
+  /** индекс недели внутри выбранного месяца */
+  const [weekIdx, setWeekIdx] = useState(() => Math.floor((new Date().getDate() - 1) / 7));
+
+  const base = useMemo(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+  }, [monthOffset]);
 
   const { from, to, label } = useMemo(() => {
-    const now = new Date();
-    if (range === "week") {
-      const f = addDays(startOfWeek(now, settings.weekStart), offset * 7);
-      const tt = addDays(f, 6);
-      return {
-        from: f,
-        to: tt,
-        label: `${f.toLocaleDateString(locale, { day: "numeric", month: "short" })} – ${tt.toLocaleDateString(
-          locale,
-          { day: "numeric", month: "short", year: "numeric" },
-        )}`,
-      };
-    }
+    const y = base.getFullYear();
+    const m = base.getMonth();
+    const last = daysInMonth(y, m);
     if (range === "month") {
-      const f = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-      const tt = new Date(now.getFullYear(), now.getMonth() + offset + 1, 0);
       return {
-        from: f,
-        to: tt,
-        label: `${f.toLocaleDateString(locale, { month: "long", year: "numeric" })}`,
+        from: new Date(y, m, 1),
+        to: new Date(y, m, last),
+        label: base.toLocaleDateString(locale, { month: "long", year: "numeric" }),
       };
     }
-    const qStartMonth = Math.floor(now.getMonth() / 3) * 3 + offset * 3;
-    const f = new Date(now.getFullYear(), qStartMonth, 1);
-    const tt = new Date(now.getFullYear(), qStartMonth + 3, 0);
+    const idx = Math.min(weekIdx, weeksInMonth(y, m) - 1);
+    const startDay = 1 + idx * 7;
+    const endDay = Math.min(startDay + 6, last);
+    const f = new Date(y, m, startDay);
+    const tt = new Date(y, m, endDay);
     return {
       from: f,
       to: tt,
-      label: `${f.toLocaleDateString(locale, { month: "short" })} – ${tt.toLocaleDateString(locale, {
-        month: "short",
+      label: `${startDay}–${endDay} ${base.toLocaleDateString(locale, {
+        month: "long",
         year: "numeric",
       })}`,
     };
-  }, [range, offset, settings.weekStart, locale]);
+  }, [base, range, weekIdx, locale]);
+
+  const step = (dir: 1 | -1) => {
+    if (range === "month") {
+      setMonthOffset((o) => o + dir);
+      setWeekIdx(0);
+      return;
+    }
+    const y = base.getFullYear();
+    const m = base.getMonth();
+    const total = weeksInMonth(y, m);
+    const next = Math.min(weekIdx, total - 1) + dir;
+    if (next < 0) {
+      setMonthOffset((o) => o - 1);
+      setWeekIdx(weeksInMonth(y, m - 1) - 1);
+    } else if (next >= total) {
+      setMonthOffset((o) => o + 1);
+      setWeekIdx(0);
+    } else {
+      setWeekIdx(next);
+    }
+  };
+
+  const goToday = () => {
+    const now = new Date();
+    setMonthOffset(0);
+    setWeekIdx(Math.floor((now.getDate() - 1) / 7));
+  };
 
   const days = useMemo(() => eachDay(from, to), [from, to]);
 
@@ -108,7 +128,6 @@ function SchedulePage() {
 
   const dayTotal = open == null ? 0 : incomeOf(open);
   const periodTotal = order.reduce((s, d) => s + incomeOf(d), 0);
-  const debtTotal = students.reduce((sum, s) => sum + studentDebt(s), 0);
   const fmt = (n: number) => `${n.toLocaleString("uk-UA")} ${cur}`;
 
   return (
@@ -133,13 +152,10 @@ function SchedulePage() {
               <h2 className="font-display text-lg font-bold">{t("schedule_title")}</h2>
             </div>
             <div className="flex rounded-full bg-background/60 p-1 ring-1 ring-border">
-              {(["week", "month", "quarter"] as const).map((r) => (
+              {(["week", "month"] as const).map((r) => (
                 <button
                   key={r}
-                  onClick={() => {
-                    setRange(r);
-                    setOffset(0);
-                  }}
+                  onClick={() => setRange(r)}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     range === r
                       ? "bg-accent text-accent-foreground"
@@ -154,21 +170,21 @@ function SchedulePage() {
 
           <div className="mb-5 flex items-center justify-between gap-2 rounded-full bg-background/60 p-1 ring-1 ring-border">
             <button
-              onClick={() => setOffset((o) => o - 1)}
+              onClick={() => step(-1)}
               aria-label={t("period_prev")}
               className="rounded-full p-2 text-muted-foreground hover:text-foreground"
             >
               <ChevronLeft className="size-4" />
             </button>
             <button
-              onClick={() => setOffset(0)}
+              onClick={goToday}
               className="truncate px-2 text-sm font-semibold capitalize"
               title={t("period_today")}
             >
               {label}
             </button>
             <button
-              onClick={() => setOffset((o) => o + 1)}
+              onClick={() => step(1)}
               aria-label={t("period_next")}
               className="rounded-full p-2 text-muted-foreground hover:text-foreground"
             >
@@ -243,20 +259,6 @@ function SchedulePage() {
               )}
             </div>
           ) : null}
-        </section>
-
-        <section
-          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
-          style={{ animationDelay: "0.2s" }}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold">{t("schedule_debt_total")}</span>
-            <span
-              className={`font-display text-xl font-bold ${debtTotal > 0 ? "text-destructive" : ""}`}
-            >
-              {fmt(debtTotal)}
-            </span>
-          </div>
         </section>
       </main>
     </div>
