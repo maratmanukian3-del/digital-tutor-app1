@@ -1,9 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BellRing, Globe, Lock, Moon, Palette as PaletteIcon, RotateCcw, Sun } from "lucide-react";
+import {
+  BellRing,
+  ChevronDown,
+  Globe,
+  Lock,
+  Moon,
+  Palette as PaletteIcon,
+  RotateCcw,
+  Sun,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
 import { PALETTES, useSettings, type Language, type Settings } from "@/lib/app-settings";
+import { FAQ } from "@/lib/faq";
 import { notify, requestNotificationPermission } from "@/lib/notifications";
 import { useSubscription } from "@/lib/subscription";
 
