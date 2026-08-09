@@ -14,9 +14,9 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Приложение для репетиторов английского: расписание уроков, карточки учеников, домашние задания и автоматический подсчёт дохода. До 3 учеников бесплатно.",
+          "Приложение для репетиторов любого предмета: расписание уроков, карточки учеников, домашние задания и автоматический подсчёт дохода. До 3 учеников бесплатно.",
       },
-      { property: "og:title", content: "TutorFlow — приложение для репетиторов английского" },
+      { property: "og:title", content: "TutorFlow — приложение для репетиторов любого предмета" },
       {
         property: "og:description",
         content:
@@ -39,7 +39,7 @@ const features: { icon: LucideIcon; title: string; text: string; delay: string }
   {
     icon: GraduationCap,
     title: "Карточки учеников",
-    text: "Возраст, уровень A1–C2, цена урока, история занятий и личные заметки.",
+    text: "Возраст, предмет и уровень, цена урока, история занятий и личные заметки.",
     delay: "0.4s",
   },
   {
@@ -54,6 +54,40 @@ const features: { icon: LucideIcon; title: string; text: string; delay: string }
     text: "Заработок за день, неделю и месяц считается автоматически после урока.",
     delay: "0.6s",
   },
+];
+
+const subjects = [
+  "Английский",
+  "Математика",
+  "Украинский",
+  "Физика",
+  "Химия",
+  "Программирование",
+  "Музыка",
+  "История",
+  "Подготовка к экзаменам",
+  "Любой предмет",
+];
+
+const steps = [
+  {
+    title: "Добавьте учеников",
+    text: "Имя, предмет, цена урока, время и дни недели — всё в одной карточке.",
+  },
+  {
+    title: "Ведите уроки",
+    text: "Расписание строится автоматически, проведённые уроки отмечаются в один тап.",
+  },
+  {
+    title: "Смотрите доход",
+    text: "День, неделя, месяц и аналитика по дням считаются без калькулятора и таблиц.",
+  },
+];
+
+const highlights = [
+  { value: "0 ₴", label: "Старт бесплатно, без карты" },
+  { value: "1 мин", label: "Настройка первого ученика" },
+  { value: "24/7", label: "Данные всегда под рукой" },
 ];
 
 const plans = [
@@ -118,8 +152,8 @@ function Index() {
             className="animate-rise mt-8 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground"
             style={{ animationDelay: "0.1s", animationDuration: "0.8s" }}
           >
-            Система управления обучением, созданная специально для репетиторов английского языка.
-            Забудьте о таблицах и заметках.
+            Система учёта для репетиторов любого предмета — математика, языки, музыка,
+            подготовка к экзаменам. Забудьте о таблицах и заметках.
           </p>
 
           <div
@@ -156,6 +190,49 @@ function Index() {
             ))}
           </div>
         </section>
+
+        <section className="mb-28 md:mb-40">
+          <div className="mb-10 text-center">
+            <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Для репетиторов любого предмета
+            </h2>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Вы сами задаёте предмет, уровень и цену — приложение подстраивается под вас.
+            </p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            {subjects.map((s) => (
+              <span
+                key={s}
+                className="rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+              >
+                {s}
+              </span>
+            ))}
+          </div>
+
+          <div className="mt-14 grid gap-4 md:grid-cols-3">
+            {steps.map((step, i) => (
+              <div key={step.title} className="rounded-2xl bg-surface p-8 ring-1 ring-border">
+                <div className="font-display text-4xl font-extrabold text-accent/30">
+                  0{i + 1}
+                </div>
+                <h3 className="mt-4 font-display text-lg font-bold">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 grid gap-4 rounded-3xl bg-surface p-8 ring-1 ring-border sm:grid-cols-3">
+            {highlights.map((h) => (
+              <div key={h.label} className="text-center">
+                <div className="font-display text-3xl font-extrabold">{h.value}</div>
+                <div className="mt-1 text-xs text-muted-foreground">{h.label}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
 
         <section id="premium">
           <div className="mb-10 text-center">

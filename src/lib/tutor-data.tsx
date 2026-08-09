@@ -230,7 +230,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
           id: `s${Date.now()}`,
           name: "Новый ученик",
           age: 12,
-          level: "A1",
+          level: "",
           price: 0,
           time: "12:00",
           note: "",

@@ -1,9 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BellRing, Globe, Lock, Moon, Palette as PaletteIcon, RotateCcw, Sun } from "lucide-react";
+import {
+  BellRing,
+  ChevronDown,
+  Globe,
+  Lock,
+  Moon,
+  Palette as PaletteIcon,
+  RotateCcw,
+  Sun,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
 import { PALETTES, useSettings, type Language, type Settings } from "@/lib/app-settings";
+import { FAQ } from "@/lib/faq";
 import { notify, requestNotificationPermission } from "@/lib/notifications";
 import { useSubscription } from "@/lib/subscription";
 
@@ -309,20 +319,6 @@ function SettingsPage() {
                 ]}
               />
             </Row>
-            <Row title={t("settings_cards")} hint={t("settings_cards_hint")}>
-              <Segmented
-                value={settings.cardLayout}
-                onChange={(v) => update({ cardLayout: v as Settings["cardLayout"] })}
-                options={[
-                  { id: "grid", label: t("cards_grid") },
-                  { id: "list", label: t("cards_list") },
-                  { id: "compact", label: t("cards_compact") },
-                ]}
-              />
-            </Row>
-            <Row title={t("auto_done")} hint={t("auto_done_hint")}>
-              <Toggle on={settings.autoDone} onChange={(v) => update({ autoDone: v })} />
-            </Row>
           </div>
         </section>
 
@@ -330,14 +326,29 @@ function SettingsPage() {
           className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
           style={{ animationDelay: "0.35s" }}
         >
-          <h2 className="mb-4 font-display text-lg font-bold">{t("faq_title")}</h2>
-          <div className="divide-y divide-border/60">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <details key={i} className="group py-3 first:pt-0 last:pb-0">
-                <summary className="cursor-pointer list-none text-sm font-semibold marker:hidden">
-                  {t(`faq_q${i}`)}
+          <h2 className="font-display text-lg font-bold">{t("faq_title")}</h2>
+          <p className="mb-4 mt-1 text-xs text-muted-foreground">{t("faq_intro")}</p>
+          <div className="space-y-2">
+            {FAQ[settings.language].map((group) => (
+              <details
+                key={group.title}
+                className="rounded-xl border border-border/60 bg-background/40 px-4"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3.5 text-sm font-bold marker:hidden">
+                  {group.title}
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform [details[open]_&]:rotate-180" />
                 </summary>
-                <p className="mt-2 text-sm text-muted-foreground">{t(`faq_a${i}`)}</p>
+                <div className="divide-y divide-border/60 border-t border-border/60 py-1">
+                  {group.items.map((item) => (
+                    <details key={item.q} className="py-3">
+                      <summary className="cursor-pointer list-none text-sm font-semibold marker:hidden">
+                        <span className="text-accent">— </span>
+                        {item.q}
+                      </summary>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
+                    </details>
+                  ))}
+                </div>
               </details>
             ))}
           </div>

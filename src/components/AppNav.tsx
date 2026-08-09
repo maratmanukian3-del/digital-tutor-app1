@@ -86,35 +86,53 @@ export function AppNav() {
   const [open, setOpen] = useState(false);
   const style = settings.navStyle;
 
-  if (style === "sidebar" || style === "top") {
-    const left = style === "sidebar";
+  if (style === "sidebar") {
     return (
       <>
         <header className="sticky top-0 z-40 border-b border-border/40 bg-background/80 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
-            {left ? (
-              <button
-                onClick={() => setOpen(true)}
-                aria-label="menu"
-                className="rounded-lg border border-border/70 p-2 text-muted-foreground hover:text-foreground"
-              >
-                <Menu className="size-4" />
-              </button>
-            ) : null}
+            <button
+              onClick={() => setOpen(true)}
+              aria-label="menu"
+              className="rounded-lg border border-border/70 p-2 text-muted-foreground hover:text-foreground"
+            >
+              <Menu className="size-4" />
+            </button>
             <Brand />
-            {!left ? (
-              <button
-                onClick={() => setOpen(true)}
-                aria-label="menu"
-                className="ml-auto rounded-lg border border-border/70 p-2 text-muted-foreground hover:text-foreground"
-              >
-                <Menu className="size-4" />
-              </button>
-            ) : null}
           </div>
         </header>
-        {open ? <PanelMenu side={left ? "left" : "right"} onClose={() => setOpen(false)} /> : null}
+        {open ? <PanelMenu side="left" onClose={() => setOpen(false)} /> : null}
       </>
+    );
+  }
+
+  const pill = (
+    <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-border/70 bg-surface/90 p-1.5 shadow-lg backdrop-blur-xl">
+      {items.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          activeProps={{ className: "bg-accent text-accent-foreground" }}
+          inactiveProps={{
+            className: "text-muted-foreground hover:bg-accent/10 hover:text-foreground",
+          }}
+          className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm"
+        >
+          <item.icon className="size-4" />
+          <span className="hidden md:inline">{item.label}</span>
+        </Link>
+      ))}
+    </div>
+  );
+
+  if (style === "top") {
+    return (
+      <header className="sticky top-0 z-40 border-b border-border/40 bg-background/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <Brand />
+          {pill}
+        </div>
+      </header>
     );
   }
 
@@ -127,22 +145,7 @@ export function AppNav() {
       </header>
 
       <nav className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-border/70 bg-surface/90 p-1.5 shadow-lg backdrop-blur-xl">
-          {items.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeProps={{ className: "bg-accent text-accent-foreground" }}
-              inactiveProps={{
-                className: "text-muted-foreground hover:bg-accent/10 hover:text-foreground",
-              }}
-              className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm"
-            >
-              <item.icon className="size-4" />
-              <span className="hidden md:inline">{item.label}</span>
-            </Link>
-          ))}
-        </div>
+        {pill}
       </nav>
     </>
   );

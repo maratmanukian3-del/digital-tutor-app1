@@ -84,11 +84,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "TutorFlow — учёт для репетиторов английского" },
+      { title: "TutorFlow — учёт уроков и дохода для репетиторов" },
       {
         name: "description",
         content:
-          "Уроки, ученики, домашние задания и доход в одном приложении для репетиторов английского.",
+          "Уроки, ученики, домашние задания и доход в одном приложении для репетиторов любого предмета.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

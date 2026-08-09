@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Camera, Trash2, UserRound } from "lucide-react";
-import { useRef } from "react";
+import { Camera, Check, Copy, Link2, Shield, Trash2, UserRound } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
 import { useSettings } from "@/lib/app-settings";
 import { useProfile } from "@/lib/profile";
+import { encodePublicProfile, type PublicProfileData } from "@/lib/public-profile";
+import { addDays, rangeCount, rangeIncome, startOfWeek, useTutorData } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/profile")({
   ssr: false,
@@ -13,10 +15,11 @@ export const Route = createFileRoute("/profile")({
       { title: "Профиль репетитора — TutorFlow" },
       {
         name: "description",
-        content: "Аватар, никнейм, возраст и контакты репетитора в приложении TutorFlow.",
+        content:
+          "Аватар, никнейм, контакты, публичная ссылка на профиль и настройки конфиденциальности.",
       },
       { property: "og:title", content: "Профиль репетитора — TutorFlow" },
-      { property: "og:description", content: "Личные данные и аватар преподавателя." },
+      { property: "og:description", content: "Личные данные, аватар и публичная статистика." },
       { property: "og:type", content: "profile" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
@@ -39,16 +42,86 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+function Switch({
+  on,
+  onChange,
+  label,
+  hint,
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  hint?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+      <div className="min-w-0">
+        <div className="text-sm font-semibold">{label}</div>
+        {hint ? <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div> : null}
+      </div>
+      <button
+        role="switch"
+        aria-checked={on}
+        onClick={() => onChange(!on)}
+        className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+          on ? "bg-accent" : "bg-border"
+        }`}
+      >
+        <span
+          className={`size-5 rounded-full bg-background transition-transform ${
+            on ? "translate-x-5" : "translate-x-0"
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
+
 function ProfilePage() {
-  const { t } = useSettings();
+  const { t, settings } = useSettings();
   const { profile, update } = useProfile();
+  const { students } = useTutorData();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [copied, setCopied] = useState(false);
 
   const onFile = (file?: File) => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => update({ avatar: String(reader.result || "") });
     reader.readAsDataURL(file);
+  };
+
+  const link = useMemo(() => {
+    const now = new Date();
+    const monthFrom = new Date(now.getFullYear(), now.getMonth(), 1);
+    const monthTo = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    void startOfWeek;
+    void addDays;
+    const data: PublicProfileData = {
+      n: profile.nickname || profile.fullName,
+      c: profile.city,
+      b: profile.bio,
+      a: profile.avatar && profile.avatar.length < 60000 ? profile.avatar : "",
+      pub: profile.publicProfile,
+      cur: settings.currency,
+      s: profile.showStudents ? students.length : null,
+      h: profile.showHours ? rangeCount(students, monthFrom, monthTo) : null,
+      i: profile.showIncome ? rangeIncome(students, monthFrom, monthTo) : null,
+      e: profile.showContacts ? profile.email : "",
+      p: profile.showContacts ? profile.phone : "",
+    };
+    const origin = typeof window === "undefined" ? "" : window.location.origin;
+    return `${origin}/u#${encodePublicProfile(data)}`;
+  }, [profile, students, settings.currency]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* ignore */
+    }
   };
 
   return (
@@ -161,6 +234,76 @@ function ProfilePage() {
           </div>
 
           <p className="mt-5 text-xs text-muted-foreground">{t("profile_saved")}</p>
+        </section>
+
+        <section
+          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          style={{ animationDelay: "0.15s" }}
+        >
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+            <Link2 className="size-4 text-accent" />
+            {t("share_title")}
+          </h2>
+          <p className="mb-4 mt-1 text-xs text-muted-foreground">{t("share_hint")}</p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              readOnly
+              value={link}
+              onFocus={(e) => e.currentTarget.select()}
+              className={`${inputClass} min-w-0 flex-1`}
+            />
+            <button
+              onClick={copy}
+              className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground"
+            >
+              {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+              {copied ? t("share_copied") : t("share_copy")}
+            </button>
+            <a
+              href={link}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              {t("share_open")}
+            </a>
+          </div>
+
+          <div className="mt-6 border-t border-border/60 pt-4">
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-bold">
+              <Shield className="size-4 text-accent" />
+              {t("privacy_title")}
+            </h3>
+            <div className="divide-y divide-border/60">
+              <Switch
+                label={t("privacy_public")}
+                hint={t("privacy_public_hint")}
+                on={profile.publicProfile}
+                onChange={(v) => update({ publicProfile: v })}
+              />
+              <Switch
+                label={t("privacy_students")}
+                on={profile.showStudents}
+                onChange={(v) => update({ showStudents: v })}
+              />
+              <Switch
+                label={t("privacy_hours")}
+                on={profile.showHours}
+                onChange={(v) => update({ showHours: v })}
+              />
+              <Switch
+                label={t("privacy_income")}
+                on={profile.showIncome}
+                onChange={(v) => update({ showIncome: v })}
+              />
+              <Switch
+                label={t("privacy_contacts")}
+                on={profile.showContacts}
+                onChange={(v) => update({ showContacts: v })}
+              />
+            </div>
+          </div>
         </section>
       </main>
     </div>
