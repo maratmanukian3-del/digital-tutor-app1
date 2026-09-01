@@ -9,7 +9,7 @@ import {
 } from "react";
 
 export type Theme = "dark" | "light";
-export type Language = "ru" | "uk" | "en";
+export type Language = "ru" | "uk" | "en" | "zh" | "fr" | "es" | "de";
 /** Цветовые схемы фона/акцента */
 export type Palette = "indigo" | "crimson" | "emerald" | "ocean" | "mono";
 
@@ -45,6 +45,10 @@ export type Settings = {
   cardLayout: CardLayout;
   /** Автоотметка уроков как проведённых после времени урока */
   autoDone: boolean;
+  /** Показывать блок с датой и временем */
+  showClock: boolean;
+  /** Запрашивать пароль при входе в приложение */
+  askPassword: boolean;
 };
 
 const DEFAULTS: Settings = {
@@ -60,6 +64,8 @@ const DEFAULTS: Settings = {
   navStyle: "bottom",
   cardLayout: "grid",
   autoDone: false,
+  showClock: true,
+  askPassword: false,
 };
 
 
@@ -67,7 +73,7 @@ const STORAGE_KEY = "tutorflow.settings";
 
 type Dict = Record<string, string>;
 
-const strings: Record<Language, Dict> = {
+const strings: Partial<Record<Language, Dict>> = {
   ru: {
     nav_dashboard: "Кабинет",
     nav_students: "Ученики",
@@ -314,7 +320,7 @@ const strings: Record<Language, Dict> = {
 };
 
 /** Дополнительные строки (уведомления и аналитика) */
-const extraStrings: Record<Language, Dict> = {
+const extraStrings: Partial<Record<Language, Dict>> = {
   ru: {
     notif_section: "Уведомления",
     notif_pro: "Доступно в Premium Pro",
@@ -399,7 +405,7 @@ const extraStrings: Record<Language, Dict> = {
 };
 
 /** Строки: палитры, расписание, долг */
-const moreStrings: Record<Language, Dict> = {
+const moreStrings: Partial<Record<Language, Dict>> = {
   ru: {
     nav_schedule: "Расписание",
     settings_palette: "Цветовая схема",
@@ -526,7 +532,7 @@ const moreStrings: Record<Language, Dict> = {
 };
 
 /** Строки: профиль, вид меню, материалы, FAQ */
-const uiStrings: Record<Language, Dict> = {
+const uiStrings: Partial<Record<Language, Dict>> = {
   ru: {
     nav_profile: "Профиль",
     profile_title: "Профиль",
@@ -745,11 +751,303 @@ const uiStrings: Record<Language, Dict> = {
   },
 };
 
+/** Строки версии 3: аккаунт, часы, публичный профиль, новые языки */
+const v3Strings: Partial<Record<Language, Dict>> = {
+  ru: {
+    settings_clock: "Дата и время",
+    settings_clock_hint: "Показывать блок с датой и временем на страницах",
+    settings_askpw: "Запрашивать пароль при входе",
+    settings_askpw_hint: "При каждом открытии приложения нужно ввести пароль",
+    settings_account: "Аккаунт",
+    auth_signup_title: "Регистрация",
+    auth_signin_title: "Вход",
+    auth_sub: "Кабинет репетитора: ученики, уроки и доход.",
+    auth_email: "Email",
+    auth_password: "Пароль",
+    auth_signup: "Создать аккаунт",
+    auth_signin: "Войти",
+    auth_policy: "Я принимаю политику конфиденциальности и условия использования",
+    auth_policy_required: "Нужно принять политику конфиденциальности",
+    auth_wrong: "Неверный пароль",
+    auth_invalid_email: "Введите корректный email",
+    auth_short_password: "Пароль минимум 6 символов",
+    auth_have: "Уже есть аккаунт? Войти",
+    auth_no: "Нет аккаунта? Зарегистрироваться",
+    auth_logout: "Выйти из аккаунта",
+    onb_title: "Расскажите о себе",
+    onb_sub: "Эти данные появятся в вашем профиле. Их можно изменить позже.",
+    onb_save: "Сохранить и продолжить",
+    onb_required: "Заполните обязательные поля",
+    p_subject: "Предмет",
+    p_subject_hint: "Например: математика, английский",
+    p_required: "обязательно",
+    share_stats: "Статистика ссылки",
+    share_views: "Просмотров профиля",
+    share_clicks: "Переходов по ссылке",
+    pub_hidden: "Скрыто",
+    pub_hidden_hint: "Репетитор скрыл эти данные",
+    pub_subject: "Предмет",
+    pub_load: "Загрузка занятости",
+    pub_week: "Активность по дням недели",
+    pub_share: "Скопировать ссылку",
+    pub_copied: "Скопировано",
+    clock_label: "Сейчас",
+  },
+  uk: {
+    settings_clock: "Дата і час",
+    settings_clock_hint: "Показувати блок з датою та часом на сторінках",
+    settings_askpw: "Запитувати пароль при вході",
+    settings_askpw_hint: "Щоразу під час відкриття застосунку потрібно ввести пароль",
+    settings_account: "Акаунт",
+    auth_signup_title: "Реєстрація",
+    auth_signin_title: "Вхід",
+    auth_sub: "Кабінет репетитора: учні, уроки та дохід.",
+    auth_email: "Email",
+    auth_password: "Пароль",
+    auth_signup: "Створити акаунт",
+    auth_signin: "Увійти",
+    auth_policy: "Я приймаю політику конфіденційності та умови використання",
+    auth_policy_required: "Потрібно прийняти політику конфіденційності",
+    auth_wrong: "Невірний пароль",
+    auth_invalid_email: "Введіть коректний email",
+    auth_short_password: "Пароль щонайменше 6 символів",
+    auth_have: "Вже є акаунт? Увійти",
+    auth_no: "Немає акаунта? Зареєструватися",
+    auth_logout: "Вийти з акаунта",
+    onb_title: "Розкажіть про себе",
+    onb_sub: "Ці дані з'являться у вашому профілі. Їх можна змінити пізніше.",
+    onb_save: "Зберегти і продовжити",
+    onb_required: "Заповніть обов'язкові поля",
+    p_subject: "Предмет",
+    p_subject_hint: "Наприклад: математика, англійська",
+    p_required: "обов'язково",
+    share_stats: "Статистика посилання",
+    share_views: "Переглядів профілю",
+    share_clicks: "Переходів за посиланням",
+    pub_hidden: "Приховано",
+    pub_hidden_hint: "Репетитор приховав ці дані",
+    pub_subject: "Предмет",
+    pub_week: "Активність по днях тижня",
+    pub_share: "Скопіювати посилання",
+    pub_copied: "Скопійовано",
+    clock_label: "Зараз",
+  },
+  en: {
+    settings_clock: "Date and time",
+    settings_clock_hint: "Show the date and time block on pages",
+    settings_askpw: "Ask for password on entry",
+    settings_askpw_hint: "Require the password every time the app opens",
+    settings_account: "Account",
+    auth_signup_title: "Sign up",
+    auth_signin_title: "Sign in",
+    auth_sub: "Tutor workspace: students, lessons and income.",
+    auth_email: "Email",
+    auth_password: "Password",
+    auth_signup: "Create account",
+    auth_signin: "Sign in",
+    auth_policy: "I accept the privacy policy and terms of use",
+    auth_policy_required: "Please accept the privacy policy",
+    auth_wrong: "Wrong password",
+    auth_invalid_email: "Enter a valid email",
+    auth_short_password: "Password must be at least 6 characters",
+    auth_have: "Already have an account? Sign in",
+    auth_no: "No account? Sign up",
+    auth_logout: "Log out",
+    onb_title: "Tell us about yourself",
+    onb_sub: "This information appears in your profile. You can change it later.",
+    onb_save: "Save and continue",
+    onb_required: "Fill in the required fields",
+    p_subject: "Subject",
+    p_subject_hint: "For example: maths, English",
+    p_required: "required",
+    share_stats: "Link statistics",
+    share_views: "Profile views",
+    share_clicks: "Link clicks",
+    pub_hidden: "Hidden",
+    pub_hidden_hint: "The tutor hid this data",
+    pub_subject: "Subject",
+    pub_week: "Weekly activity",
+    pub_share: "Copy link",
+    pub_copied: "Copied",
+    clock_label: "Now",
+  },
+  zh: {
+    nav_dashboard: "工作台",
+    nav_students: "学生",
+    nav_schedule: "课表",
+    nav_calendar: "日历",
+    nav_profile: "个人资料",
+    nav_premium: "会员",
+    nav_settings: "设置",
+    settings_title: "设置",
+    settings_appearance: "外观",
+    settings_theme: "主题",
+    theme_dark: "深色",
+    theme_light: "浅色",
+    settings_language: "语言",
+    settings_general: "通用",
+    settings_currency: "货币",
+    settings_week: "每周开始于",
+    week_mon: "星期一",
+    week_sun: "星期日",
+    settings_clock: "日期和时间",
+    settings_askpw: "进入时需要输入密码",
+    settings_saved: "设置会自动保存",
+    settings_reset: "重置设置",
+    save: "保存",
+    cancel: "取消",
+    edit: "编辑",
+    delete: "删除",
+    auth_signup_title: "注册",
+    auth_signin_title: "登录",
+    auth_email: "邮箱",
+    auth_password: "密码",
+    auth_signup: "创建账号",
+    auth_signin: "登录",
+    auth_policy: "我接受隐私政策和使用条款",
+    onb_title: "介绍一下您自己",
+    onb_save: "保存并继续",
+    p_subject: "科目",
+    clock_label: "现在",
+  },
+  fr: {
+    nav_dashboard: "Tableau de bord",
+    nav_students: "Élèves",
+    nav_schedule: "Planning",
+    nav_calendar: "Calendrier",
+    nav_profile: "Profil",
+    nav_premium: "Premium",
+    nav_settings: "Paramètres",
+    settings_title: "Paramètres",
+    settings_appearance: "Apparence",
+    settings_theme: "Thème",
+    theme_dark: "Sombre",
+    theme_light: "Clair",
+    settings_language: "Langue",
+    settings_general: "Général",
+    settings_currency: "Devise",
+    settings_week: "La semaine commence le",
+    week_mon: "Lundi",
+    week_sun: "Dimanche",
+    settings_clock: "Date et heure",
+    settings_askpw: "Demander le mot de passe à l'ouverture",
+    settings_saved: "Les paramètres sont enregistrés automatiquement",
+    settings_reset: "Réinitialiser",
+    save: "Enregistrer",
+    cancel: "Annuler",
+    edit: "Modifier",
+    delete: "Supprimer",
+    auth_signup_title: "Inscription",
+    auth_signin_title: "Connexion",
+    auth_email: "E-mail",
+    auth_password: "Mot de passe",
+    auth_signup: "Créer un compte",
+    auth_signin: "Se connecter",
+    auth_policy: "J'accepte la politique de confidentialité et les conditions",
+    onb_title: "Parlez-nous de vous",
+    onb_save: "Enregistrer et continuer",
+    p_subject: "Matière",
+    clock_label: "Maintenant",
+  },
+  es: {
+    nav_dashboard: "Panel",
+    nav_students: "Alumnos",
+    nav_schedule: "Horario",
+    nav_calendar: "Calendario",
+    nav_profile: "Perfil",
+    nav_premium: "Premium",
+    nav_settings: "Ajustes",
+    settings_title: "Ajustes",
+    settings_appearance: "Apariencia",
+    settings_theme: "Tema",
+    theme_dark: "Oscuro",
+    theme_light: "Claro",
+    settings_language: "Idioma",
+    settings_general: "General",
+    settings_currency: "Moneda",
+    settings_week: "La semana empieza el",
+    week_mon: "Lunes",
+    week_sun: "Domingo",
+    settings_clock: "Fecha y hora",
+    settings_askpw: "Pedir contraseña al entrar",
+    settings_saved: "Los ajustes se guardan automáticamente",
+    settings_reset: "Restablecer",
+    save: "Guardar",
+    cancel: "Cancelar",
+    edit: "Editar",
+    delete: "Eliminar",
+    auth_signup_title: "Registro",
+    auth_signin_title: "Iniciar sesión",
+    auth_email: "Correo",
+    auth_password: "Contraseña",
+    auth_signup: "Crear cuenta",
+    auth_signin: "Entrar",
+    auth_policy: "Acepto la política de privacidad y los términos",
+    onb_title: "Cuéntanos sobre ti",
+    onb_save: "Guardar y continuar",
+    p_subject: "Asignatura",
+    clock_label: "Ahora",
+  },
+  de: {
+    nav_dashboard: "Übersicht",
+    nav_students: "Schüler",
+    nav_schedule: "Stundenplan",
+    nav_calendar: "Kalender",
+    nav_profile: "Profil",
+    nav_premium: "Premium",
+    nav_settings: "Einstellungen",
+    settings_title: "Einstellungen",
+    settings_appearance: "Darstellung",
+    settings_theme: "Design",
+    theme_dark: "Dunkel",
+    theme_light: "Hell",
+    settings_language: "Sprache",
+    settings_general: "Allgemein",
+    settings_currency: "Währung",
+    settings_week: "Woche beginnt am",
+    week_mon: "Montag",
+    week_sun: "Sonntag",
+    settings_clock: "Datum und Uhrzeit",
+    settings_askpw: "Passwort beim Start abfragen",
+    settings_saved: "Einstellungen werden automatisch gespeichert",
+    settings_reset: "Zurücksetzen",
+    save: "Speichern",
+    cancel: "Abbrechen",
+    edit: "Bearbeiten",
+    delete: "Löschen",
+    auth_signup_title: "Registrierung",
+    auth_signin_title: "Anmeldung",
+    auth_email: "E-Mail",
+    auth_password: "Passwort",
+    auth_signup: "Konto erstellen",
+    auth_signin: "Anmelden",
+    auth_policy: "Ich akzeptiere die Datenschutzerklärung und die Nutzungsbedingungen",
+    onb_title: "Erzählen Sie von sich",
+    onb_save: "Speichern und weiter",
+    p_subject: "Fach",
+    clock_label: "Jetzt",
+  },
+};
+
 export const LOCALES: Record<Language, string> = {
   ru: "ru-RU",
   uk: "uk-UA",
   en: "en-GB",
+  zh: "zh-CN",
+  fr: "fr-FR",
+  es: "es-ES",
+  de: "de-DE",
 };
+
+export const LANGUAGES: { id: Language; label: string; short: string }[] = [
+  { id: "ru", label: "Русский", short: "RU" },
+  { id: "uk", label: "Українська", short: "UK" },
+  { id: "en", label: "English", short: "EN" },
+  { id: "zh", label: "中文", short: "ZH" },
+  { id: "fr", label: "Français", short: "FR" },
+  { id: "es", label: "Español", short: "ES" },
+  { id: "de", label: "Deutsch", short: "DE" },
+];
 
 
 
@@ -808,17 +1106,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       settings,
       update,
       reset,
-      t: (key: string) =>
-        strings[settings.language][key] ??
-        extraStrings[settings.language][key] ??
-        moreStrings[settings.language][key] ??
-        uiStrings[settings.language][key] ??
-        strings.ru[key] ??
-        extraStrings.ru[key] ??
-        moreStrings.ru[key] ??
-        uiStrings.ru[key] ??
-
-        key,
+      t: (key: string) => {
+        const packs = [strings, extraStrings, moreStrings, uiStrings, v3Strings];
+        for (const pack of packs) {
+          const v = pack[settings.language]?.[key];
+          if (v) return v;
+        }
+        for (const pack of packs) {
+          const v = pack.ru?.[key] ?? pack.en?.[key];
+          if (v) return v;
+        }
+        return key;
+      },
     }),
     [settings, update, reset],
   );
