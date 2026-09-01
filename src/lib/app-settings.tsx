@@ -891,7 +891,7 @@ const v3Strings: Partial<Record<Language, Dict>> = {
     week_mon: "星期一",
     week_sun: "星期日",
     settings_clock: "日期和时间",
-    settings_askpw: "进入时требовать密码",
+    settings_askpw: "进入时需要输入密码",
     settings_saved: "设置会自动保存",
     settings_reset: "重置设置",
     save: "保存",
