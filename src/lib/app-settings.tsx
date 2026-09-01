@@ -9,7 +9,7 @@ import {
 } from "react";
 
 export type Theme = "dark" | "light";
-export type Language = "ru" | "uk" | "en";
+export type Language = "ru" | "uk" | "en" | "zh" | "fr" | "es" | "de";
 /** Цветовые схемы фона/акцента */
 export type Palette = "indigo" | "crimson" | "emerald" | "ocean" | "mono";
 
@@ -45,6 +45,10 @@ export type Settings = {
   cardLayout: CardLayout;
   /** Автоотметка уроков как проведённых после времени урока */
   autoDone: boolean;
+  /** Показывать блок с датой и временем */
+  showClock: boolean;
+  /** Запрашивать пароль при входе в приложение */
+  askPassword: boolean;
 };
 
 const DEFAULTS: Settings = {
@@ -60,6 +64,8 @@ const DEFAULTS: Settings = {
   navStyle: "bottom",
   cardLayout: "grid",
   autoDone: false,
+  showClock: true,
+  askPassword: false,
 };
 
 
@@ -67,7 +73,7 @@ const STORAGE_KEY = "tutorflow.settings";
 
 type Dict = Record<string, string>;
 
-const strings: Record<Language, Dict> = {
+const strings: Partial<Record<Language, Dict>> = {
   ru: {
     nav_dashboard: "Кабинет",
     nav_students: "Ученики",
@@ -314,7 +320,7 @@ const strings: Record<Language, Dict> = {
 };
 
 /** Дополнительные строки (уведомления и аналитика) */
-const extraStrings: Record<Language, Dict> = {
+const extraStrings: Partial<Record<Language, Dict>> = {
   ru: {
     notif_section: "Уведомления",
     notif_pro: "Доступно в Premium Pro",
@@ -399,7 +405,7 @@ const extraStrings: Record<Language, Dict> = {
 };
 
 /** Строки: палитры, расписание, долг */
-const moreStrings: Record<Language, Dict> = {
+const moreStrings: Partial<Record<Language, Dict>> = {
   ru: {
     nav_schedule: "Расписание",
     settings_palette: "Цветовая схема",
@@ -526,7 +532,7 @@ const moreStrings: Record<Language, Dict> = {
 };
 
 /** Строки: профиль, вид меню, материалы, FAQ */
-const uiStrings: Record<Language, Dict> = {
+const uiStrings: Partial<Record<Language, Dict>> = {
   ru: {
     nav_profile: "Профиль",
     profile_title: "Профиль",
@@ -749,7 +755,21 @@ export const LOCALES: Record<Language, string> = {
   ru: "ru-RU",
   uk: "uk-UA",
   en: "en-GB",
+  zh: "zh-CN",
+  fr: "fr-FR",
+  es: "es-ES",
+  de: "de-DE",
 };
+
+export const LANGUAGES: { id: Language; label: string; short: string }[] = [
+  { id: "ru", label: "Русский", short: "RU" },
+  { id: "uk", label: "Українська", short: "UK" },
+  { id: "en", label: "English", short: "EN" },
+  { id: "zh", label: "中文", short: "ZH" },
+  { id: "fr", label: "Français", short: "FR" },
+  { id: "es", label: "Español", short: "ES" },
+  { id: "de", label: "Deutsch", short: "DE" },
+];
 
 
 
@@ -808,17 +828,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       settings,
       update,
       reset,
-      t: (key: string) =>
-        strings[settings.language][key] ??
-        extraStrings[settings.language][key] ??
-        moreStrings[settings.language][key] ??
-        uiStrings[settings.language][key] ??
-        strings.ru[key] ??
-        extraStrings.ru[key] ??
-        moreStrings.ru[key] ??
-        uiStrings.ru[key] ??
-
-        key,
+      t: (key: string) => {
+        const packs = [strings, extraStrings, moreStrings, uiStrings, v3Strings];
+        for (const pack of packs) {
+          const v = pack[settings.language]?.[key];
+          if (v) return v;
+        }
+        for (const pack of packs) {
+          const v = pack.ru?.[key] ?? pack.en?.[key];
+          if (v) return v;
+        }
+        return key;
+      },
     }),
     [settings, update, reset],
   );
