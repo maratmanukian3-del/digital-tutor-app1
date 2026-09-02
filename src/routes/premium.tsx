@@ -210,7 +210,7 @@ function PremiumPage() {
         </section>
 
         <p className="mt-8 text-center text-xs text-muted-foreground">
-          {t("sub_demo")} · {t("premium_faq")}
+          {t("premium_faq")}
         </p>
       </main>
     </div>

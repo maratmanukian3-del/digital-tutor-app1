@@ -1,4 +1,12 @@
 export type PublicProfileData = {
+  /** идентификатор аккаунта */
+  uid?: string;
+  /** предмет (null — скрыто) */
+  subj?: string | null;
+  /** ISO даты начала преподавания */
+  since?: string;
+  /** нагрузка по дням недели пн…вс (null — скрыто) */
+  week?: number[] | null;
   /** имя / никнейм */
   n: string;
   /** город */

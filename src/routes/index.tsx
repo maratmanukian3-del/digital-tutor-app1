@@ -1,4 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+
+import { AuthDialog } from "@/components/AuthDialog";
+import { LANGUAGES, useSettings } from "@/lib/app-settings";
 import {
   CalendarClock,
   GraduationCap,
@@ -118,6 +122,9 @@ const plans = [
 ];
 
 function Index() {
+  const { settings, update } = useSettings();
+  const [authOpen, setAuthOpen] = useState(false);
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <nav className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-md">
@@ -131,9 +138,26 @@ function Index() {
               Тарифы
             </a>
           </div>
-          <button className="shrink-0 text-sm font-semibold text-accent transition-colors hover:text-foreground">
-            Войти
-          </button>
+          <div className="flex shrink-0 items-center gap-3">
+            <select
+              aria-label="Language"
+              value={settings.language}
+              onChange={(e) => update({ language: e.target.value as typeof settings.language })}
+              className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold outline-none"
+            >
+              {LANGUAGES.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.short}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() => setAuthOpen(true)}
+              className="text-sm font-semibold text-accent transition-colors hover:text-foreground"
+            >
+              Войти
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -160,13 +184,13 @@ function Index() {
             className="animate-rise mt-12 flex flex-col items-center gap-4"
             style={{ animationDelay: "0.2s", animationDuration: "0.8s" }}
           >
-            <Link
-              to="/dashboard"
+            <button
+              onClick={() => setAuthOpen(true)}
               className="group relative inline-flex items-center justify-center overflow-hidden rounded-xl bg-accent px-10 py-4 text-sm font-bold tracking-wide text-accent-foreground transition-transform active:scale-95"
             >
               <span className="relative z-10">Начать бесплатно</span>
               <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-foreground/10 to-transparent transition-transform duration-500 group-hover:translate-x-full" />
-            </Link>
+            </button>
             <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">
               До 3 учеников — бесплатно
             </span>
@@ -277,6 +301,12 @@ function Index() {
                 </ul>
                 <Link
                   to={plan.name === "Free" ? "/dashboard" : "/premium"}
+                  onClick={(e) => {
+                    if (plan.name === "Free") {
+                      e.preventDefault();
+                      setAuthOpen(true);
+                    }
+                  }}
                   className={`mt-auto block w-full rounded-xl py-4 text-center text-sm font-bold transition-all ${
                     plan.featured
                       ? "bg-accent text-accent-foreground hover:opacity-90"
@@ -290,8 +320,7 @@ function Index() {
           </div>
 
           <p className="mt-8 text-center text-xs text-muted-foreground">
-            Оплата помесячно или за год — 2 месяца в подарок. Доступ сохраняется до конца
-            оплаченного периода.
+            Оплата помесячно или за год. Доступ сохраняется до конца оплаченного периода.
           </p>
         </section>
       </main>
@@ -311,6 +340,7 @@ function Index() {
           </div>
         </div>
       </footer>
+      {authOpen ? <AuthDialog onClose={() => setAuthOpen(false)} /> : null}
     </div>
   );
 }
