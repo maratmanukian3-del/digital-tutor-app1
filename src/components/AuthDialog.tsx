@@ -1,0 +1,197 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+
+import { useSettings } from "@/lib/app-settings";
+import { useAccount } from "@/lib/account";
+import { useProfile } from "@/lib/profile";
+import { timeZoneForCity } from "@/lib/timezones";
+
+const inputClass =
+  "w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-accent";
+
+function Shell({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center px-4 py-8">
+      <button
+        aria-label="close"
+        onClick={onClose}
+        className="absolute inset-0 bg-background/80 backdrop-blur-sm"
+      />
+      <div className="relative max-h-full w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-7 ring-1 ring-border">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Окно входа / регистрации и первичного заполнения профиля */
+export function AuthDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useSettings();
+  const { account, signUp, signIn, markOnboarded } = useAccount();
+  const { profile, update } = useProfile();
+  const navigate = useNavigate();
+
+  const [step, setStep] = useState<"auth" | "onboarding">("auth");
+  const [mode, setMode] = useState<"in" | "up">(account ? "in" : "up");
+  const [email, setEmail] = useState(account?.email ?? "");
+  const [password, setPassword] = useState("");
+  const [policy, setPolicy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [form, setForm] = useState({
+    fullName: profile.fullName,
+    subject: profile.subject,
+    age: profile.age ? String(profile.age) : "",
+    city: profile.city,
+    phone: profile.phone,
+    bio: profile.bio,
+  });
+
+  const finish = () => {
+    onClose();
+    navigate({ to: "/dashboard" });
+  };
+
+  const submitAuth = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setError(t("auth_invalid_email"));
+    if (password.length < 6) return setError(t("auth_short_password"));
+
+    if (mode === "up") {
+      if (!policy) return setError(t("auth_policy_required"));
+      signUp(email, password);
+      update({ email });
+      setStep("onboarding");
+      return;
+    }
+    if (!signIn(password)) return setError(t("auth_wrong"));
+    update({ email });
+    if (!account?.onboarded) return setStep("onboarding");
+    finish();
+  };
+
+  const submitOnboarding = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.fullName.trim() || !form.age.trim() || !form.city.trim() || !form.phone.trim()) {
+      return setError(t("onb_required"));
+    }
+    update({
+      fullName: form.fullName.trim(),
+      subject: form.subject.trim(),
+      age: Number(form.age) || 0,
+      city: form.city.trim(),
+      phone: form.phone.trim(),
+      bio: form.bio.trim(),
+      email,
+      teachingSince: profile.teachingSince || new Date().toISOString().slice(0, 10),
+    });
+    void timeZoneForCity(form.city);
+    markOnboarded();
+    finish();
+  };
+
+  if (step === "onboarding") {
+    return (
+      <Shell onClose={onClose}>
+        <h2 className="font-display text-2xl font-extrabold">{t("onb_title")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("onb_sub")}</p>
+        <form onSubmit={submitOnboarding} className="mt-6 grid gap-3 sm:grid-cols-2">
+          {(
+            [
+              ["fullName", t("p_fullname"), true],
+              ["subject", t("p_subject"), false],
+              ["age", t("p_age"), true],
+              ["city", t("p_city"), true],
+              ["phone", t("p_phone"), true],
+            ] as const
+          ).map(([key, label, req]) => (
+            <label key={key} className="block">
+              <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                {label} {req ? <span className="text-accent">· {t("p_required")}</span> : null}
+              </span>
+              <input
+                className={inputClass}
+                inputMode={key === "age" ? "numeric" : undefined}
+                value={form[key]}
+                onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+              />
+            </label>
+          ))}
+          <label className="block sm:col-span-2">
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("p_bio")}
+            </span>
+            <textarea
+              rows={3}
+              className={inputClass}
+              value={form.bio}
+              onChange={(e) => setForm((f) => ({ ...f, bio: e.target.value }))}
+            />
+          </label>
+          {error ? <p className="text-xs text-destructive sm:col-span-2">{error}</p> : null}
+          <button
+            type="submit"
+            className="rounded-xl bg-accent px-4 py-3 text-sm font-bold text-accent-foreground sm:col-span-2"
+          >
+            {t("onb_save")}
+          </button>
+        </form>
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell onClose={onClose}>
+      <h2 className="font-display text-2xl font-extrabold">
+        {mode === "in" ? t("auth_signin_title") : t("auth_signup_title")}
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">{t("auth_sub")}</p>
+
+      <form onSubmit={submitAuth} className="mt-6 space-y-3">
+        <input
+          type="email"
+          className={inputClass}
+          placeholder={t("auth_email")}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <input
+          type="password"
+          className={inputClass}
+          placeholder={t("auth_password")}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {mode === "up" ? (
+          <label className="flex items-start gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={policy}
+              onChange={(e) => setPolicy(e.target.checked)}
+              className="mt-0.5 size-4 accent-current"
+            />
+            <span>{t("auth_policy")}</span>
+          </label>
+        ) : null}
+        {error ? <p className="text-xs text-destructive">{error}</p> : null}
+        <button
+          type="submit"
+          className="w-full rounded-xl bg-accent px-4 py-3 text-sm font-bold text-accent-foreground"
+        >
+          {mode === "in" ? t("auth_signin") : t("auth_signup")}
+        </button>
+      </form>
+
+      <button
+        onClick={() => {
+          setMode(mode === "in" ? "up" : "in");
+          setError(null);
+        }}
+        className="mt-4 w-full text-center text-xs text-muted-foreground hover:text-foreground"
+      >
+        {mode === "in" ? t("auth_no") : t("auth_have")}
+      </button>
+    </Shell>
+  );
+}
