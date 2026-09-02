@@ -1,12 +1,32 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Camera, Check, Copy, Link2, Shield, Trash2, UserRound } from "lucide-react";
+import { BarChart3, Camera, Check, Copy, Eye, Link2, MousePointerClick, Shield, Trash2, UserRound } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
 import { useSettings } from "@/lib/app-settings";
+import { useAccount } from "@/lib/account";
 import { useProfile } from "@/lib/profile";
 import { encodePublicProfile, type PublicProfileData } from "@/lib/public-profile";
-import { addDays, rangeCount, rangeIncome, startOfWeek, useTutorData } from "@/lib/tutor-data";
+import {
+  addDays,
+  rangeCount,
+  rangeIncome,
+  startOfWeek,
+  studentWeekdays,
+  useTutorData,
+  type Student,
+} from "@/lib/tutor-data";
+
+/** Количество уроков по дням недели (пн…вс) */
+function weekLoad(students: Student[]): number[] {
+  const out = [0, 0, 0, 0, 0, 0, 0];
+  students.forEach((s) =>
+    studentWeekdays(s).forEach((d) => {
+      out[(d + 6) % 7] += 1;
+    }),
+  );
+  return out;
+}
 
 export const Route = createFileRoute("/profile")({
   ssr: false,
@@ -79,7 +99,8 @@ function Switch({
 
 function ProfilePage() {
   const { t, settings } = useSettings();
-  const { profile, update } = useProfile();
+  const { profile, update, bump } = useProfile();
+  const { account } = useAccount();
   const { students } = useTutorData();
   const fileRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
@@ -98,7 +119,11 @@ function ProfilePage() {
     void startOfWeek;
     void addDays;
     const data: PublicProfileData = {
-      n: profile.nickname || profile.fullName,
+      uid: account?.id ?? "",
+      subj: profile.showSubject ? profile.subject : null,
+      since: profile.teachingSince,
+      week: profile.showHours ? weekLoad(students) : null,
+      n: profile.fullName || profile.nickname,
       c: profile.city,
       b: profile.bio,
       a: profile.avatar && profile.avatar.length < 60000 ? profile.avatar : "",
@@ -112,11 +137,12 @@ function ProfilePage() {
     };
     const origin = typeof window === "undefined" ? "" : window.location.origin;
     return `${origin}/u#${encodePublicProfile(data)}`;
-  }, [profile, students, settings.currency]);
+  }, [profile, students, settings.currency, account]);
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
+      bump("clicks");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -140,7 +166,7 @@ function ProfilePage() {
               {profile.avatar ? (
                 <img
                   src={profile.avatar}
-                  alt={profile.nickname || t("p_avatar")}
+                  alt={profile.fullName || t("p_avatar")}
                   className="size-full object-cover"
                 />
               ) : (
@@ -175,18 +201,19 @@ function ProfilePage() {
           </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <Field label={t("p_nickname")}>
-              <input
-                className={inputClass}
-                value={profile.nickname}
-                onChange={(e) => update({ nickname: e.target.value })}
-              />
-            </Field>
             <Field label={t("p_fullname")}>
               <input
                 className={inputClass}
                 value={profile.fullName}
                 onChange={(e) => update({ fullName: e.target.value })}
+              />
+            </Field>
+            <Field label={t("p_subject")}>
+              <input
+                className={inputClass}
+                placeholder={t("p_subject_hint")}
+                value={profile.subject}
+                onChange={(e) => update({ subject: e.target.value })}
               />
             </Field>
             <Field label={t("p_age")}>
@@ -262,6 +289,7 @@ function ProfilePage() {
             </button>
             <a
               href={link}
+              onClick={() => bump("clicks")}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
@@ -298,10 +326,34 @@ function ProfilePage() {
                 onChange={(v) => update({ showIncome: v })}
               />
               <Switch
+                label={t("pub_subject")}
+                on={profile.showSubject}
+                onChange={(v) => update({ showSubject: v })}
+              />
+              <Switch
                 label={t("privacy_contacts")}
                 on={profile.showContacts}
                 onChange={(v) => update({ showContacts: v })}
               />
+            </div>
+          </div>
+
+          <div className="mt-6 border-t border-border/60 pt-4">
+            <h3 className="mb-3 flex items-center gap-2 text-sm font-bold">
+              <BarChart3 className="size-4 text-accent" />
+              {t("share_stats")}
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-border/60 p-4">
+                <Eye className="size-4 text-accent" />
+                <div className="mt-2 font-display text-2xl font-extrabold">{profile.views}</div>
+                <div className="text-xs text-muted-foreground">{t("share_views")}</div>
+              </div>
+              <div className="rounded-xl border border-border/60 p-4">
+                <MousePointerClick className="size-4 text-accent" />
+                <div className="mt-2 font-display text-2xl font-extrabold">{profile.clicks}</div>
+                <div className="text-xs text-muted-foreground">{t("share_clicks")}</div>
+              </div>
             </div>
           </div>
         </section>
