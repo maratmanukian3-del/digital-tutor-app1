@@ -11,6 +11,8 @@ import {
 export type Profile = {
   nickname: string;
   fullName: string;
+  /** Предмет, который преподаёт репетитор */
+  subject: string;
   age: number;
   city: string;
   email: string;
@@ -24,11 +26,19 @@ export type Profile = {
   showHours: boolean;
   showIncome: boolean;
   showContacts: boolean;
+  showSubject: boolean;
+  /** Просмотры публичного профиля */
+  views: number;
+  /** Переходы по ссылке */
+  clicks: number;
+  /** ISO даты начала преподавания */
+  teachingSince: string;
 };
 
 const DEFAULT_PROFILE: Profile = {
   nickname: "",
   fullName: "",
+  subject: "",
   age: 0,
   city: "",
   email: "",
@@ -40,6 +50,10 @@ const DEFAULT_PROFILE: Profile = {
   showHours: true,
   showIncome: false,
   showContacts: false,
+  showSubject: true,
+  views: 0,
+  clicks: 0,
+  teachingSince: "",
 };
 
 const STORAGE_KEY = "tutorflow.profile.v1";
@@ -47,6 +61,8 @@ const STORAGE_KEY = "tutorflow.profile.v1";
 type Ctx = {
   profile: Profile;
   update: (patch: Partial<Profile>) => void;
+  /** Увеличить счётчик просмотров или переходов */
+  bump: (key: "views" | "clicks") => void;
   reset: () => void;
 };
 
@@ -76,6 +92,21 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const bump = useCallback(
+    (key: "views" | "clicks") => {
+      setProfile((prev) => {
+        const next = { ...prev, [key]: (Number(prev[key]) || 0) + 1 };
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          /* ignore */
+        }
+        return next;
+      });
+    },
+    [],
+  );
+
   const reset = useCallback(() => {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -85,7 +116,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile(DEFAULT_PROFILE);
   }, []);
 
-  const value = useMemo<Ctx>(() => ({ profile, update, reset }), [profile, update, reset]);
+  const value = useMemo<Ctx>(() => ({ profile, update, bump, reset }), [profile, update, bump, reset]);
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }
 
