@@ -14,6 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SettingsProvider } from "../lib/app-settings";
 import { TutorDataProvider } from "../lib/tutor-data";
 import { ProfileProvider } from "../lib/profile";
+import { AccountProvider } from "../lib/account";
 import { SubscriptionProvider } from "../lib/subscription";
 
 import { NotificationsRunner } from "../lib/notifications";
@@ -135,6 +136,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
         <TutorDataProvider>
+          <AccountProvider>
           <ProfileProvider>
           <SubscriptionProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
@@ -143,6 +145,7 @@ function RootComponent() {
             <Toaster />
           </SubscriptionProvider>
           </ProfileProvider>
+          </AccountProvider>
         </TutorDataProvider>
       </SettingsProvider>
     </QueryClientProvider>

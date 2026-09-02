@@ -12,7 +12,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { AppNav } from "@/components/AppNav";
-import { PALETTES, useSettings, type Language, type Settings } from "@/lib/app-settings";
+import { LANGUAGES, PALETTES, useSettings, type Settings } from "@/lib/app-settings";
 import { FAQ } from "@/lib/faq";
 import { notify, requestNotificationPermission } from "@/lib/notifications";
 import { useSubscription } from "@/lib/subscription";
@@ -35,12 +35,6 @@ export const Route = createFileRoute("/settings")({
   }),
   component: SettingsPage,
 });
-
-const languages: { id: Language; label: string }[] = [
-  { id: "ru", label: "Русский" },
-  { id: "uk", label: "Українська" },
-  { id: "en", label: "English" },
-];
 
 function Row({
   title,
@@ -265,7 +259,7 @@ function SettingsPage() {
             {t("settings_language")}
           </h2>
           <div className="flex flex-wrap gap-2">
-            {languages.map((l) => (
+            {LANGUAGES.map((l) => (
               <button
                 key={l.id}
                 onClick={() => update({ language: l.id })}
@@ -307,6 +301,12 @@ function SettingsPage() {
                   { id: "sun", label: t("week_sun") },
                 ]}
               />
+            </Row>
+            <Row title={t("settings_clock")} hint={t("settings_clock_hint")}>
+              <Toggle on={settings.showClock} onChange={(v) => update({ showClock: v })} />
+            </Row>
+            <Row title={t("settings_askpw")} hint={t("settings_askpw_hint")}>
+              <Toggle on={settings.askPassword} onChange={(v) => update({ askPassword: v })} />
             </Row>
             <Row title={t("settings_nav")} hint={t("settings_nav_hint")}>
               <Segmented

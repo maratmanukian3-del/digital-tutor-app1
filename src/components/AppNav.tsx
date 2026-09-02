@@ -13,6 +13,7 @@ import {
 import { useState } from "react";
 
 import { useSettings } from "@/lib/app-settings";
+import { Clock } from "@/components/Clock";
 
 function useNavItems() {
   const { t } = useSettings();
@@ -99,6 +100,9 @@ export function AppNav() {
               <Menu className="size-4" />
             </button>
             <Brand />
+            <div className="ml-auto">
+              <Clock />
+            </div>
           </div>
         </header>
         {open ? <PanelMenu side="left" onClose={() => setOpen(false)} /> : null}
@@ -130,7 +134,10 @@ export function AppNav() {
       <header className="sticky top-0 z-40 border-b border-border/40 bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Brand />
-          {pill}
+          <div className="flex items-center gap-3">
+            <Clock />
+            {pill}
+          </div>
         </div>
       </header>
     );
@@ -139,8 +146,11 @@ export function AppNav() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-border/40 bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
           <Brand />
+          <div className="ml-auto">
+            <Clock />
+          </div>
         </div>
       </header>
 
