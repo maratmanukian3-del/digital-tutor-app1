@@ -16,6 +16,7 @@ import { LANGUAGES, PALETTES, useSettings, type Settings } from "@/lib/app-setti
 import { FAQ } from "@/lib/faq";
 import { notify, requestNotificationPermission } from "@/lib/notifications";
 import { useSubscription } from "@/lib/subscription";
+import { useAccount } from "@/lib/account";
 
 export const Route = createFileRoute("/settings")({
   ssr: false,
@@ -185,6 +186,8 @@ function NotificationsSection() {
 
 function SettingsPage() {
   const { settings, update, reset, t } = useSettings();
+  const { account, signOut } = useAccount();
+
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
@@ -308,6 +311,17 @@ function SettingsPage() {
             <Row title={t("settings_askpw")} hint={t("settings_askpw_hint")}>
               <Toggle on={settings.askPassword} onChange={(v) => update({ askPassword: v })} />
             </Row>
+            {account ? (
+              <Row title={t("settings_signout")} hint={`${t("settings_signedin")} ${account.email}`}>
+                <button
+                  onClick={signOut}
+                  className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {t("settings_signout")}
+                </button>
+              </Row>
+            ) : null}
+
             <Row title={t("settings_nav")} hint={t("settings_nav_hint")}>
               <Segmented
                 value={settings.navStyle}
@@ -329,7 +343,7 @@ function SettingsPage() {
           <h2 className="font-display text-lg font-bold">{t("faq_title")}</h2>
           <p className="mb-4 mt-1 text-xs text-muted-foreground">{t("faq_intro")}</p>
           <div className="space-y-2">
-            {FAQ[settings.language].map((group) => (
+            {(FAQ[settings.language] ?? FAQ.ru).map((group) => (
               <details
                 key={group.title}
                 className="rounded-xl border border-border/60 bg-background/40 px-4"

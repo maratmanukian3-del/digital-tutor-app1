@@ -26,8 +26,9 @@ function Shell({ children, onClose }: { children: React.ReactNode; onClose: () =
 
 /** Окно входа / регистрации и первичного заполнения профиля */
 export function AuthDialog({ onClose }: { onClose: () => void }) {
-  const { t } = useSettings();
-  const { account, signUp, signIn, markOnboarded } = useAccount();
+  const { t, settings } = useSettings();
+  const { account, signUp, signIn, unlock, markOnboarded } = useAccount();
+
   const { profile, update } = useProfile();
   const navigate = useNavigate();
 
@@ -52,11 +53,13 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
     navigate({ to: "/dashboard" });
   };
 
+  const needPassword = mode === "up" || settings.askPassword;
+
   const submitAuth = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError(t("auth_invalid_email"));
-    if (password.length < 6) return setError(t("auth_short_password"));
+    if (needPassword && password.length < 6) return setError(t("auth_short_password"));
 
     if (mode === "up") {
       if (!policy) return setError(t("auth_policy_required"));
@@ -65,11 +68,13 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
       setStep("onboarding");
       return;
     }
-    if (!signIn(password)) return setError(t("auth_wrong"));
+    if (needPassword && !signIn(password)) return setError(t("auth_wrong"));
+    if (!needPassword) unlock();
     update({ email });
     if (!account?.onboarded) return setStep("onboarding");
     finish();
   };
+
 
   const submitOnboarding = (e: React.FormEvent) => {
     e.preventDefault();
@@ -156,13 +161,16 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <input
-          type="password"
-          className={inputClass}
-          placeholder={t("auth_password")}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        {needPassword ? (
+          <input
+            type="password"
+            className={inputClass}
+            placeholder={t("auth_password")}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        ) : null}
+
         {mode === "up" ? (
           <label className="flex items-start gap-2 text-xs text-muted-foreground">
             <input

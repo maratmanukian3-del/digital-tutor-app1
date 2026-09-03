@@ -792,6 +792,16 @@ const v3Strings: Partial<Record<Language, Dict>> = {
     pub_share: "Скопировать ссылку",
     pub_copied: "Скопировано",
     clock_label: "Сейчас",
+    pub_since: "Преподаёт с",
+    pub_experience: "Опыт преподавания",
+    pub_years: "лет",
+    pub_months: "мес.",
+    pub_contacts: "Контакты",
+    pub_views_label: "Просмотров профиля",
+    settings_signout: "Выйти из аккаунта",
+    settings_signout_hint: "Потребуется снова ввести пароль",
+    settings_signedin: "Вы вошли как",
+
   },
   uk: {
     settings_clock: "Дата і час",

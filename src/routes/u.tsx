@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Clock, TrendingUp, UserRound, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { BookOpen, Clock, Eye, TrendingUp, UserRound, Users } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
 import { decodePublicProfile, type PublicProfileData } from "@/lib/public-profile";
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/u")({
       { title: "Профиль репетитора — TutorFlow" },
       {
         name: "description",
-        content: "Публичная статистика репетитора: количество учеников, часы занятий и доход.",
+        content: "Публичная статистика репетитора: ученики, предмет, часы занятий и активность.",
       },
       { property: "og:title", content: "Профиль репетитора — TutorFlow" },
       { property: "og:description", content: "Публичная статистика репетитора в TutorFlow." },
@@ -28,33 +28,74 @@ function Stat({
   icon: Icon,
   label,
   value,
+  hidden,
+  hiddenText,
 }: {
   icon: typeof Users;
   label: string;
   value: string;
+  hidden?: boolean;
+  hiddenText?: string;
 }) {
   return (
     <div className="rounded-2xl bg-surface p-6 ring-1 ring-border">
       <div className="mb-4 flex size-9 items-center justify-center rounded-lg bg-accent/10">
-        <Icon className="size-4 text-accent" />
+        <Icon className={`size-4 ${hidden ? "text-muted-foreground" : "text-accent"}`} />
       </div>
-      <div className="font-display text-2xl font-extrabold">{value}</div>
+      <div
+        className={`font-display text-2xl font-extrabold ${hidden ? "text-muted-foreground/60" : ""}`}
+      >
+        {hidden ? (hiddenText ?? "—") : value}
+      </div>
       <div className="mt-1 text-xs text-muted-foreground">{label}</div>
     </div>
   );
 }
 
+const DAY_KEYS = ["week_d1", "week_d2", "week_d3", "week_d4", "week_d5", "week_d6", "week_d7"];
+const DAY_FALLBACK = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+
 function PublicProfilePage() {
   const { t } = useSettings();
   const [data, setData] = useState<PublicProfileData | null>(null);
   const [ready, setReady] = useState(false);
+  const [views, setViews] = useState(0);
 
   useEffect(() => {
-    setData(decodePublicProfile(window.location.hash));
+    const parsed = decodePublicProfile(window.location.hash);
+    setData(parsed);
     setReady(true);
+    if (!parsed) return;
+    try {
+      const key = `tutorflow.pubviews.${parsed.uid ?? "anon"}`;
+      const next = (Number(window.localStorage.getItem(key)) || 0) + 1;
+      window.localStorage.setItem(key, String(next));
+      setViews(next);
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   const cur = data ? (CURRENCY_SYMBOL[data.cur as "UAH"] ?? "") : "";
+
+  const experience = useMemo(() => {
+    if (!data?.since) return "";
+    const start = new Date(data.since);
+    if (Number.isNaN(start.getTime())) return "";
+    const months = Math.max(
+      0,
+      (new Date().getFullYear() - start.getFullYear()) * 12 + (new Date().getMonth() - start.getMonth()),
+    );
+    const y = Math.floor(months / 12);
+    const m = months % 12;
+    return [y ? `${y} ${t("pub_years")}` : "", m ? `${m} ${t("pub_months")}` : ""]
+      .filter(Boolean)
+      .join(" ") || `0 ${t("pub_months")}`;
+  }, [data, t]);
+
+  const week = data?.week ?? null;
+  const maxWeek = week ? Math.max(1, ...week) : 1;
+  const hiddenText = t("pub_hidden");
 
   return (
     <div className="min-h-screen bg-background px-4 py-16 text-foreground sm:px-6">
@@ -76,33 +117,78 @@ function PublicProfilePage() {
               <h1 className="mt-5 font-display text-3xl font-extrabold tracking-tight">
                 {data.n || t("pub_title")}
               </h1>
-              {data.c ? <p className="mt-1 text-sm text-muted-foreground">{data.c}</p> : null}
+              <p className="mt-1 text-sm text-muted-foreground">
+                {[data.subj === null ? hiddenText : data.subj, data.c].filter(Boolean).join(" · ")}
+              </p>
               {data.b ? (
                 <p className="mt-4 max-w-lg text-pretty text-sm leading-relaxed text-muted-foreground">
                   {data.b}
                 </p>
               ) : null}
-              {data.e || data.p ? (
-                <p className="mt-4 text-sm font-semibold text-accent">
-                  {[data.e, data.p].filter(Boolean).join(" · ")}
-                </p>
-              ) : null}
+              <p className="mt-4 text-sm font-semibold text-accent">
+                {data.e || data.p ? [data.e, data.p].filter(Boolean).join(" · ") : hiddenText}
+              </p>
             </section>
 
             <section className="animate-rise mt-10 grid gap-4 sm:grid-cols-3">
-              {data.s != null ? (
-                <Stat icon={Users} label={t("pub_students")} value={String(data.s)} />
-              ) : null}
-              {data.h != null ? (
-                <Stat icon={Clock} label={t("pub_hours")} value={String(data.h)} />
-              ) : null}
-              {data.i != null ? (
-                <Stat
-                  icon={TrendingUp}
-                  label={t("pub_income")}
-                  value={`${data.i.toLocaleString("uk-UA")} ${cur}`}
-                />
-              ) : null}
+              <Stat
+                icon={Users}
+                label={t("pub_students")}
+                value={String(data.s ?? 0)}
+                hidden={data.s == null}
+                hiddenText={hiddenText}
+              />
+              <Stat
+                icon={Clock}
+                label={t("pub_hours")}
+                value={String(data.h ?? 0)}
+                hidden={data.h == null}
+                hiddenText={hiddenText}
+              />
+              <Stat
+                icon={TrendingUp}
+                label={t("pub_income")}
+                value={`${(data.i ?? 0).toLocaleString("uk-UA")} ${cur}`}
+                hidden={data.i == null}
+                hiddenText={hiddenText}
+              />
+              <Stat
+                icon={BookOpen}
+                label={t("pub_subject")}
+                value={data.subj || "—"}
+                hidden={data.subj === null}
+                hiddenText={hiddenText}
+              />
+              <Stat
+                icon={Clock}
+                label={t("pub_experience")}
+                value={experience || "—"}
+                hidden={!data.since}
+                hiddenText={hiddenText}
+              />
+              <Stat icon={Eye} label={t("pub_views_label")} value={String(views)} />
+            </section>
+
+            <section className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border">
+              <h2 className="font-display text-lg font-bold">{t("pub_week")}</h2>
+              {week ? (
+                <div className="mt-5 flex h-32 items-end gap-2">
+                  {week.map((v, i) => (
+                    <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1.5">
+                      <span className="text-[10px] font-semibold">{v || ""}</span>
+                      <div
+                        className={`w-full rounded-t-md ${v ? "bg-accent/70" : "bg-border/60"}`}
+                        style={{ height: `${Math.max(4, Math.round((v / maxWeek) * 90))}px` }}
+                      />
+                      <span className="text-[10px] text-muted-foreground">
+                        {t(DAY_KEYS[i]) === DAY_KEYS[i] ? DAY_FALLBACK[i] : t(DAY_KEYS[i])}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-muted-foreground">{t("pub_hidden_hint")}</p>
+              )}
             </section>
           </>
         )}
