@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BarChart3, Camera, Check, Copy, Eye, Link2, MousePointerClick, Shield, Trash2, UserRound } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
-import { AppNav } from "@/components/AppNav";
 import { useSettings } from "@/lib/app-settings";
 import { useAccount } from "@/lib/account";
 import { useProfile } from "@/lib/profile";
@@ -152,7 +151,6 @@ function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
-      <AppNav />
 
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
         <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">

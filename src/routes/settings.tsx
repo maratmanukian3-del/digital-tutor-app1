@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { AppNav } from "@/components/AppNav";
 import { LANGUAGES, PALETTES, useSettings, type Settings } from "@/lib/app-settings";
 import { FAQ } from "@/lib/faq";
 import { notify, requestNotificationPermission } from "@/lib/notifications";
@@ -191,7 +190,6 @@ function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
-      <AppNav />
 
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
         <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
