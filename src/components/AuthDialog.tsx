@@ -26,8 +26,9 @@ function Shell({ children, onClose }: { children: React.ReactNode; onClose: () =
 
 /** Окно входа / регистрации и первичного заполнения профиля */
 export function AuthDialog({ onClose }: { onClose: () => void }) {
-  const { t } = useSettings();
-  const { account, signUp, signIn, markOnboarded } = useAccount();
+  const { t, settings } = useSettings();
+  const { account, signUp, signIn, unlock, markOnboarded } = useAccount();
+
   const { profile, update } = useProfile();
   const navigate = useNavigate();
 
