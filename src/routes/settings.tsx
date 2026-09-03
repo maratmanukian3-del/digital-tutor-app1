@@ -16,6 +16,7 @@ import { LANGUAGES, PALETTES, useSettings, type Settings } from "@/lib/app-setti
 import { FAQ } from "@/lib/faq";
 import { notify, requestNotificationPermission } from "@/lib/notifications";
 import { useSubscription } from "@/lib/subscription";
+import { useAccount } from "@/lib/account";
 
 export const Route = createFileRoute("/settings")({
   ssr: false,
