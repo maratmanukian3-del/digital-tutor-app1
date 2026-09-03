@@ -2,7 +2,6 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { BarChart3, CalendarClock, Check, ChevronLeft, ChevronRight, Lock, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { AppNav } from "@/components/AppNav";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
 import {
   addDays,
@@ -224,7 +223,6 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
-      <AppNav />
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
         <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">

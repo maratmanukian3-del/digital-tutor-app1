@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Check, Sparkles } from "lucide-react";
 import { useState } from "react";
 
-import { AppNav } from "@/components/AppNav";
 import { useSettings } from "@/lib/app-settings";
 import { useSubscription, type PlanId } from "@/lib/subscription";
 
@@ -91,7 +90,6 @@ function PremiumPage() {
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
-      <AppNav />
 
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <div className="animate-rise text-center">
