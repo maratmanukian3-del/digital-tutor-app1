@@ -161,13 +161,16 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <input
-          type="password"
-          className={inputClass}
-          placeholder={t("auth_password")}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        {needPassword ? (
+          <input
+            type="password"
+            className={inputClass}
+            placeholder={t("auth_password")}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        ) : null}
+
         {mode === "up" ? (
           <label className="flex items-start gap-2 text-xs text-muted-foreground">
             <input
