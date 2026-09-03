@@ -186,6 +186,8 @@ function NotificationsSection() {
 
 function SettingsPage() {
   const { settings, update, reset, t } = useSettings();
+  const { account, signOut } = useAccount();
+
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
