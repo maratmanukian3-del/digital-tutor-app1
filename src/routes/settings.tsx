@@ -343,7 +343,7 @@ function SettingsPage() {
           <h2 className="font-display text-lg font-bold">{t("faq_title")}</h2>
           <p className="mb-4 mt-1 text-xs text-muted-foreground">{t("faq_intro")}</p>
           <div className="space-y-2">
-            {FAQ[settings.language].map((group) => (
+            {(FAQ[settings.language] ?? FAQ.ru).map((group) => (
               <details
                 key={group.title}
                 className="rounded-xl border border-border/60 bg-background/40 px-4"

@@ -3,7 +3,7 @@ import type { Language } from "@/lib/app-settings";
 export type FaqItem = { q: string; a: string };
 export type FaqGroup = { title: string; items: FaqItem[] };
 
-export const FAQ: Record<Language, FaqGroup[]> = {
+export const FAQ: Partial<Record<Language, FaqGroup[]>> & { ru: FaqGroup[] } = {
   ru: [
     {
       title: "Начало работы",

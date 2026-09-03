@@ -798,7 +798,6 @@ const v3Strings: Partial<Record<Language, Dict>> = {
     pub_months: "мес.",
     pub_contacts: "Контакты",
     pub_views_label: "Просмотров профиля",
-    settings_account: "Аккаунт",
     settings_signout: "Выйти из аккаунта",
     settings_signout_hint: "Потребуется снова ввести пароль",
     settings_signedin: "Вы вошли как",
