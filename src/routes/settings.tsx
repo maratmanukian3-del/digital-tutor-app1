@@ -308,6 +308,17 @@ function SettingsPage() {
             <Row title={t("settings_askpw")} hint={t("settings_askpw_hint")}>
               <Toggle on={settings.askPassword} onChange={(v) => update({ askPassword: v })} />
             </Row>
+            {account ? (
+              <Row title={t("settings_signout")} hint={`${t("settings_signedin")} ${account.email}`}>
+                <button
+                  onClick={signOut}
+                  className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {t("settings_signout")}
+                </button>
+              </Row>
+            ) : null}
+
             <Row title={t("settings_nav")} hint={t("settings_nav_hint")}>
               <Segmented
                 value={settings.navStyle}
