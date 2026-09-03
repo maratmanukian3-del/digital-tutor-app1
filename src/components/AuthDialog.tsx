@@ -53,11 +53,13 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
     navigate({ to: "/dashboard" });
   };
 
+  const needPassword = mode === "up" || settings.askPassword;
+
   const submitAuth = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError(t("auth_invalid_email"));
-    if (password.length < 6) return setError(t("auth_short_password"));
+    if (needPassword && password.length < 6) return setError(t("auth_short_password"));
 
     if (mode === "up") {
       if (!policy) return setError(t("auth_policy_required"));
@@ -66,11 +68,13 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
       setStep("onboarding");
       return;
     }
-    if (!signIn(password)) return setError(t("auth_wrong"));
+    if (needPassword && !signIn(password)) return setError(t("auth_wrong"));
+    if (!needPassword) unlock();
     update({ email });
     if (!account?.onboarded) return setStep("onboarding");
     finish();
   };
+
 
   const submitOnboarding = (e: React.FormEvent) => {
     e.preventDefault();
