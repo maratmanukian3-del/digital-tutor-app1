@@ -229,6 +229,10 @@
   box-shadow: var(--shadow-glow);
 }
 
+@utility animate-page-enter {
+  animation: fade-in-up 0.25s var(--ease-out-expo) both;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
