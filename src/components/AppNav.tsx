@@ -64,6 +64,8 @@ function PanelMenu({ side, onClose }: { side: "left" | "right"; onClose: () => v
             <Link
               key={item.to}
               to={item.to}
+              preload="render"
+          preload="render"
               onClick={onClose}
               activeProps={{ className: "bg-accent text-accent-foreground" }}
               inactiveProps={{
@@ -116,6 +118,7 @@ export function AppNav() {
         <Link
           key={item.to}
           to={item.to}
+          preload="render"
           activeProps={{ className: "bg-accent text-accent-foreground" }}
           inactiveProps={{
             className: "text-muted-foreground hover:bg-accent/10 hover:text-foreground",
