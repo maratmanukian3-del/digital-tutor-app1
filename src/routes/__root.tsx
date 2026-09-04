@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -19,6 +20,7 @@ import { SubscriptionProvider } from "../lib/subscription";
 
 import { NotificationsRunner } from "../lib/notifications";
 import { Toaster } from "../components/ui/sonner";
+import { AppNav } from "../components/AppNav";
 
 function NotFoundComponent() {
   return (
