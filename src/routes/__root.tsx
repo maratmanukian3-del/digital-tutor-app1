@@ -133,6 +133,9 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const appRoutes = ["/dashboard", "/students", "/schedule", "/calendar", "/profile", "/premium", "/settings"];
+  const showNav = appRoutes.includes(pathname);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -142,7 +145,13 @@ function RootComponent() {
           <ProfileProvider>
           <SubscriptionProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-            <Outlet />
+            {showNav && <AppNav />}
+            <main
+              key={pathname}
+              className={showNav ? "animate-page-enter" : undefined}
+            >
+              <Outlet />
+            </main>
             <NotificationsRunner />
             <Toaster />
           </SubscriptionProvider>
