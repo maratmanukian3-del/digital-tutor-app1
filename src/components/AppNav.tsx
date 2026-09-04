@@ -65,7 +65,6 @@ function PanelMenu({ side, onClose }: { side: "left" | "right"; onClose: () => v
               key={item.to}
               to={item.to}
               preload="render"
-          preload="render"
               onClick={onClose}
               activeProps={{ className: "bg-accent text-accent-foreground" }}
               inactiveProps={{
