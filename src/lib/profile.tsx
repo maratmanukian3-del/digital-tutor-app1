@@ -47,6 +47,7 @@ const DEFAULT_PROFILE: Profile = {
   phone: "",
   bio: "",
   avatar: "",
+  avatarEmoji: "",
   publicProfile: false,
   showStudents: true,
   showHours: true,

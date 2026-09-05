@@ -15,6 +15,8 @@ export type PublicProfileData = {
   b: string;
   /** аватар (data-URL) */
   a: string;
+  /** id эмодзи-аватарки */
+  ae?: string;
   /** профиль публичный */
   pub: boolean;
   /** валюта */
