@@ -104,6 +104,7 @@ function ProfilePage() {
   const { students } = useTutorData();
   const fileRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const emojiAvatar = findEmojiAvatar(profile.avatarEmoji);
 
   const onFile = (file?: File) => {
@@ -226,7 +227,7 @@ function ProfilePage() {
                   <div className="text-sm font-semibold">{t("p_emoji_title")}</div>
                   <button
                     onClick={() => setEmojiOpen(false)}
-                    className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+                    className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-border hover:text-foreground"
                     aria-label="close"
                   >
                     <X className="size-4" />
