@@ -20,6 +20,8 @@ export type Profile = {
   bio: string;
   /** data-URL аватарки */
   avatar: string;
+  /** id выбранной эмодзи-аватарки */
+  avatarEmoji: string;
   /** Публичный профиль по ссылке */
   publicProfile: boolean;
   showStudents: boolean;
