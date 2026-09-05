@@ -3,19 +3,20 @@ import { BookOpen, Clock, Eye, TrendingUp, UserRound, Users } from "lucide-react
 import { useEffect, useMemo, useState } from "react";
 
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
+import { findEmojiAvatar } from "@/lib/avatar-emojis";
 import { decodePublicProfile, type PublicProfileData } from "@/lib/public-profile";
 
 export const Route = createFileRoute("/u")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Профиль репетитора — TutorFlow" },
+      { title: "Профиль репетитора — Digital Tutor" },
       {
         name: "description",
         content: "Публичная статистика репетитора: ученики, предмет, часы занятий и активность.",
       },
-      { property: "og:title", content: "Профиль репетитора — TutorFlow" },
-      { property: "og:description", content: "Публичная статистика репетитора в TutorFlow." },
+      { property: "og:title", content: "Профиль репетитора — Digital Tutor" },
+      { property: "og:description", content: "Публичная статистика репетитора в Digital Tutor." },
       { property: "og:type", content: "profile" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
@@ -107,9 +108,16 @@ function PublicProfilePage() {
         ) : (
           <>
             <section className="animate-rise flex flex-col items-center text-center">
-              <div className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-accent/10 ring-1 ring-border">
+              <div
+                className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-accent/10 ring-1 ring-border"
+                style={findEmojiAvatar(data.ae) ? { background: findEmojiAvatar(data.ae)!.bg } : undefined}
+              >
                 {data.a ? (
                   <img src={data.a} alt={data.n || t("pub_title")} className="size-full object-cover" />
+                ) : findEmojiAvatar(data.ae) ? (
+                  <span className="animate-emoji text-5xl leading-none">
+                    {findEmojiAvatar(data.ae)!.emoji}
+                  </span>
                 ) : (
                   <UserRound className="size-10 text-accent" />
                 )}

@@ -14,13 +14,13 @@ import {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "TutorFlow — учёт уроков, учеников и дохода для репетиторов" },
+      { title: "Digital Tutor — учёт уроков, учеников и дохода для репетиторов" },
       {
         name: "description",
         content:
           "Приложение для репетиторов любого предмета: расписание уроков, карточки учеников, домашние задания и автоматический подсчёт дохода. До 3 учеников бесплатно.",
       },
-      { property: "og:title", content: "TutorFlow — приложение для репетиторов любого предмета" },
+      { property: "og:title", content: "Digital Tutor — приложение для репетиторов любого предмета" },
       {
         property: "og:description",
         content:
@@ -129,7 +129,7 @@ function Index() {
     <div className="min-h-screen bg-background text-foreground">
       <nav className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-md">
         <div className="mx-auto grid h-16 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 sm:flex sm:justify-between">
-          <div className="truncate font-display text-xl font-bold tracking-tight">TutorFlow</div>
+          <div className="truncate font-display text-xl font-bold tracking-tight">Digital Tutor</div>
           <div className="hidden gap-8 text-sm font-medium text-muted-foreground md:flex">
             <a href="#features" className="transition-colors hover:text-accent">
               Возможности
@@ -328,7 +328,7 @@ function Index() {
       <footer className="mx-auto max-w-6xl border-t border-border/20 px-6 py-12">
         <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
           <div className="font-display text-sm font-bold tracking-tight text-foreground/40">
-            TutorFlow © 2026
+            Digital Tutor © 2026
           </div>
           <div className="flex gap-6 text-xs font-medium text-muted-foreground/60">
             <a href="#" className="transition-colors hover:text-foreground">

@@ -87,7 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "TutorFlow — учёт уроков и дохода для репетиторов" },
+      { title: "Digital Tutor — учёт уроков и дохода для репетиторов" },
       {
         name: "description",
         content:

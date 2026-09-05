@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * TutorFlow design system — "Indigo nocturne".
+ * Digital Tutor design system — "Indigo nocturne".
  * All colors are oklch tokens. Never hardcode colors in components.
  */
 
@@ -256,4 +256,15 @@
     background-color: color-mix(in oklab, var(--color-accent) 30%, transparent);
     color: var(--color-foreground);
   }
+}
+
+@utility animate-emoji {
+  animation: emoji-float 2.6s ease-in-out infinite;
+}
+
+@keyframes emoji-float {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  25% { transform: translateY(-6%) rotate(-5deg) scale(1.04); }
+  50% { transform: translateY(0) rotate(0deg) scale(1); }
+  75% { transform: translateY(-3%) rotate(5deg) scale(1.02); }
 }

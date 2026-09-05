@@ -20,6 +20,8 @@ export type Profile = {
   bio: string;
   /** data-URL аватарки */
   avatar: string;
+  /** id выбранной эмодзи-аватарки */
+  avatarEmoji: string;
   /** Публичный профиль по ссылке */
   publicProfile: boolean;
   showStudents: boolean;
@@ -45,6 +47,7 @@ const DEFAULT_PROFILE: Profile = {
   phone: "",
   bio: "",
   avatar: "",
+  avatarEmoji: "",
   publicProfile: false,
   showStudents: true,
   showHours: true,
