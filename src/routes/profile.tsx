@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3, Camera, Check, Copy, Eye, Link2, MousePointerClick, Shield, Trash2, UserRound } from "lucide-react";
+import { BarChart3, Camera, Check, Copy, Eye, Link2, MousePointerClick, Shield, Smile, Trash2, UserRound, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { useSettings } from "@/lib/app-settings";
@@ -104,6 +104,7 @@ function ProfilePage() {
   const { students } = useTutorData();
   const fileRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const emojiAvatar = findEmojiAvatar(profile.avatarEmoji);
 
   const onFile = (file?: File) => {
@@ -192,7 +193,14 @@ function ProfilePage() {
                 className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground"
               >
                 <Camera className="size-3.5" />
-                {t("p_upload")}
+                {t("p_gallery")}
+              </button>
+              <button
+                onClick={() => setEmojiOpen(true)}
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground hover:border-accent"
+              >
+                <Smile className="size-3.5" />
+                {t("p_emoji_pick")}
               </button>
               {profile.avatar || profile.avatarEmoji ? (
                 <button
@@ -206,27 +214,47 @@ function ProfilePage() {
             </div>
           </div>
 
-          <div className="mt-6">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Эмодзи-аватар
+          {emojiOpen ? (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+              onClick={() => setEmojiOpen(false)}
+            >
+              <div
+                className="w-full max-w-sm rounded-3xl border border-border bg-surface p-5 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="text-sm font-semibold">{t("p_emoji_title")}</div>
+                  <button
+                    onClick={() => setEmojiOpen(false)}
+                    className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-border hover:text-foreground"
+                    aria-label="close"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+                <div className="grid max-h-80 grid-cols-5 gap-3 overflow-y-auto p-1">
+                  {EMOJI_AVATARS.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      aria-label={a.id}
+                      onClick={() => {
+                        update({ avatarEmoji: a.id, avatar: "" });
+                        setEmojiOpen(false);
+                      }}
+                      style={{ background: a.bg }}
+                      className={`flex aspect-square items-center justify-center rounded-2xl text-2xl leading-none shadow-md transition-transform hover:scale-110 ${
+                        profile.avatarEmoji === a.id ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""
+                      }`}
+                    >
+                      <span className={profile.avatarEmoji === a.id ? "animate-emoji" : ""}>{a.emoji}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {EMOJI_AVATARS.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  aria-label={a.id}
-                  onClick={() => update({ avatarEmoji: a.id, avatar: "" })}
-                  style={{ background: a.bg }}
-                  className={`flex size-11 items-center justify-center rounded-full text-2xl leading-none transition-transform hover:scale-110 ${
-                    profile.avatarEmoji === a.id ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""
-                  }`}
-                >
-                  <span className={profile.avatarEmoji === a.id ? "animate-emoji" : ""}>{a.emoji}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          ) : null}
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             <Field label={t("p_fullname")}>
