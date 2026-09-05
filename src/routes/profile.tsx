@@ -31,13 +31,13 @@ export const Route = createFileRoute("/profile")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Профиль репетитора — TutorFlow" },
+      { title: "Профиль репетитора — Digital Tutor" },
       {
         name: "description",
         content:
           "Аватар, никнейм, контакты, публичная ссылка на профиль и настройки конфиденциальности.",
       },
-      { property: "og:title", content: "Профиль репетитора — TutorFlow" },
+      { property: "og:title", content: "Профиль репетитора — Digital Tutor" },
       { property: "og:description", content: "Личные данные, аватар и публичная статистика." },
       { property: "og:type", content: "profile" },
       { name: "twitter:card", content: "summary_large_image" },

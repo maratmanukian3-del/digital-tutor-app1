@@ -9,13 +9,13 @@ export const Route = createFileRoute("/schedule")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Расписание уроков — TutorFlow" },
+      { title: "Расписание уроков — Digital Tutor" },
       {
         name: "description",
         content:
           "Расписание репетитора по дням недели за любую неделю или месяц — прошлые и будущие периоды.",
       },
-      { property: "og:title", content: "Расписание уроков — TutorFlow" },
+      { property: "og:title", content: "Расписание уроков — Digital Tutor" },
       { property: "og:description", content: "Уроки по дням недели с временем и ценой." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

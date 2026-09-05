@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * TutorFlow design system — "Indigo nocturne".
+ * Digital Tutor design system — "Indigo nocturne".
  * All colors are oklch tokens. Never hardcode colors in components.
  */
 

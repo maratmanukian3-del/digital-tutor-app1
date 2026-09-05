@@ -17,12 +17,12 @@ export const Route = createFileRoute("/dashboard")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Кабинет репетитора — TutorFlow" },
+      { title: "Кабинет репетитора — Digital Tutor" },
       {
         name: "description",
         content: "Расписание на сегодня и статистика дохода репетитора.",
       },
-      { property: "og:title", content: "Кабинет репетитора — TutorFlow" },
+      { property: "og:title", content: "Кабинет репетитора — Digital Tutor" },
       { property: "og:description", content: "Уроки дня и доход в одном экране." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

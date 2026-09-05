@@ -31,7 +31,7 @@ function useNavItems() {
 function Brand() {
   return (
     <Link to="/" className="font-display text-lg font-bold tracking-tight">
-      TutorFlow
+      Digital Tutor
     </Link>
   );
 }

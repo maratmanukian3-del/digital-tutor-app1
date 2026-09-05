@@ -10,13 +10,13 @@ export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Вход в TutorFlow — облачный кабинет репетитора" },
+      { title: "Вход в Digital Tutor — облачный кабинет репетитора" },
       {
         name: "description",
         content:
           "Войдите, чтобы хранить учеников, заметки и подписку в облаке и открывать их с любого устройства.",
       },
-      { property: "og:title", content: "Вход в TutorFlow" },
+      { property: "og:title", content: "Вход в Digital Tutor" },
       { property: "og:description", content: "Облачное хранение данных репетитора." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -71,7 +71,7 @@ function AuthPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-16 text-foreground">
       <div className="w-full max-w-md rounded-3xl bg-surface p-8 ring-1 ring-border">
         <Link to="/" className="font-display text-lg font-bold tracking-tight">
-          TutorFlow
+          Digital Tutor
         </Link>
         <h1 className="mt-6 font-display text-2xl font-extrabold">
           {mode === "in" ? "Вход" : "Регистрация"}

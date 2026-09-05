@@ -8,13 +8,13 @@ export const Route = createFileRoute("/calendar")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Календарь заметок репетитора — TutorFlow" },
+      { title: "Календарь заметок репетитора — Digital Tutor" },
       {
         name: "description",
         content:
           "Календарь на год: заметки к любому дню, планы уроков и напоминания репетитора.",
       },
-      { property: "og:title", content: "Календарь заметок — TutorFlow" },
+      { property: "og:title", content: "Календарь заметок — Digital Tutor" },
       { property: "og:description", content: "Заметки на каждый день учебного года." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

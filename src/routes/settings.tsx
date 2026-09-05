@@ -21,12 +21,12 @@ export const Route = createFileRoute("/settings")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Настройки — TutorFlow" },
+      { title: "Настройки — Digital Tutor" },
       {
         name: "description",
-        content: "Смена языка, светлой и тёмной темы, валюты и уведомлений в TutorFlow.",
+        content: "Смена языка, светлой и тёмной темы, валюты и уведомлений в Digital Tutor.",
       },
-      { property: "og:title", content: "Настройки — TutorFlow" },
+      { property: "og:title", content: "Настройки — Digital Tutor" },
       { property: "og:description", content: "Язык, тема, валюта и уведомления." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

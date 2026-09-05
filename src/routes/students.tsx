@@ -9,12 +9,12 @@ export const Route = createFileRoute("/students")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Ученики и домашние задания — TutorFlow" },
+      { title: "Ученики и домашние задания — Digital Tutor" },
       {
         name: "description",
         content: "Карточки учеников, предмет и уровень, стоимость урока и статус домашних заданий.",
       },
-      { property: "og:title", content: "Ученики и домашние задания — TutorFlow" },
+      { property: "og:title", content: "Ученики и домашние задания — Digital Tutor" },
       { property: "og:description", content: "Все ученики репетитора и их прогресс." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

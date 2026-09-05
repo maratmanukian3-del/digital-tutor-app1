@@ -9,13 +9,13 @@ export const Route = createFileRoute("/u")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Профиль репетитора — TutorFlow" },
+      { title: "Профиль репетитора — Digital Tutor" },
       {
         name: "description",
         content: "Публичная статистика репетитора: ученики, предмет, часы занятий и активность.",
       },
-      { property: "og:title", content: "Профиль репетитора — TutorFlow" },
-      { property: "og:description", content: "Публичная статистика репетитора в TutorFlow." },
+      { property: "og:title", content: "Профиль репетитора — Digital Tutor" },
+      { property: "og:description", content: "Публичная статистика репетитора в Digital Tutor." },
       { property: "og:type", content: "profile" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },

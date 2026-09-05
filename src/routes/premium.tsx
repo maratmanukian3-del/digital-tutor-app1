@@ -9,13 +9,13 @@ export const Route = createFileRoute("/premium")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Тарифы TutorFlow — Free, Premium и Premium Pro" },
+      { title: "Тарифы Digital Tutor — Free, Premium и Premium Pro" },
       {
         name: "description",
         content:
-          "Три тарифа TutorFlow: бесплатный до 3 учеников, Premium 200 ₴/мес до 7 учеников и Premium Pro 350 ₴/мес без лимитов.",
+          "Три тарифа Digital Tutor: бесплатный до 3 учеников, Premium 200 ₴/мес до 7 учеников и Premium Pro 350 ₴/мес без лимитов.",
       },
-      { property: "og:title", content: "Тарифы TutorFlow" },
+      { property: "og:title", content: "Тарифы Digital Tutor" },
       {
         property: "og:description",
         content: "Free, Premium 200 ₴/мес и Premium Pro 350 ₴/мес для репетиторов.",
