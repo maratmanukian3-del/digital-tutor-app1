@@ -45,6 +45,8 @@ export type Settings = {
   cardLayout: CardLayout;
   /** Автоотметка уроков как проведённых после времени урока */
   autoDone: boolean;
+  /** Автоотметка оплаты после наступления срока */
+  autoPaid: boolean;
   /** Показывать блок с датой и временем */
   showClock: boolean;
   /** Запрашивать пароль при входе в приложение */
@@ -64,6 +66,7 @@ const DEFAULTS: Settings = {
   navStyle: "bottom",
   cardLayout: "grid",
   autoDone: false,
+  autoPaid: false,
   showClock: true,
   askPassword: false,
 };
@@ -417,6 +420,16 @@ const moreStrings: Partial<Record<Language, Dict>> = {
     palette_mono: "Графит",
     f_weekday: "День урока",
     f_paid: "Оплачено",
+    pay_title: "Оплата",
+    pay_due: "Дата оплаты",
+    pay_amount: "Сумма",
+    pay_paid: "Оплачено",
+    pay_wait: "Ожидает оплаты",
+    pay_overdue: "Просрочено",
+    pay_mark: "Отметить оплату",
+    pay_none: "Дата не задана",
+    auto_paid: "Автоматически отмечать оплату после срока",
+    pay_next: "Следующая оплата",
     f_debt: "Долг",
     weekday_none: "Не задан",
     wd_1: "Понедельник",
@@ -458,6 +471,16 @@ const moreStrings: Partial<Record<Language, Dict>> = {
     palette_mono: "Графіт",
     f_weekday: "День уроку",
     f_paid: "Сплачено",
+    pay_title: "Оплата",
+    pay_due: "Дата оплати",
+    pay_amount: "Сума",
+    pay_paid: "Сплачено",
+    pay_wait: "Очікує оплати",
+    pay_overdue: "Прострочено",
+    pay_mark: "Позначити оплату",
+    pay_none: "Дату не задано",
+    auto_paid: "Автоматично позначати оплату після строку",
+    pay_next: "Наступна оплата",
     f_debt: "Борг",
     weekday_none: "Не задано",
     wd_1: "Понеділок",
@@ -499,6 +522,16 @@ const moreStrings: Partial<Record<Language, Dict>> = {
     palette_mono: "Graphite",
     f_weekday: "Lesson day",
     f_paid: "Paid",
+    pay_title: "Payments",
+    pay_due: "Due date",
+    pay_amount: "Amount",
+    pay_paid: "Paid",
+    pay_wait: "Awaiting payment",
+    pay_overdue: "Overdue",
+    pay_mark: "Mark as paid",
+    pay_none: "No date set",
+    auto_paid: "Auto-mark payment after due date",
+    pay_next: "Next payment",
     f_debt: "Debt",
     weekday_none: "Not set",
     wd_1: "Monday",
