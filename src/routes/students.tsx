@@ -201,10 +201,28 @@ function EditCard({
 }
 
 function StudentsPage() {
-  const { t, settings } = useSettings();
+  const { t, settings, update } = useSettings();
   const { students, addStudent, updateStudent } = useTutorData();
   const [editing, setEditing] = useState<string | null>(null);
   const cur = CURRENCY_SYMBOL[settings.currency];
+
+  // Автоотметка оплаты после наступления срока
+  useEffect(() => {
+    if (!settings.autoPaid) return;
+    const run = () => {
+      students.forEach((s) => {
+        if (isPaymentOverdue(s)) {
+          const due = currentDueDate(s);
+          if (due) updateStudent(s.id, { paidUntil: due });
+        }
+      });
+    };
+    run();
+    const id = window.setInterval(run, 60_000);
+    return () => window.clearInterval(id);
+  }, [settings.autoPaid, students, updateStudent]);
+
+
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
