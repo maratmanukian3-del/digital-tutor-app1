@@ -357,6 +357,106 @@ function StudentsPage() {
           </ul>
 
         </section>
+
+        <section
+          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          style={{ animationDelay: "0.35s" }}
+        >
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
+              <Wallet className="size-4 text-accent" />
+            </div>
+            <h2 className="font-display text-lg font-bold">{t("pay_title")}</h2>
+            <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
+              {t("auto_paid")}
+              <button
+                role="switch"
+                aria-checked={settings.autoPaid}
+                onClick={() => update({ autoPaid: !settings.autoPaid })}
+                className={`relative h-5 w-10 shrink-0 rounded-full transition-colors ${
+                  settings.autoPaid ? "bg-accent" : "bg-border"
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-background transition-transform ${
+                    settings.autoPaid ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </label>
+          </div>
+          <ul className="divide-y divide-border/60">
+            {students.map((s) => {
+              const due = currentDueDate(s);
+              const paid = isPaymentPaid(s);
+              const overdue = isPaymentOverdue(s);
+              return (
+                <li
+                  key={s.id}
+                  className={`${settings.compact ? "py-2.5" : "py-4"} first:pt-0 last:pb-0`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-sm font-semibold">{s.name}</span>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`text-xs font-semibold ${
+                          overdue ? "text-destructive" : paid ? "text-accent" : "text-muted-foreground"
+                        }`}
+                      >
+                        {!due
+                          ? t("pay_none")
+                          : paid
+                            ? t("pay_paid")
+                            : `${overdue ? t("pay_overdue") : t("pay_wait")} · ${paymentAmount(
+                                s,
+                              ).toLocaleString("uk-UA")} ${cur}`}
+                      </span>
+                      <button
+                        disabled={!due}
+                        onClick={() =>
+                          updateStudent(s.id, { paidUntil: paid ? undefined : (due ?? undefined) })
+                        }
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-40 ${
+                          paid
+                            ? "bg-accent/10 text-accent"
+                            : "border border-border text-muted-foreground hover:border-accent/40 hover:text-accent"
+                        }`}
+                      >
+                        <Check className="size-3.5" />
+                        {paid ? t("pay_paid") : t("pay_mark")}
+                      </button>
+                    </span>
+                  </div>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)]">
+                    <input
+                      type="date"
+                      className={`${inputClass} sm:w-44`}
+                      value={s.payDue ?? ""}
+                      onChange={(e) => updateStudent(s.id, { payDue: e.target.value || undefined })}
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.5"
+                      placeholder={`${t("pay_amount")} (${cur})`}
+                      className={inputClass}
+                      value={!s.payAmount ? "" : String(s.payAmount)}
+                      onChange={(e) =>
+                        updateStudent(s.id, { payAmount: Number(e.target.value) || undefined })
+                      }
+                    />
+                  </div>
+                  {due ? (
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      {t("pay_next")}: {due}
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
       </main>
     </div>
   );
