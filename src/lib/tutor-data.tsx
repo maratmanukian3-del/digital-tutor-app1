@@ -27,16 +27,63 @@ export type Student = {
   weekday?: number;
   /** Дни недели урока — можно несколько */
   weekdays?: number[];
-  /** Сколько ученик уже оплатил за урок */
+  /** Сколько ученик уже оплатил за урок (устаревшее) */
   paid?: number;
+  /** Дата оплаты (базовая, повторяется каждый месяц) */
+  payDue?: string;
+  /** Сумма ежемесячной оплаты */
+  payAmount?: number;
+  /** Дата платежа, который отмечен как оплаченный */
+  paidUntil?: string;
   /** ISO дата начала занятий */
   since?: string;
 };
 
-/** Долг ученика = цена урока − оплачено (не меньше нуля) */
-export function studentDebt(s: Student): number {
-  return Math.max(0, (Number(s.price) || 0) - (Number(s.paid) || 0));
+function daysInMonth(y: number, m: number): number {
+  return new Date(y, m + 1, 0).getDate();
 }
+
+/** Сумма ежемесячной оплаты (по умолчанию — цена урока) */
+export function paymentAmount(s: Student): number {
+  return Number(s.payAmount) || Number(s.price) || 0;
+}
+
+/** Актуальная дата оплаты в текущем цикле (последняя наступившая или будущая базовая) */
+export function currentDueDate(s: Student, now = new Date()): string | null {
+  if (!s.payDue) return null;
+  const t = Date.parse(`${s.payDue}T00:00:00`);
+  if (!Number.isFinite(t)) return null;
+  const base = new Date(t);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let cur = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  for (let i = 0; i < 600; i++) {
+    const y = cur.getFullYear();
+    const m = cur.getMonth() + 1;
+    const next = new Date(y, m, Math.min(base.getDate(), daysInMonth(y, m)));
+    if (next <= today) cur = next;
+    else break;
+  }
+  return iso(cur);
+}
+
+/** Оплачен ли текущий месяц */
+export function isPaymentPaid(s: Student, now = new Date()): boolean {
+  const due = currentDueDate(s, now);
+  return !!due && s.paidUntil === due;
+}
+
+/** Дата оплаты прошла, а платежа нет */
+export function isPaymentOverdue(s: Student, now = new Date()): boolean {
+  const due = currentDueDate(s, now);
+  if (!due) return false;
+  return !isPaymentPaid(s, now) && due < iso(now);
+}
+
+/** Долг ученика: сумма просроченного платежа */
+export function studentDebt(s: Student, now = new Date()): number {
+  return isPaymentOverdue(s, now) ? paymentAmount(s) : 0;
+}
+
 
 /** Дни недели ученика с поддержкой старого одиночного поля */
 export function studentWeekdays(s: Student): number[] {
