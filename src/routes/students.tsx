@@ -1,9 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BookOpenCheck, GraduationCap, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { BookOpenCheck, Check, GraduationCap, Pencil, Trash2, Wallet } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
-import { studentDebt, studentWeekdays, useTutorData, type Student } from "@/lib/tutor-data";
+import {
+  currentDueDate,
+  isPaymentOverdue,
+  isPaymentPaid,
+  paymentAmount,
+  studentDebt,
+  studentWeekdays,
+  useTutorData,
+  type Student,
+} from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/students")({
   ssr: false,
@@ -147,24 +156,6 @@ function EditCard({
             </div>
           </Field>
           <p className="mt-1 text-[11px] text-muted-foreground">{t("weekdays_hint")}</p>
-        </div>
-        <Field label={`${t("f_paid")} (${cur})`}>
-          <input
-            type="number"
-            min={0}
-            step="0.5"
-            placeholder="0"
-            className={inputClass}
-            value={!draft.paid ? "" : String(draft.paid)}
-            onChange={(e) => setDraft({ ...draft, paid: Number(e.target.value) || 0 })}
-          />
-        </Field>
-
-        <div className="sm:col-span-2 rounded-lg border border-border/60 px-3 py-2 text-xs">
-          <span className="text-muted-foreground">{t("f_debt")}: </span>
-          <span className={studentDebt(draft) > 0 ? "font-bold text-destructive" : "font-bold"}>
-            {studentDebt(draft).toLocaleString("uk-UA")} {cur}
-          </span>
         </div>
         <div className="sm:col-span-2">
 
