@@ -311,6 +311,14 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
     const monthFrom = new Date(now.getFullYear(), now.getMonth(), 1);
     const monthTo = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
+    const yesterday = addDays(now, -1);
+    // Учитываем только проведённые уроки: прошедшие дни + отмеченные сегодня
+    const earned = (from: Date, to: Date) => {
+      const end = to < yesterday ? to : yesterday;
+      const past = from <= end ? rangeIncome(students, from, end) : 0;
+      const todayIn = iso(now) >= iso(from) && iso(now) <= iso(to) ? day : 0;
+      return past + todayIn;
+    };
     const cutoff = Date.now() - NEW_STUDENT_DAYS * 864e5;
     const total = students.length;
     const fresh = students.filter((s) => {
@@ -327,8 +335,8 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
       lessons,
       income: {
         day,
-        week: rangeIncome(students, weekFrom, weekTo),
-        month: rangeIncome(students, monthFrom, monthTo),
+        week: earned(weekFrom, weekTo),
+        month: earned(monthFrom, monthTo),
       },
       counts: {
         day: lessons.length,
