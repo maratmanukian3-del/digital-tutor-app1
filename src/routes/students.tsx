@@ -210,6 +210,8 @@ function StudentsPage() {
   const q = query.trim().toLowerCase();
   const students = q ? allStudents.filter((s) => s.name.toLowerCase().startsWith(q)) : allStudents;
   const canAdd = allStudents.length < studentLimit;
+  const lockedIds = new Set(allStudents.slice(studentLimit).map((s) => s.id));
+  const activeStudents = students.filter((s) => !lockedIds.has(s.id));
   const [editing, setEditing] = useState<string | null>(null);
   const cur = CURRENCY_SYMBOL[settings.currency];
 
@@ -264,6 +266,31 @@ function StudentsPage() {
               editing === s.id ? (
                 <div key={s.id} className="sm:col-span-2 lg:col-span-3">
                   <EditCard student={s} onClose={() => setEditing(null)} />
+                </div>
+              ) : lockedIds.has(s.id) ? (
+                <div
+                  key={s.id}
+                  className="relative overflow-hidden rounded-xl border border-border/60 p-5"
+                >
+                  <div className="pointer-events-none select-none opacity-40 blur-[2px]">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                      <span className="truncate font-display text-base font-bold">{s.name}</span>
+                      <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
+                        {s.level}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {s.age} {t("years")} · {s.price.toLocaleString("uk-UA")} {cur} {t("per_lesson")} · {s.time}
+                    </p>
+                  </div>
+                  <Link
+                    to="/premium"
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-background/60 text-center"
+                  >
+                    <Lock className="size-5 text-accent" />
+                    <span className="text-xs font-semibold">Доступно на следующем тарифе</span>
+                    <span className="text-[11px] text-muted-foreground">Лимит: {studentLimit} учеников</span>
+                  </Link>
                 </div>
               ) : (
                 <div
@@ -335,7 +362,7 @@ function StudentsPage() {
             <h2 className="font-display text-lg font-bold">{t("homework_title")}</h2>
           </div>
           <ul className="divide-y divide-border/60">
-            {students.map((h) => (
+            {activeStudents.map((h) => (
               <li
                 key={h.id}
                 className={`${settings.compact ? "py-2.5" : "py-4"} first:pt-0 last:pb-0`}
@@ -413,7 +440,7 @@ function StudentsPage() {
             </label>
           </div>
           <ul className="divide-y divide-border/60">
-            {students.map((s) => {
+            {activeStudents.map((s) => {
               const due = currentDueDate(s);
               const paid = isPaymentPaid(s);
               const overdue = isPaymentOverdue(s);
