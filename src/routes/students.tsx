@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BookOpenCheck, Check, GraduationCap, Pencil, Trash2, Wallet } from "lucide-react";
+import { BookOpenCheck, Check, Search, Lock, GraduationCap, Pencil, Trash2, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
+import { useSubscription } from "@/lib/subscription";
+import { Link } from "@tanstack/react-router";
 import {
   currentDueDate,
   isPaymentOverdue,
@@ -202,7 +204,12 @@ function EditCard({
 
 function StudentsPage() {
   const { t, settings, update } = useSettings();
-  const { students, addStudent, updateStudent } = useTutorData();
+  const { students: allStudents, addStudent, updateStudent } = useTutorData();
+  const { studentLimit } = useSubscription();
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const students = q ? allStudents.filter((s) => s.name.toLowerCase().startsWith(q)) : allStudents;
+  const canAdd = allStudents.length < studentLimit;
   const [editing, setEditing] = useState<string | null>(null);
   const cur = CURRENCY_SYMBOL[settings.currency];
 
@@ -232,6 +239,15 @@ function StudentsPage() {
           {t("students_title")}
         </h1>
         <p className="animate-rise mt-2 text-sm text-muted-foreground">{t("students_sub")}</p>
+        <div className="animate-rise relative mt-6 max-w-md">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Поиск ученика по имени…"
+            className="w-full rounded-full border border-border bg-surface py-2.5 pl-10 pr-4 text-sm outline-none focus:border-accent"
+          />
+        </div>
 
         <section
           className="animate-rise mt-8 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
@@ -288,12 +304,23 @@ function StudentsPage() {
                 </div>
               ),
             )}
-            <button
-              onClick={addStudent}
-              className="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-border text-sm font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
-            >
-              {t("add_student")}
-            </button>
+            {canAdd ? (
+              <button
+                onClick={addStudent}
+                className="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-border text-sm font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
+              >
+                {t("add_student")}
+              </button>
+            ) : (
+              <Link
+                to="/premium"
+                className="flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
+              >
+                <Lock className="size-4" />
+                <span className="font-semibold">Лимит тарифа: {studentLimit} учеников</span>
+                <span className="text-xs">Повысьте тариф, чтобы добавить больше</span>
+              </Link>
+            )}
           </div>
         </section>
 
