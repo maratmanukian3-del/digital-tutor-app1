@@ -362,7 +362,7 @@ function StudentsPage() {
             <h2 className="font-display text-lg font-bold">{t("homework_title")}</h2>
           </div>
           <ul className="divide-y divide-border/60">
-            {students.map((h) => (
+            {activeStudents.map((h) => (
               <li
                 key={h.id}
                 className={`${settings.compact ? "py-2.5" : "py-4"} first:pt-0 last:pb-0`}
@@ -440,7 +440,7 @@ function StudentsPage() {
             </label>
           </div>
           <ul className="divide-y divide-border/60">
-            {students.map((s) => {
+            {activeStudents.map((s) => {
               const due = currentDueDate(s);
               const paid = isPaymentPaid(s);
               const overdue = isPaymentOverdue(s);
