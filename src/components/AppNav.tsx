@@ -8,24 +8,37 @@ import {
   Settings,
   Sparkles,
   User,
+  WalletCards,
   X,
 } from "lucide-react";
 import { useState } from "react";
 
 import { useSettings } from "@/lib/app-settings";
 import { Clock } from "@/components/Clock";
+import { Button } from "@/components/ui/button";
 
 function useNavItems() {
   const { t } = useSettings();
   return [
     { to: "/dashboard", label: t("nav_dashboard"), icon: LayoutDashboard },
     { to: "/students", label: t("nav_students"), icon: GraduationCap },
+    { to: "/finances", label: t("nav_finances"), icon: WalletCards },
     { to: "/schedule", label: t("nav_schedule"), icon: CalendarRange },
     { to: "/calendar", label: t("nav_calendar"), icon: CalendarDays },
-    { to: "/profile", label: t("nav_profile"), icon: User },
     { to: "/premium", label: t("nav_premium"), icon: Sparkles },
     { to: "/settings", label: t("nav_settings"), icon: Settings },
   ] as const;
+}
+
+function ProfileButton() {
+  const { t } = useSettings();
+  return (
+    <Button asChild size="icon" variant="outline" className="shrink-0 rounded-full" title={t("nav_profile")}>
+      <Link to="/profile" aria-label={t("nav_profile")} preload="render">
+        <User />
+      </Link>
+    </Button>
+  );
 }
 
 function Brand() {
@@ -102,7 +115,10 @@ export function AppNav() {
             </button>
             <Brand />
             <div className="ml-auto">
-              <Clock />
+              <div className="flex items-center gap-2">
+                <Clock />
+                <ProfileButton />
+              </div>
             </div>
           </div>
         </header>
@@ -139,6 +155,7 @@ export function AppNav() {
           <div className="flex items-center gap-3">
             <Clock />
             {pill}
+            <ProfileButton />
           </div>
         </div>
       </header>
@@ -150,8 +167,9 @@ export function AppNav() {
       <header className="sticky top-0 z-40 border-b border-border/40 bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
           <Brand />
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
             <Clock />
+            <ProfileButton />
           </div>
         </div>
       </header>
