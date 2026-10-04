@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep student payment controls and financial summaries on the dedicated `/finances` route so student records stay focused on teaching details.
