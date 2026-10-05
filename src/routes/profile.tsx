@@ -186,16 +186,9 @@ function ProfilePage() {
                 <Camera className="size-3.5" />
                 {t("p_gallery")}
               </button>
-              <button
-                onClick={() => setEmojiOpen(true)}
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground hover:border-accent"
-              >
-                <Smile className="size-3.5" />
-                {t("p_emoji_pick")}
-              </button>
-              {profile.avatar || profile.avatarEmoji ? (
+              {profile.avatar ? (
                 <button
-                  onClick={() => update({ avatar: "", avatarEmoji: "" })}
+                  onClick={() => update({ avatar: "" })}
                   className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
                 >
                   <Trash2 className="size-3.5" />
@@ -204,48 +197,6 @@ function ProfilePage() {
               ) : null}
             </div>
           </div>
-
-          {emojiOpen ? (
-            <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-              onClick={() => setEmojiOpen(false)}
-            >
-              <div
-                className="w-full max-w-sm rounded-3xl border border-border bg-surface p-5 shadow-2xl"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="mb-4 flex items-center justify-between">
-                  <div className="text-sm font-semibold">{t("p_emoji_title")}</div>
-                  <button
-                    onClick={() => setEmojiOpen(false)}
-                    className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-border hover:text-foreground"
-                    aria-label="close"
-                  >
-                    <X className="size-4" />
-                  </button>
-                </div>
-                <div className="grid max-h-80 grid-cols-5 gap-3 overflow-y-auto p-1">
-                  {EMOJI_AVATARS.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      aria-label={a.id}
-                      onClick={() => {
-                        update({ avatarEmoji: a.id, avatar: "" });
-                        setEmojiOpen(false);
-                      }}
-                      style={{ background: a.bg }}
-                      className={`flex aspect-square items-center justify-center rounded-2xl text-2xl leading-none shadow-md transition-transform hover:scale-110 ${
-                        profile.avatarEmoji === a.id ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""
-                      }`}
-                    >
-                      <span className={profile.avatarEmoji === a.id ? "animate-emoji" : ""}>{a.emoji}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : null}
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             <Field label={t("p_fullname")}>
