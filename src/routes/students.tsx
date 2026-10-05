@@ -172,19 +172,19 @@ function EditCard({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="mt-6 flex flex-wrap items-center gap-3">
         <button
           onClick={() => {
             updateStudent(student.id, draft);
             onClose();
           }}
-          className="rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-accent-foreground"
+          className="rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
         >
           {t("save")}
         </button>
         <button
           onClick={onClose}
-          className="rounded-full border border-border px-4 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          className="rounded-full border border-border px-6 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
         >
           {t("cancel")}
         </button>
@@ -193,9 +193,9 @@ function EditCard({
             removeStudent(student.id);
             onClose();
           }}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive/40 px-4 py-1.5 text-xs font-semibold text-destructive"
+          className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive/40 px-5 py-2.5 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10"
         >
-          <Trash2 className="size-3.5" />
+          <Trash2 className="size-4" />
           {t("delete")}
         </button>
       </div>
