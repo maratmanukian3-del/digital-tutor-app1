@@ -45,7 +45,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </span>
       {children}
@@ -54,7 +54,7 @@ function Field({
 }
 
 const inputClass =
-  "w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-sm outline-none focus:border-accent";
+  "w-full rounded-xl border border-border bg-surface px-4 py-2.5 text-sm outline-none transition-colors focus:border-accent";
 
 function EditCard({
   student,
@@ -71,8 +71,8 @@ function EditCard({
 
 
   return (
-    <div className="rounded-xl border border-accent/40 p-5">
-      <div className="grid gap-3 sm:grid-cols-2">
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("f_name")}>
           <input
             className={inputClass}
@@ -119,7 +119,7 @@ function EditCard({
         <div className="sm:col-span-2">
           <Field label={t("f_materials")}>
             <textarea
-              rows={3}
+              rows={4}
               placeholder={t("materials_hint")}
               className={inputClass}
               value={draft.materials ?? ""}
@@ -146,7 +146,7 @@ function EditCard({
                         weekdays: on ? days.filter((x) => x !== d) : [...days, d].sort(),
                       })
                     }
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
                       on
                         ? "border-accent bg-accent text-accent-foreground"
                         : "border-border text-muted-foreground hover:border-accent/40"
@@ -172,19 +172,19 @@ function EditCard({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="mt-6 flex flex-wrap items-center gap-3">
         <button
           onClick={() => {
             updateStudent(student.id, draft);
             onClose();
           }}
-          className="rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-accent-foreground"
+          className="rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
         >
           {t("save")}
         </button>
         <button
           onClick={onClose}
-          className="rounded-full border border-border px-4 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          className="rounded-full border border-border px-6 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
         >
           {t("cancel")}
         </button>
@@ -193,9 +193,9 @@ function EditCard({
             removeStudent(student.id);
             onClose();
           }}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive/40 px-4 py-1.5 text-xs font-semibold text-destructive"
+          className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-destructive/40 px-5 py-2.5 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10"
         >
-          <Trash2 className="size-3.5" />
+          <Trash2 className="size-4" />
           {t("delete")}
         </button>
       </div>
@@ -397,7 +397,7 @@ function StudentsPage() {
 
       </main>
       <Dialog open={!!editingStudent} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-2xl gap-6 overflow-y-auto rounded-2xl p-6 sm:p-8">
           <DialogTitle className="sr-only">{editingStudent?.name ?? ""}</DialogTitle>
           {editingStudent ? (
             <EditCard student={editingStudent} onClose={() => setEditing(null)} />
