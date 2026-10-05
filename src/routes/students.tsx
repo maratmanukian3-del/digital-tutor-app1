@@ -119,7 +119,7 @@ function EditCard({
         <div className="sm:col-span-2">
           <Field label={t("f_materials")}>
             <textarea
-              rows={3}
+              rows={4}
               placeholder={t("materials_hint")}
               className={inputClass}
               value={draft.materials ?? ""}
