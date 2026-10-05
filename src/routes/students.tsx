@@ -68,7 +68,6 @@ function EditCard({
   const [draft, setDraft] = useState(student);
   const days = studentWeekdays(draft);
   const cur = CURRENCY_SYMBOL[settings.currency];
-  const editingStudent = allStudents.find((s) => s.id === editing);
 
 
   return (
@@ -215,6 +214,7 @@ function StudentsPage() {
   const lockedIds = new Set(allStudents.slice(studentLimit).map((s) => s.id));
   const activeStudents = students.filter((s) => !lockedIds.has(s.id));
   const [editing, setEditing] = useState<string | null>(null);
+  const editingStudent = allStudents.find((s) => s.id === editing);
   const cur = CURRENCY_SYMBOL[settings.currency];
 
 
