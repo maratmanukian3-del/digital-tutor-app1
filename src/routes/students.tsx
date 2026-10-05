@@ -45,7 +45,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </span>
       {children}
@@ -54,7 +54,7 @@ function Field({
 }
 
 const inputClass =
-  "w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-sm outline-none focus:border-accent";
+  "w-full rounded-xl border border-border bg-surface px-4 py-2.5 text-sm outline-none transition-colors focus:border-accent";
 
 function EditCard({
   student,
