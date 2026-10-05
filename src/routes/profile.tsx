@@ -1,11 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3, Camera, Check, Copy, Eye, Link2, MousePointerClick, Shield, Smile, Trash2, UserRound, X } from "lucide-react";
+import { BarChart3, Camera, Check, Copy, Eye, Link2, MousePointerClick, Shield, Trash2, UserRound } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { useSettings } from "@/lib/app-settings";
 import { useAccount } from "@/lib/account";
 import { useProfile } from "@/lib/profile";
-import { EMOJI_AVATARS, findEmojiAvatar } from "@/lib/avatar-emojis";
 import { encodePublicProfile, type PublicProfileData } from "@/lib/public-profile";
 import {
   addDays,
@@ -104,13 +103,11 @@ function ProfilePage() {
   const { students } = useTutorData();
   const fileRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
-  const [emojiOpen, setEmojiOpen] = useState(false);
-  const emojiAvatar = findEmojiAvatar(profile.avatarEmoji);
 
   const onFile = (file?: File) => {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => update({ avatar: String(reader.result || ""), avatarEmoji: "" });
+    reader.onload = () => update({ avatar: String(reader.result || "") });
     reader.readAsDataURL(file);
   };
 
