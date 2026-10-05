@@ -71,8 +71,8 @@ function EditCard({
 
 
   return (
-    <div className="rounded-xl border border-accent/40 p-5">
-      <div className="grid gap-3 sm:grid-cols-2">
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("f_name")}>
           <input
             className={inputClass}
