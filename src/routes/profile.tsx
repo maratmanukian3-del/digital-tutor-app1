@@ -1,11 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3, Camera, Check, Copy, Eye, Link2, MousePointerClick, Shield, Smile, Trash2, UserRound, X } from "lucide-react";
+import { BarChart3, Camera, Check, Copy, Eye, Link2, MousePointerClick, Shield, Trash2, UserRound } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { useSettings } from "@/lib/app-settings";
 import { useAccount } from "@/lib/account";
 import { useProfile } from "@/lib/profile";
-import { EMOJI_AVATARS, findEmojiAvatar } from "@/lib/avatar-emojis";
 import { encodePublicProfile, type PublicProfileData } from "@/lib/public-profile";
 import {
   addDays,
@@ -104,13 +103,11 @@ function ProfilePage() {
   const { students } = useTutorData();
   const fileRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
-  const [emojiOpen, setEmojiOpen] = useState(false);
-  const emojiAvatar = findEmojiAvatar(profile.avatarEmoji);
 
   const onFile = (file?: File) => {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => update({ avatar: String(reader.result || ""), avatarEmoji: "" });
+    reader.onload = () => update({ avatar: String(reader.result || "") });
     reader.readAsDataURL(file);
   };
 
@@ -129,7 +126,6 @@ function ProfilePage() {
       c: profile.city,
       b: profile.bio,
       a: profile.avatar && profile.avatar.length < 60000 ? profile.avatar : "",
-      ae: profile.avatarEmoji,
       pub: profile.publicProfile,
       cur: settings.currency,
       s: profile.showStudents ? students.length : null,
@@ -164,18 +160,13 @@ function ProfilePage() {
 
         <section className="animate-rise mt-8 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8">
           <div className="flex flex-wrap items-center gap-5">
-            <div
-              className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent/10 ring-1 ring-border"
-              style={emojiAvatar ? { background: emojiAvatar.bg } : undefined}
-            >
+            <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent/10 ring-1 ring-border">
               {profile.avatar ? (
                 <img
                   src={profile.avatar}
                   alt={profile.fullName || t("p_avatar")}
                   className="size-full object-cover"
                 />
-              ) : emojiAvatar ? (
-                <span className="animate-emoji text-5xl leading-none">{emojiAvatar.emoji}</span>
               ) : (
                 <UserRound className="size-10 text-accent" />
               )}
