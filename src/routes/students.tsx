@@ -146,7 +146,7 @@ function EditCard({
                         weekdays: on ? days.filter((x) => x !== d) : [...days, d].sort(),
                       })
                     }
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
                       on
                         ? "border-accent bg-accent text-accent-foreground"
                         : "border-border text-muted-foreground hover:border-accent/40"
