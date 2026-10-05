@@ -397,7 +397,7 @@ function StudentsPage() {
 
       </main>
       <Dialog open={!!editingStudent} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-2xl gap-6 overflow-y-auto rounded-2xl p-6 sm:p-8">
           <DialogTitle className="sr-only">{editingStudent?.name ?? ""}</DialogTitle>
           {editingStudent ? (
             <EditCard student={editingStudent} onClose={() => setEditing(null)} />
