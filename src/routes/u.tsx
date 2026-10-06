@@ -3,7 +3,6 @@ import { BookOpen, Clock, Eye, TrendingUp, UserRound, Users } from "lucide-react
 import { useEffect, useMemo, useState } from "react";
 
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
-import { findEmojiAvatar } from "@/lib/avatar-emojis";
 import { decodePublicProfile, type PublicProfileData } from "@/lib/public-profile";
 
 export const Route = createFileRoute("/u")({
@@ -108,16 +107,9 @@ function PublicProfilePage() {
         ) : (
           <>
             <section className="animate-rise flex flex-col items-center text-center">
-              <div
-                className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-accent/10 ring-1 ring-border"
-                style={findEmojiAvatar(data.ae) ? { background: findEmojiAvatar(data.ae)!.bg } : undefined}
-              >
+              <div className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-accent/10 ring-1 ring-border">
                 {data.a ? (
                   <img src={data.a} alt={data.n || t("pub_title")} className="size-full object-cover" />
-                ) : findEmojiAvatar(data.ae) ? (
-                  <span className="animate-emoji text-5xl leading-none">
-                    {findEmojiAvatar(data.ae)!.emoji}
-                  </span>
                 ) : (
                   <UserRound className="size-10 text-accent" />
                 )}
