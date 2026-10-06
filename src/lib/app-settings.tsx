@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { extraLangStrings } from "./i18n-extra";
 
 export type Theme = "dark" | "light";
 export type Language = "ru" | "uk" | "en" | "zh" | "fr" | "es" | "de";
@@ -1193,13 +1194,19 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       reset,
       t: (key: string) => {
         const packs = [strings, extraStrings, moreStrings, uiStrings, v3Strings];
+        const lang = settings.language;
         for (const pack of packs) {
-          const v = pack[settings.language]?.[key];
+          const v = pack[lang]?.[key];
           if (v) return v;
         }
-        for (const pack of packs) {
-          const v = pack.ru?.[key] ?? pack.en?.[key];
-          if (v) return v;
+        const ex = extraLangStrings[lang]?.[key];
+        if (ex) return ex;
+        const fb: Language[] = lang === "uk" ? ["uk", "ru", "en"] : lang === "ru" ? ["ru", "en"] : ["en", "ru"];
+        for (const l of fb) {
+          for (const pack of packs) {
+            const v = pack[l]?.[key];
+            if (v) return v;
+          }
         }
         return key;
       },
