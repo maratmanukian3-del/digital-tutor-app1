@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { AuthDialog } from "@/components/AuthDialog";
+import { planContent } from "@/lib/plan-content";
 import { LANGUAGES, useSettings } from "@/lib/app-settings";
 import {
   CalendarClock,
@@ -94,35 +95,9 @@ const highlights = [
   { value: "24/7", label: "Данные всегда под рукой" },
 ];
 
-const plans = [
-  {
-    name: "Free",
-    price: "0 грн",
-    tagline: "Чтобы попробовать",
-    perks: ["До 3 учеников", "Уроки и домашние задания", "Подсчёт дохода за день"],
-    featured: false,
-    cta: "Начать бесплатно",
-  },
-  {
-    name: "Premium",
-    price: "200 грн",
-    tagline: "Для активной практики",
-    perks: ["До 7 учеников", "Напоминания об уроках", "Экспорт и расписание на месяц"],
-    featured: true,
-    cta: "Выбрать Premium",
-  },
-  {
-    name: "Premium Pro",
-    price: "350 грн",
-    tagline: "Для полной загрузки",
-    perks: ["Безлимит учеников", "История оплат и долги", "Аналитика дохода и посещаемости"],
-    featured: false,
-    cta: "Выбрать Premium Pro",
-  },
-];
-
 function Index() {
   const { settings, update } = useSettings();
+  const { copy: pricing, plans } = planContent(settings.language);
   const [authOpen, setAuthOpen] = useState(false);
 
   return (
@@ -261,11 +236,10 @@ function Index() {
         <section id="premium">
           <div className="mb-10 text-center">
             <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Три тарифа — под любую загрузку
+              {pricing.title}
             </h2>
             <p className="mt-3 text-sm text-muted-foreground">
-              Начните бесплатно и переходите на Premium, когда учеников станет больше. Отмена в
-              любой момент.
+              {pricing.subtitle}
             </p>
           </div>
 
@@ -274,21 +248,21 @@ function Index() {
               <div
                 key={plan.name}
                 className={`animate-rise relative flex flex-col rounded-3xl bg-surface p-8 ring-1 transition-all hover:-translate-y-1 ${
-                  plan.featured ? "ring-accent/60" : "ring-border hover:ring-accent/40"
+                  plan.highlight ? "ring-accent/60" : "ring-border hover:ring-accent/40"
                 }`}
                 style={{ animationDelay: `${0.6 + i * 0.1}s` }}
               >
-                {plan.featured ? (
+                {plan.highlight ? (
                   <span className="absolute -top-3 left-8 rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent-foreground">
-                    Популярный
+                    {pricing.popular}
                   </span>
                 ) : null}
                 <h3 className="font-display text-xl font-bold">{plan.name}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{plan.tagline}</p>
                 <div className="mt-6 flex items-end gap-2">
-                  <span className="font-display text-3xl font-extrabold">{plan.price}</span>
+                  <span className="font-display text-3xl font-extrabold">{plan.month.toLocaleString()} ₴</span>
                   <span className="pb-1 text-xs font-semibold uppercase tracking-wider text-accent">
-                    в месяц
+                    {pricing.perMonth}
                   </span>
                 </div>
                 <ul className="my-8 space-y-4">
@@ -308,7 +282,7 @@ function Index() {
                     }
                   }}
                   className={`mt-auto block w-full rounded-xl py-4 text-center text-sm font-bold transition-all ${
-                    plan.featured
+                    plan.highlight
                       ? "bg-accent text-accent-foreground hover:opacity-90"
                       : "border border-accent/40 bg-accent/10 hover:bg-accent hover:text-accent-foreground"
                   }`}
@@ -320,7 +294,7 @@ function Index() {
           </div>
 
           <p className="mt-8 text-center text-xs text-muted-foreground">
-            Оплата помесячно или за год. Доступ сохраняется до конца оплаченного периода.
+            {pricing.note}
           </p>
         </section>
       </main>

@@ -3,7 +3,10 @@ import { Check, Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { useSettings } from "@/lib/app-settings";
-import { useSubscription, type PlanId } from "@/lib/subscription";
+import { useSubscription } from "@/lib/subscription";
+import { planContent } from "@/lib/plan-content";
+import { Button } from "@/components/ui/button";
+import { LOCALES } from "@/lib/app-settings";
 
 export const Route = createFileRoute("/premium")({
   ssr: false,
@@ -27,66 +30,14 @@ export const Route = createFileRoute("/premium")({
   component: PremiumPage,
 });
 
-type Plan = {
-  id: PlanId;
-  name: string;
-  tagline: string;
-  month: number;
-  year: number;
-  perks: string[];
-  highlight?: boolean;
-  cta: string;
-};
-
-const plans: Plan[] = [
-  {
-    id: "free",
-    name: "Free",
-    tagline: "Для знакомства с приложением",
-    month: 0,
-    year: 0,
-    perks: ["До 3 учеников", "Базовое ведение учеников", "Основные функции приложения"],
-    cta: "Текущий план",
-  },
-  {
-    id: "premium",
-    name: "Premium",
-    tagline: "Для репетиторов с небольшой базой учеников",
-    month: 200,
-    year: 2400,
-    perks: [
-      "До 7 учеников",
-      "Напоминания об уроках",
-      "Экспорт данных (до 3 учеников в месяц)",
-      "Резервные копии данных",
-    ],
-    highlight: true,
-    cta: "Оформить Premium",
-  },
-  {
-    id: "pro",
-    name: "Premium Pro",
-    tagline: "Для профессиональных репетиторов",
-    month: 350,
-    year: 4200,
-    perks: [
-      "Неограниченное количество учеников",
-      "История оплат (кто оплатил / кто должен)",
-      "Автоматические напоминания об оплате ученикам",
-      "Приоритетная поддержка",
-      "Экспорт данных без ограничений (Excel/PDF)",
-      "Аналитика доходов и посещаемости",
-    ],
-    cta: "Оформить Premium Pro",
-  },
-];
-
 function PremiumPage() {
-  const { t } = useSettings();
+  const { settings } = useSettings();
+  const { copy: c, plans } = planContent(settings.language);
+  const locale = LOCALES[settings.language];
   const { sub, subscribe, cancel } = useSubscription();
   const [period, setPeriod] = useState<"month" | "year">("month");
   const activePlan = plans.find((p) => p.id === sub.plan);
-  const until = sub.expiresAt ? new Date(sub.expiresAt).toLocaleDateString("uk-UA") : null;
+  const until = sub.expiresAt ? new Date(sub.expiresAt).toLocaleDateString(locale) : null;
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
@@ -97,28 +48,28 @@ function PremiumPage() {
             <Sparkles className="size-3.5" /> Premium
           </span>
           <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
-            {t("premium_title")}
+            {c.title}
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
-            {t("premium_sub")}
+            {c.subtitle}
           </p>
         </div>
 
         <div className="animate-rise mx-auto mt-6 flex w-fit max-w-full flex-wrap items-center justify-center gap-3 rounded-2xl bg-surface px-5 py-3 text-sm ring-1 ring-border">
-          <span className="text-muted-foreground">{t("sub_current")}:</span>
+          <span className="text-muted-foreground">{c.current}:</span>
           <span className="font-display font-bold text-accent">{activePlan?.name ?? "Free"}</span>
           {until ? (
             <span className="text-xs text-muted-foreground">
-              {t("sub_active_until")} {until} · {sub.period === "year" ? t("premium_year") : t("premium_month")}
+              {c.until} {until} · {sub.period === "year" ? c.year : c.month}
             </span>
           ) : null}
           {sub.plan !== "free" ? (
-            <button
+            <Button variant="ghost"
               onClick={cancel}
               className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
             >
-              {t("sub_cancel")}
-            </button>
+              {c.cancel}
+            </Button>
           ) : null}
         </div>
 
@@ -127,7 +78,7 @@ function PremiumPage() {
           style={{ animationDelay: "0.1s" }}
         >
           {(["month", "year"] as const).map((p) => (
-            <button
+            <Button variant="ghost"
               key={p}
               onClick={() => setPeriod(p)}
               className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
@@ -136,8 +87,8 @@ function PremiumPage() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {p === "month" ? t("premium_month") : t("premium_year")}
-            </button>
+              {p === "month" ? c.month : c.year}
+            </Button>
           ))}
         </div>
 
@@ -156,7 +107,7 @@ function PremiumPage() {
               >
                 {plan.highlight ? (
                   <span className="mb-3 w-fit rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-accent-foreground">
-                    Популярный
+                    {c.popular}
                   </span>
                 ) : null}
                 <h2 className="font-display text-2xl font-extrabold">{plan.name}</h2>
@@ -164,17 +115,17 @@ function PremiumPage() {
 
                 <div className="mt-6">
                   <span className="font-display text-4xl font-extrabold">
-                    {amount.toLocaleString("uk-UA")} ₴
+                    {amount.toLocaleString(locale)} ₴
                   </span>
                   <span className="ml-2 text-sm text-muted-foreground">
-                    {period === "month" ? "/мес" : "/год"}
+                    {period === "month" ? c.perMonth : c.perYear}
                   </span>
                 </div>
                 {plan.month > 0 ? (
                   <p className="mt-1 text-xs text-muted-foreground">
                     {period === "month"
-                      ? `или ${plan.year.toLocaleString("uk-UA")} ₴ в год`
-                      : `или ${plan.month.toLocaleString("uk-UA")} ₴ в месяц`}
+                      ? `${plan.year.toLocaleString(locale)} ₴ ${c.perYear}`
+                      : `${plan.month.toLocaleString(locale)} ₴ ${c.perMonth}`}
                   </p>
                 ) : null}
 
@@ -189,7 +140,7 @@ function PremiumPage() {
                   ))}
                 </ul>
 
-                <button
+                <Button variant="ghost"
                   onClick={() => subscribe(plan.id, period)}
                   disabled={sub.plan === plan.id && (plan.id === "free" || sub.period === period)}
                   className={`mt-8 w-full rounded-full px-6 py-3 text-sm font-semibold transition-opacity ${
@@ -200,15 +151,15 @@ function PremiumPage() {
                         : "bg-accent text-accent-foreground hover:opacity-90"
                   }`}
                 >
-                  {sub.plan === plan.id ? `✓ ${t("sub_activated")}` : plan.cta}
-                </button>
+                  {sub.plan === plan.id ? `✓ ${c.active}` : plan.cta}
+                </Button>
               </div>
             );
           })}
         </section>
 
         <p className="mt-8 text-center text-xs text-muted-foreground">
-          {t("premium_faq")}
+          {c.note}
         </p>
       </main>
     </div>
