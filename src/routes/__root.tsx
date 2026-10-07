@@ -133,7 +133,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
   const appRoutes = ["/dashboard", "/students", "/finances", "/schedule", "/calendar", "/profile", "/premium", "/settings"];
   const showNav = appRoutes.includes(pathname);
 
