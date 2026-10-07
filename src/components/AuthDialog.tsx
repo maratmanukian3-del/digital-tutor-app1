@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { useSettings } from "@/lib/app-settings";
@@ -31,6 +31,7 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
 
   const { profile, update } = useProfile();
   const navigate = useNavigate();
+  const router = useRouter();
 
   const [step, setStep] = useState<"auth" | "onboarding">("auth");
   const [mode, setMode] = useState<"in" | "up">(account ? "in" : "up");
@@ -48,9 +49,10 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
     bio: profile.bio,
   });
 
-  const finish = () => {
-    onClose();
-    navigate({ to: "/dashboard" });
+  const finish = async () => {
+    // Keep the dialog covering the landing until the destination commits.
+    await router.preloadRoute({ to: "/dashboard" });
+    await navigate({ to: "/dashboard" });
   };
 
   const needPassword = mode === "up" || settings.askPassword;

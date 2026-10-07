@@ -10,3 +10,5 @@
 <!-- LOVABLE:END -->
 
 - Keep student payment controls and financial summaries on the dedicated `/finances` route so student records stay focused on teaching details.
+- Keep pricing copy in one localized catalog shared by the landing and pricing routes to prevent conflicting feature promises.
+- Keep the landing auth overlay mounted until dashboard navigation commits; key the app shell by resolved location to avoid replaying the previous page.
