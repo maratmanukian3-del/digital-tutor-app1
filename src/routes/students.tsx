@@ -54,7 +54,7 @@ function Field({
 }
 
 const inputClass =
-  "w-full rounded-xl border border-border bg-surface px-4 py-2.5 text-sm outline-none transition-colors focus:border-accent";
+  "w-full rounded-xl border border-border bg-background px-4 py-2 text-sm outline-none transition-colors focus:border-accent";
 
 function EditCard({
   student,
@@ -71,8 +71,8 @@ function EditCard({
 
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("f_name")}>
           <input
             className={inputClass}
@@ -119,7 +119,7 @@ function EditCard({
         <div className="sm:col-span-2">
           <Field label={t("f_materials")}>
             <textarea
-              rows={4}
+              rows={2}
               placeholder={t("materials_hint")}
               className={inputClass}
               value={draft.materials ?? ""}
@@ -146,7 +146,7 @@ function EditCard({
                         weekdays: on ? days.filter((x) => x !== d) : [...days, d].sort(),
                       })
                     }
-                    className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       on
                         ? "border-accent bg-accent text-accent-foreground"
                         : "border-border text-muted-foreground hover:border-accent/40"
@@ -172,7 +172,7 @@ function EditCard({
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
           onClick={() => {
             updateStudent(student.id, draft);
@@ -397,7 +397,10 @@ function StudentsPage() {
 
       </main>
       <Dialog open={!!editingStudent} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-2xl gap-6 overflow-y-auto rounded-2xl p-6 sm:p-8">
+        <DialogContent
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="max-h-[92vh] w-[calc(100vw-2rem)] max-w-2xl gap-4 overflow-y-auto rounded-2xl bg-surface p-5 ring-1 ring-border sm:p-6"
+        >
           <DialogTitle className="sr-only">{editingStudent?.name ?? ""}</DialogTitle>
           {editingStudent ? (
             <EditCard student={editingStudent} onClose={() => setEditing(null)} />
