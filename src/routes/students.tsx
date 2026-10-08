@@ -396,12 +396,11 @@ function StudentsPage() {
         </section>
 
       </main>
-      <Dialog
-        open={!!editingStudent}
-        onOpenChange={(o) => !o && setEditing(null)}
-        onOpenAutoFocus={(e) => e.preventDefault()}
-      >
-        <DialogContent className="max-h-[92vh] w-[calc(100vw-2rem)] max-w-2xl gap-4 overflow-y-auto rounded-2xl bg-surface p-5 ring-1 ring-border sm:p-6">
+      <Dialog open={!!editingStudent} onOpenChange={(o) => !o && setEditing(null)}>
+        <DialogContent
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="max-h-[92vh] w-[calc(100vw-2rem)] max-w-2xl gap-4 overflow-y-auto rounded-2xl bg-surface p-5 ring-1 ring-border sm:p-6"
+        >
           <DialogTitle className="sr-only">{editingStudent?.name ?? ""}</DialogTitle>
           {editingStudent ? (
             <EditCard student={editingStudent} onClose={() => setEditing(null)} />
