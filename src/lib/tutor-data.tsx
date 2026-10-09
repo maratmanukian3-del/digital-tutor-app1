@@ -216,7 +216,7 @@ export function buildPoints(
     return {
       label: String(d.getDate()),
       date: key,
-      income: entries.reduce((s, e) => s + e.amount, 0),
+      income: entries.reduce((s, e) => s + (e.attended ? e.amount : 0), 0),
       attendance: entries.length ? Math.round((attendedCount / entries.length) * 100) : 0,
       entries,
     };
