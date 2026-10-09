@@ -201,8 +201,7 @@ export function buildPoints(
     const key = iso(d);
     const list = lessonsOnDate(students, d);
     const entries: SeriesEntry[] = list.map((l) => {
-      const attended =
-        key < today ? true : key === today ? doneIds.has(l.id) || lessonTimePassed(l.time, now) : false;
+      const attended = key < today ? true : key === today ? doneIds.has(l.id) : false;
       return {
         id: l.id,
         name: l.name,
