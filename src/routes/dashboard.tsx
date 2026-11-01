@@ -160,7 +160,7 @@ function Analytics({
 
 function Dashboard() {
   const { t, settings, update } = useSettings();
-  const { students, lessons, income, counts, updateStudent } = useTutorData();
+  const { activeStudents: students, now, lessons, income, counts, updateStudent } = useTutorData();
   const { isPro } = useSubscription();
 
   const [range, setRange] = useState<"week" | "month">("week");
@@ -185,13 +185,12 @@ function Dashboard() {
   }, [settings.autoDone, lessons, updateStudent]);
 
   const { points, periodLabel } = useMemo(() => {
-    const now = new Date();
     if (range === "week") {
       const from = addDays(startOfWeek(now, settings.weekStart), offset * 7);
       const to = addDays(from, 6);
       const month = to.toLocaleDateString(locale, { month: "long" });
       return {
-        points: buildPoints(students, from, to, new Set(students.filter((s) => s.done).map((s) => s.id))),
+        points: buildPoints(students, from, to, new Set(students.filter((s) => s.done).map((s) => s.id)), now),
         periodLabel: `${from.getDate()}–${to.getDate()} ${month} ${to.getFullYear()}`,
       };
     }
@@ -199,10 +198,10 @@ function Dashboard() {
     const to = new Date(now.getFullYear(), now.getMonth() + offset + 1, 0);
     const month = from.toLocaleDateString(locale, { month: "long" });
     return {
-      points: buildPoints(students, from, to, new Set(students.filter((s) => s.done).map((s) => s.id))),
+      points: buildPoints(students, from, to, new Set(students.filter((s) => s.done).map((s) => s.id)), now),
       periodLabel: `1–${to.getDate()} ${month} ${from.getFullYear()}`,
     };
-  }, [students, range, offset, settings.weekStart, locale]);
+  }, [students, now, range, offset, settings.weekStart, locale]);
 
   const stats = [
     { label: t("stat_today"), value: income.day, hint: counts.day },

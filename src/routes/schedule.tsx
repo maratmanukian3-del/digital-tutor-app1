@@ -3,7 +3,7 @@ import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
-import { eachDay, lessonsOnDate, studentWeekdays, useTutorData } from "@/lib/tutor-data";
+import { eachDay, lessonsOnDate, money, sumMoney, useTutorData } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/schedule")({
   ssr: false,
@@ -32,7 +32,7 @@ const weeksInMonth = (y: number, m: number) => Math.ceil(daysInMonth(y, m) / 7);
 
 function SchedulePage() {
   const { t, settings } = useSettings();
-  const { students } = useTutorData();
+  const { activeStudents: students } = useTutorData();
   const cur = CURRENCY_SYMBOL[settings.currency];
   const locale = LOCALES[settings.language];
   const order = settings.weekStart === "sun" ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 0];
@@ -104,29 +104,13 @@ function SchedulePage() {
 
   const days = useMemo(() => eachDay(from, to), [from, to]);
 
-  /** сколько раз день недели встречается в периоде */
-  const occurrences = (d: number) => days.filter((x) => x.getDay() === d).length;
-
-  const lessonsCount = (d: number) =>
-    days.filter((x) => x.getDay() === d).reduce((s, x) => s + lessonsOnDate(students, x).length, 0);
-
-  const incomeOf = (d: number) =>
-    days
-      .filter((x) => x.getDay() === d)
-      .reduce(
-        (s, x) => s + lessonsOnDate(students, x).reduce((s2, l) => s2 + (Number(l.price) || 0), 0),
-        0,
-      );
-
-  const activeList =
-    open == null
-      ? []
-      : students
-          .filter((s) => studentWeekdays(s).includes(open))
-          .sort((a, b) => a.time.localeCompare(b.time));
+  const occurrences = (id: string, d: number) => days.filter((x) => x.getDay() === d && lessonsOnDate(students, x).some((s) => s.id === id)).length;
+  const lessonsCount = (d: number) => days.filter((x) => x.getDay() === d).reduce((sum, x) => sum + lessonsOnDate(students, x).length, 0);
+  const incomeOf = (d: number) => sumMoney(days.filter((x) => x.getDay() === d).flatMap((x) => lessonsOnDate(students, x).map((s) => s.price)));
+  const activeList = open == null ? [] : students.filter((s) => occurrences(s.id, open) > 0).sort((a, b) => a.time.localeCompare(b.time));
 
   const dayTotal = open == null ? 0 : incomeOf(open);
-  const periodTotal = order.reduce((s, d) => s + incomeOf(d), 0);
+  const periodTotal = sumMoney(order.map(incomeOf));
   const fmt = (n: number) => `${n.toLocaleString("uk-UA")} ${cur}`;
 
   return (
@@ -223,7 +207,7 @@ function SchedulePage() {
                 <>
                   <ul className="divide-y divide-border/60">
                     {activeList.map((s) => {
-                      const times = occurrences(open);
+                      const times = occurrences(s.id, open);
                       return (
                         <li
                           key={s.id}
@@ -243,7 +227,7 @@ function SchedulePage() {
                             ) : null}
                           </span>
                           <span className="shrink-0 text-sm font-semibold">
-                            {fmt((Number(s.price) || 0) * times)}
+                            {fmt(money(s.price) * times)}
                           </span>
                         </li>
                       );

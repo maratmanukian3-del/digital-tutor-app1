@@ -7,6 +7,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useSettings } from "./app-settings";
+import { useSubscription } from "./subscription";
 
 export type Student = {
   id: string;
@@ -23,6 +25,9 @@ export type Student = {
   materials?: string;
   submitted: boolean;
   done: boolean;
+  doneDate?: string;
+  /** Confirmed lesson amounts, keyed by local calendar date. */
+  completedLessons?: Record<string, number>;
   /** Устаревшее поле одиночного дня */
   weekday?: number;
   /** Дни недели урока — можно несколько */
@@ -45,23 +50,20 @@ function daysInMonth(y: number, m: number): number {
 
 /** Сумма ежемесячной оплаты (по умолчанию — цена урока) */
 export function paymentAmount(s: Student): number {
-  return Number(s.payAmount) || Number(s.price) || 0;
+  return money(s.payAmount ?? s.price);
 }
 
 /** Актуальная дата оплаты в текущем цикле (последняя наступившая или будущая базовая) */
 export function currentDueDate(s: Student, now = new Date()): string | null {
   if (!s.payDue) return null;
-  const t = Date.parse(`${s.payDue}T00:00:00`);
-  if (!Number.isFinite(t)) return null;
-  const base = new Date(t);
+  const base = new Date(`${s.payDue}T00:00:00`);
+  if (!Number.isFinite(base.getTime()) || iso(base) !== s.payDue) return null;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let cur = new Date(base.getFullYear(), base.getMonth(), base.getDate());
-  for (let i = 0; i < 600; i++) {
-    const y = cur.getFullYear();
-    const m = cur.getMonth() + 1;
-    const next = new Date(y, m, Math.min(base.getDate(), daysInMonth(y, m)));
-    if (next <= today) cur = next;
-    else break;
+  if (base > today) return iso(base);
+  let cur = new Date(today.getFullYear(), today.getMonth(), Math.min(base.getDate(), daysInMonth(today.getFullYear(), today.getMonth())));
+  if (cur > today) {
+    const previous = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    cur = new Date(previous.getFullYear(), previous.getMonth(), Math.min(base.getDate(), daysInMonth(previous.getFullYear(), previous.getMonth())));
   }
   return iso(cur);
 }
@@ -87,8 +89,8 @@ export function studentDebt(s: Student, now = new Date()): number {
 
 /** Дни недели ученика с поддержкой старого одиночного поля */
 export function studentWeekdays(s: Student): number[] {
-  if (Array.isArray(s.weekdays)) return s.weekdays.filter((d) => d >= 0 && d <= 6);
-  return s.weekday != null && s.weekday >= 0 ? [s.weekday] : [];
+  if (Array.isArray(s.weekdays)) return [...new Set(s.weekdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
+  return s.weekday != null && s.weekday >= 0 && s.weekday <= 6 ? [s.weekday] : [];
 }
 
 export const NEW_STUDENT_DAYS = 30;
@@ -152,7 +154,7 @@ function startedBy(s: Student, date: Date): boolean {
   if (!s.since) return true;
   const t = Date.parse(s.since);
   if (!Number.isFinite(t)) return true;
-  return new Date(t) <= addDays(date, 1);
+  return s.since.slice(0, 10) <= iso(date);
 }
 
 /** Уроки, которые приходятся на конкретную дату */
@@ -166,7 +168,7 @@ export function lessonsOnDate(students: Student[], date: Date): Student[] {
 /** Уроки на сегодня; ученики без выбранных дней показываются как незапланированные */
 export function lessonsToday(students: Student[], date = new Date()): Student[] {
   const scheduled = lessonsOnDate(students, date);
-  const unscheduled = students.filter((s) => studentWeekdays(s).length === 0);
+  const unscheduled = students.filter((s) => studentWeekdays(s).length === 0 && startedBy(s, date));
   return [...scheduled, ...unscheduled].sort((a, b) => a.time.localeCompare(b.time));
 }
 
@@ -178,14 +180,32 @@ export function lessonTimePassed(time: string, now = new Date()): boolean {
 
 /** Сумма дохода за период (плановая) */
 export function rangeIncome(students: Student[], from: Date, to: Date): number {
-  return eachDay(from, to).reduce(
-    (sum, d) => sum + lessonsOnDate(students, d).reduce((s, l) => s + (Number(l.price) || 0), 0),
-    0,
-  );
+  return sumMoney(eachDay(from, to).flatMap((d) => lessonsOnDate(students, d).map((l) => l.price)));
 }
 
 export function rangeCount(students: Student[], from: Date, to: Date): number {
   return eachDay(from, to).reduce((sum, d) => sum + lessonsOnDate(students, d).length, 0);
+}
+
+export function money(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round((n + Number.EPSILON) * 100) / 100 : 0;
+}
+
+export function sumMoney(values: number[]): number {
+  return values.reduce((sum, value) => sum + Math.round(money(value) * 100), 0) / 100;
+}
+
+export function recordLesson(s: Student, done: boolean, now = new Date()): Student {
+  const key = iso(now);
+  const completedLessons = { ...s.completedLessons };
+  if (done) completedLessons[key] ??= money(s.price);
+  else delete completedLessons[key];
+  return { ...s, done, doneDate: key, completedLessons };
+}
+
+export function earnedIncome(students: Student[], from: Date, to: Date, now = new Date()): number {
+  return sumMoney(buildPoints(students, from, to, new Set(students.filter((s) => s.done && s.doneDate === iso(now)).map((s) => s.id)), now).map((p) => p.income));
 }
 
 /** Столбики графика: по одному на каждый день периода */
@@ -199,16 +219,17 @@ export function buildPoints(
   const today = iso(now);
   return eachDay(from, to).map((d) => {
     const key = iso(d);
-    const list = lessonsOnDate(students, d);
+    const scheduled = lessonsOnDate(students, d);
+    const list = [...scheduled, ...students.filter((s) => !scheduled.some((l) => l.id === s.id) && (s.completedLessons?.[key] != null || (key === today && doneIds.has(s.id))))];
     const entries: SeriesEntry[] = list.map((l) => {
-      const attended = key < today ? true : key === today ? doneIds.has(l.id) : false;
+      const attended = key <= today && (l.completedLessons?.[key] != null || (key === today && doneIds.has(l.id)));
       return {
         id: l.id,
         name: l.name,
         time: l.time,
         level: l.level,
         count: 1,
-        amount: Number(l.price) || 0,
+        amount: money(l.completedLessons?.[key] ?? l.price),
         attended,
       };
     });
@@ -216,7 +237,7 @@ export function buildPoints(
     return {
       label: String(d.getDate()),
       date: key,
-      income: entries.reduce((s, e) => s + (e.attended ? e.amount : 0), 0),
+      income: sumMoney(entries.filter((e) => e.attended).map((e) => e.amount)),
       attendance: entries.length ? Math.round((attendedCount / entries.length) * 100) : 0,
       entries,
     };
@@ -225,6 +246,8 @@ export function buildPoints(
 
 type Ctx = {
   students: Student[];
+  activeStudents: Student[];
+  now: Date;
   updateStudent: (id: string, patch: Partial<Student>) => void;
   addStudent: () => void;
   removeStudent: (id: string) => void;
@@ -239,13 +262,25 @@ const DataContext = createContext<Ctx | null>(null);
 
 export function TutorDataProvider({ children }: { children: ReactNode }) {
   const [students, setStudents] = useState<Student[]>(DEFAULT_STUDENTS);
+  const { settings } = useSettings();
+  const { studentLimit } = useSubscription();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Student[];
-        if (Array.isArray(parsed)) setStudents(parsed);
+        if (Array.isArray(parsed)) {
+          const today = iso(new Date());
+          const migrated = parsed.map((s) => s.done && !s.doneDate ? recordLesson(s, true) : s);
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+          setStudents(migrated.map((s) => ({ ...s, done: s.completedLessons?.[today] != null })));
+        }
       }
     } catch {
       /* ignore */
@@ -263,7 +298,11 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
 
   const updateStudent = useCallback(
     (id: string, patch: Partial<Student>) => {
-      setStudents((prev) => persist(prev.map((s) => (s.id === id ? { ...s, ...patch } : s))));
+      setStudents((prev) => persist(prev.map((s) => {
+        if (s.id !== id) return s;
+        const next = { ...s, ...patch, price: money(patch.price ?? s.price) };
+        return patch.done != null ? recordLesson(next, patch.done) : next;
+      })));
     },
     [persist],
   );
@@ -286,7 +325,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
           done: false,
           weekdays: [],
           paid: 0,
-          since: new Date().toISOString().slice(0, 10),
+          since: iso(new Date()),
         },
       ]),
     );
@@ -300,24 +339,17 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<Ctx>(() => {
-    const now = new Date();
-    const lessons = lessonsToday(students, now);
+    const activeStudents = students.slice(0, studentLimit).map((s) => ({ ...s, done: s.completedLessons?.[iso(now)] != null }));
+    const lessons = lessonsToday(activeStudents, now);
     const doneToday = lessons.filter((l) => l.done);
-    const day = doneToday.reduce((sum, l) => sum + (Number(l.price) || 0), 0);
+    const day = sumMoney(doneToday.map((l) => l.completedLessons?.[iso(now)] ?? l.price));
 
-    const weekFrom = startOfWeek(now, "mon");
+    const weekFrom = startOfWeek(now, settings.weekStart);
     const weekTo = addDays(weekFrom, 6);
     const monthFrom = new Date(now.getFullYear(), now.getMonth(), 1);
     const monthTo = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-    const yesterday = addDays(now, -1);
-    // Учитываем только проведённые уроки: прошедшие дни + отмеченные сегодня
-    const earned = (from: Date, to: Date) => {
-      const end = to < yesterday ? to : yesterday;
-      const past = from <= end ? rangeIncome(students, from, end) : 0;
-      const todayIn = iso(now) >= iso(from) && iso(now) <= iso(to) ? day : 0;
-      return past + todayIn;
-    };
+    const earned = (from: Date, to: Date) => earnedIncome(activeStudents, from, to, now);
     const cutoff = Date.now() - NEW_STUDENT_DAYS * 864e5;
     const total = students.length;
     const fresh = students.filter((s) => {
@@ -328,6 +360,8 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
 
     return {
       students,
+      activeStudents,
+      now,
       updateStudent,
       addStudent,
       removeStudent,
@@ -339,8 +373,8 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
       },
       counts: {
         day: lessons.length,
-        week: rangeCount(students, weekFrom, weekTo),
-        month: rangeCount(students, monthFrom, monthTo),
+        week: rangeCount(activeStudents, weekFrom, weekTo),
+        month: rangeCount(activeStudents, monthFrom, monthTo),
       },
       studentStats: {
         total,
@@ -349,7 +383,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
         newShare: total ? Math.round((fresh / total) * 100) : 0,
       },
     };
-  }, [students, updateStudent, addStudent, removeStudent]);
+  }, [students, studentLimit, now, settings.weekStart, updateStudent, addStudent, removeStudent]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

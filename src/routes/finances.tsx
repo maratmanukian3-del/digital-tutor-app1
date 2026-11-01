@@ -12,6 +12,7 @@ import {
   paymentAmount,
   rangeIncome,
   studentDebt,
+  sumMoney,
   useTutorData,
 } from "@/lib/tutor-data";
 
@@ -39,10 +40,9 @@ const inputClass =
 
 function FinancesPage() {
   const { t, settings, update } = useSettings();
-  const { students, updateStudent } = useTutorData();
+  const { students, activeStudents, now, updateStudent } = useTutorData();
   const { studentLimit } = useSubscription();
   const [query, setQuery] = useState("");
-  const activeStudents = students.slice(0, studentLimit);
   const q = query.trim().toLowerCase();
   const visibleStudents = q
     ? activeStudents.filter((student) => student.name.toLowerCase().startsWith(q))
@@ -64,19 +64,15 @@ function FinancesPage() {
   }, [activeStudents, settings.autoPaid, updateStudent]);
 
   const summary = useMemo(() => {
-    const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     return {
-      expected: activeStudents.reduce((sum, student) => sum + paymentAmount(student), 0),
-      paid: activeStudents.reduce(
-        (sum, student) => sum + (isPaymentPaid(student, now) ? paymentAmount(student) : 0),
-        0,
-      ),
-      debt: activeStudents.reduce((sum, student) => sum + studentDebt(student, now), 0),
+      expected: sumMoney(activeStudents.map(paymentAmount)),
+      paid: sumMoney(activeStudents.filter((student) => isPaymentPaid(student, now)).map(paymentAmount)),
+      debt: sumMoney(activeStudents.map((student) => studentDebt(student, now))),
       projected: rangeIncome(activeStudents, monthStart, monthEnd),
     };
-  }, [activeStudents]);
+  }, [activeStudents, now]);
 
   const cards = [
     { label: t("finance_expected"), value: summary.expected, icon: WalletCards },
@@ -191,8 +187,8 @@ function FinancesPage() {
                       aria-label={t("pay_amount")}
                       placeholder={`${t("pay_amount")} (${cur})`}
                       className={inputClass}
-                      value={!student.payAmount ? "" : String(student.payAmount)}
-                      onChange={(event) => updateStudent(student.id, { payAmount: Number(event.target.value) || undefined })}
+                      value={student.payAmount == null ? "" : String(student.payAmount)}
+                      onChange={(event) => updateStudent(student.id, { payAmount: event.target.value === "" ? undefined : Math.max(0, Number(event.target.value)) })}
                     />
                   </div>
                   {due ? <p className="mt-1 text-[11px] text-muted-foreground">{t("pay_next")}: {due}</p> : null}

@@ -140,10 +140,10 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
+        <SubscriptionProvider>
         <TutorDataProvider>
           <AccountProvider>
           <ProfileProvider>
-          <SubscriptionProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             {showNav && <AppNav />}
             <main
@@ -154,10 +154,10 @@ function RootComponent() {
             </main>
             <NotificationsRunner />
             <Toaster />
-          </SubscriptionProvider>
           </ProfileProvider>
           </AccountProvider>
         </TutorDataProvider>
+        </SubscriptionProvider>
       </SettingsProvider>
     </QueryClientProvider>
   );
