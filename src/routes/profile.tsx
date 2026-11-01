@@ -9,7 +9,7 @@ import { encodePublicProfile, type PublicProfileData } from "@/lib/public-profil
 import {
   addDays,
   rangeCount,
-  rangeIncome,
+  earnedIncome,
   startOfWeek,
   studentWeekdays,
   useTutorData,
@@ -100,7 +100,7 @@ function ProfilePage() {
   const { t, settings } = useSettings();
   const { profile, update, bump } = useProfile();
   const { account } = useAccount();
-  const { students } = useTutorData();
+  const { activeStudents: students, now } = useTutorData();
   const fileRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -112,7 +112,6 @@ function ProfilePage() {
   };
 
   const link = useMemo(() => {
-    const now = new Date();
     const monthFrom = new Date(now.getFullYear(), now.getMonth(), 1);
     const monthTo = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     void startOfWeek;
@@ -130,13 +129,13 @@ function ProfilePage() {
       cur: settings.currency,
       s: profile.showStudents ? students.length : null,
       h: profile.showHours ? rangeCount(students, monthFrom, monthTo) : null,
-      i: profile.showIncome ? rangeIncome(students, monthFrom, monthTo) : null,
+      i: profile.showIncome ? earnedIncome(students, monthFrom, monthTo, now) : null,
       e: profile.showContacts ? profile.email : "",
       p: profile.showContacts ? profile.phone : "",
     };
     const origin = typeof window === "undefined" ? "" : window.location.origin;
     return `${origin}/u#${encodePublicProfile(data)}`;
-  }, [profile, students, settings.currency, account]);
+  }, [profile, students, now, settings.currency, account]);
 
   const copy = async () => {
     try {
