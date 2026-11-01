@@ -1,3 +1,4 @@
+/// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 import { buildPoints, currentDueDate, earnedIncome, isPaymentPaid, paymentAmount, rangeIncome, recordLesson, studentDebt, sumMoney, type Student } from "./tutor-data";
 
