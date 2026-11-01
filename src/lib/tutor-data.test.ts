@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildPoints, currentDueDate, isPaymentPaid, paymentAmount, rangeIncome, type Student } from "./tutor-data";
+import { buildPoints, currentDueDate, earnedIncome, isPaymentPaid, paymentAmount, rangeIncome, recordLesson, studentDebt, sumMoney, type Student } from "./tutor-data";
 
 const student = (patch: Partial<Student> = {}): Student => ({
   id: "s1", name: "Тест", age: 12, level: "", price: 200, time: "12:00",
@@ -27,5 +27,44 @@ describe("Financial regression rules", () => {
   });
   test("a student starting June 2 cannot generate a June 1 lesson", () => {
     expect(rangeIncome([student({ since: "2026-06-02" })], date("2026-06-01"), date("2026-06-01"))).toBe(0);
+  });
+  test("confirmed 200 survives the next day without marking the next lesson", () => {
+    const s = recordLesson(student({ weekdays: [1, 2] }), true, date("2026-06-01"));
+    expect(earnedIncome([s], date("2026-06-01"), date("2026-06-02"), date("2026-06-02"))).toBe(200);
+    expect(buildPoints([s], date("2026-06-02"), date("2026-06-02"), new Set(), date("2026-06-02"))[0]?.income).toBe(0);
+  });
+  test("changing price to 350 does not rewrite the confirmed 200", () => {
+    const s = { ...recordLesson(student(), true, date("2026-06-01")), price: 350 };
+    expect(earnedIncome([s], date("2026-06-01"), date("2026-06-30"), date("2026-06-02"))).toBe(200);
+  });
+  test("marking twice does not double income and unmarking removes 200", () => {
+    const day = date("2026-06-01");
+    const s = recordLesson(recordLesson(student(), true, day), true, day);
+    expect(earnedIncome([s], day, day, day)).toBe(200);
+    expect(earnedIncome([recordLesson(s, false, day)], day, day, day)).toBe(0);
+  });
+  test("an unplanned confirmed lesson also earns 200 in analytics", () => {
+    const day = date("2026-06-01");
+    expect(earnedIncome([recordLesson(student({ weekdays: [] }), true, day)], day, day, day)).toBe(200);
+  });
+  test("a 200 overdue payment becomes zero debt after marking paid", () => {
+    const s = student({ payDue: "2026-06-01" });
+    expect(studentDebt(s, date("2026-06-02"))).toBe(200);
+    expect(studentDebt({ ...s, paidUntil: "2026-06-01" }, date("2026-06-02"))).toBe(0);
+    expect(studentDebt(s, date("2026-06-01"))).toBe(0);
+  });
+  test("January 31 repeats February 28 and then March 31", () => {
+    const s = student({ payDue: "2026-01-31" });
+    expect(currentDueDate(s, date("2026-02-28"))).toBe("2026-02-28");
+    expect(currentDueDate(s, date("2026-03-31"))).toBe("2026-03-31");
+  });
+  test("decimal totals use exact cents", () => {
+    expect(sumMoney([0.1, 0.2])).toBe(0.3);
+  });
+  test("a June month plan has five Mondays at 200 each", () => {
+    expect(rangeIncome([student()], date("2026-06-01"), date("2026-06-30"))).toBe(1000);
+  });
+  test("a week chart has exactly seven daily bars", () => {
+    expect(buildPoints([student()], date("2026-06-01"), date("2026-06-07"), new Set(), date("2026-06-01"))).toHaveLength(7);
   });
 });

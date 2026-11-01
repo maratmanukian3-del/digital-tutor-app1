@@ -12,3 +12,6 @@
 - Keep student payment controls and financial summaries on the dedicated `/finances` route so student records stay focused on teaching details.
 - Keep pricing copy in one localized catalog shared by the landing and pricing routes to prevent conflicting feature promises.
 - Keep the landing auth overlay mounted until dashboard navigation commits; key the app shell by resolved location to avoid replaying the previous page.
+- Store confirmed lesson amounts by local date; derive earned income and charts from these records so unmarked days never become revenue and later price edits do not rewrite earnings.
+- Keep SubscriptionProvider outside TutorDataProvider; share activeStudents across financial consumers to apply the same tariff scope everywhere.
+- Sum financial amounts in integer cents and keep scheduled projections separate from confirmed income to avoid rounding errors and double-counting payments as earnings.
