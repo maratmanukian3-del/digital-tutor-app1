@@ -1,5 +1,5 @@
-/// <reference types="bun" />
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
 import { buildPoints, currentDueDate, earnedIncome, isPaymentPaid, paymentAmount, rangeIncome, recordLesson, studentDebt, sumMoney, type Student } from "./tutor-data";
 
 const student = (patch: Partial<Student> = {}): Student => ({
@@ -7,6 +7,10 @@ const student = (patch: Partial<Student> = {}): Student => ({
   note: "", homework: "", submitted: false, done: false, weekdays: [1], ...patch,
 });
 const date = (value: string) => new Date(`${value}T12:00:00`);
+const expect = (actual: unknown) => ({
+  toBe: (expected: unknown) => assert.equal(actual, expected),
+  toHaveLength: (expected: number) => assert.equal(Array.isArray(actual) ? actual.length : undefined, expected),
+});
 
 describe("Financial regression rules", () => {
   test("an unmarked past lesson does not earn 200", () => {
