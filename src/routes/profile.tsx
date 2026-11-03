@@ -140,7 +140,6 @@ function ProfilePage() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
-      bump("clicks");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -340,16 +339,11 @@ function ProfilePage() {
               <BarChart3 className="size-4 text-accent" />
               {t("share_stats")}
             </h3>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-1">
               <div className="rounded-xl border border-border/60 p-4">
                 <Eye className="size-4 text-accent" />
                 <div className="mt-2 font-display text-2xl font-extrabold">{profile.views}</div>
                 <div className="text-xs text-muted-foreground">{t("share_views")}</div>
-              </div>
-              <div className="rounded-xl border border-border/60 p-4">
-                <MousePointerClick className="size-4 text-accent" />
-                <div className="mt-2 font-display text-2xl font-extrabold">{profile.clicks}</div>
-                <div className="text-xs text-muted-foreground">{t("share_clicks")}</div>
               </div>
             </div>
           </div>
