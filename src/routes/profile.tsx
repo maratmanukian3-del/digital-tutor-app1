@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3, Camera, Check, Copy, Eye, Link2, MousePointerClick, Shield, Trash2, UserRound } from "lucide-react";
+import { BarChart3, Camera, Check, Copy, Eye, Link2, Shield, Trash2, UserRound } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { useSettings } from "@/lib/app-settings";
@@ -285,7 +285,6 @@ function ProfilePage() {
             </button>
             <a
               href={link}
-              onClick={() => bump("clicks")}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
