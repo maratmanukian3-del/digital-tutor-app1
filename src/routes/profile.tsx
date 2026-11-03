@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3, Camera, Check, Copy, Eye, Link2, MousePointerClick, Shield, Trash2, UserRound } from "lucide-react";
+import { BarChart3, Camera, Check, Copy, Eye, Link2, Shield, Trash2, UserRound } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { useSettings } from "@/lib/app-settings";
@@ -98,7 +98,7 @@ function Switch({
 
 function ProfilePage() {
   const { t, settings } = useSettings();
-  const { profile, update, bump } = useProfile();
+  const { profile, update } = useProfile();
   const { account } = useAccount();
   const { activeStudents: students, now } = useTutorData();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -140,7 +140,6 @@ function ProfilePage() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
-      bump("clicks");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -286,7 +285,6 @@ function ProfilePage() {
             </button>
             <a
               href={link}
-              onClick={() => bump("clicks")}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
@@ -340,16 +338,11 @@ function ProfilePage() {
               <BarChart3 className="size-4 text-accent" />
               {t("share_stats")}
             </h3>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-1">
               <div className="rounded-xl border border-border/60 p-4">
                 <Eye className="size-4 text-accent" />
                 <div className="mt-2 font-display text-2xl font-extrabold">{profile.views}</div>
                 <div className="text-xs text-muted-foreground">{t("share_views")}</div>
-              </div>
-              <div className="rounded-xl border border-border/60 p-4">
-                <MousePointerClick className="size-4 text-accent" />
-                <div className="mt-2 font-display text-2xl font-extrabold">{profile.clicks}</div>
-                <div className="text-xs text-muted-foreground">{t("share_clicks")}</div>
               </div>
             </div>
           </div>
