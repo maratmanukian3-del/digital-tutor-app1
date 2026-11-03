@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useSettings } from "@/lib/app-settings";
+import { calendarLabels } from "@/lib/calendar-labels";
 
 export const Route = createFileRoute("/calendar")({
   ssr: false,
@@ -26,24 +27,13 @@ export const Route = createFileRoute("/calendar")({
 
 const STORAGE_KEY = "tutorflow.calendar";
 
-const MONTHS: Record<string, string[]> = {
-  ru: ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"],
-  uk: ["Січень","Лютий","Березень","Квітень","Травень","Червень","Липень","Серпень","Вересень","Жовтень","Листопад","Грудень"],
-  en: ["January","February","March","April","May","June","July","August","September","October","November","December"],
-};
-
-const WEEKDAYS: Record<string, string[]> = {
-  ru: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
-  uk: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"],
-  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-};
-
 const key = (y: number, m: number, d: number) =>
   `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
 function CalendarPage() {
   const { t, settings } = useSettings();
   const lang = settings.language;
+  const labels = useMemo(() => calendarLabels(lang), [lang]);
   const today = new Date();
 
   const [year, setYear] = useState(today.getFullYear());
@@ -91,8 +81,8 @@ function CalendarPage() {
   }, [year, month, weekStartsMon]);
 
   const weekdays = weekStartsMon
-    ? WEEKDAYS[lang]
-    : [WEEKDAYS[lang][6], ...WEEKDAYS[lang].slice(0, 6)];
+    ? labels.weekdays
+    : [labels.weekdays[6], ...labels.weekdays.slice(0, 6)];
 
   const shiftMonth = (delta: number) => {
     const d = new Date(year, month + delta, 1);
@@ -124,7 +114,7 @@ function CalendarPage() {
                 <ChevronLeft className="size-4" />
               </button>
               <div className="text-center">
-                <div className="font-display text-lg font-bold">{MONTHS[lang][month]}</div>
+                <div className="font-display text-lg font-bold capitalize">{labels.months[month]}</div>
                 <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
                   <button onClick={() => setYear(year - 1)} className="hover:text-foreground">
                     ‹

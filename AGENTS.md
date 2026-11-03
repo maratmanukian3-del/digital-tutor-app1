@@ -15,3 +15,5 @@
 - Store confirmed lesson amounts by local date; derive earned income and charts from these records so unmarked days never become revenue and later price edits do not rewrite earnings.
 - Keep SubscriptionProvider outside TutorDataProvider; share activeStudents across financial consumers to apply the same tariff scope everywhere.
 - Sum financial amounts in integer cents and keep scheduled projections separate from confirmed income to avoid rounding errors and double-counting payments as earnings.
+- Generate calendar month and weekday labels with Intl and a supported-locale fallback so every selectable language renders safely.
+- Keep home-screen installation manifest-only, with icons and root head links; add no offline service worker unless offline support is explicitly requested to keep previews uncached.
