@@ -98,7 +98,7 @@ function Switch({
 
 function ProfilePage() {
   const { t, settings } = useSettings();
-  const { profile, update, bump } = useProfile();
+  const { profile, update } = useProfile();
   const { account } = useAccount();
   const { activeStudents: students, now } = useTutorData();
   const fileRef = useRef<HTMLInputElement>(null);
