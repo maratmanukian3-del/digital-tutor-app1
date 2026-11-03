@@ -22,10 +22,10 @@ export const Route = createFileRoute("/finances")({
       { title: "Финансы репетитора — Digital Tutor" },
       {
         name: "description",
-        content: "Оплаты учеников, задолженность и расчётный доход репетитора.",
+        content: "Ожидаемые ежемесячные платежи учеников, отмеченные оплаты и просроченная задолженность репетитора.",
       },
       { property: "og:title", content: "Финансы репетитора — Digital Tutor" },
-      { property: "og:description", content: "Оплаты, долги и расчётная прибыль в одном месте." },
+      { property: "og:description", content: "Ожидается за месяц, уже оплачено и задолженность — три показателя финансов репетитора." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
