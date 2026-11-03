@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, CircleDollarSign, Lock, Search, TrendingUp, WalletCards } from "lucide-react";
+import { Check, CircleDollarSign, Lock, Search, WalletCards } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import {
   isPaymentOverdue,
   isPaymentPaid,
   paymentAmount,
-  rangeIncome,
   studentDebt,
   sumMoney,
   useTutorData,
@@ -64,13 +63,10 @@ function FinancesPage() {
   }, [activeStudents, settings.autoPaid, updateStudent]);
 
   const summary = useMemo(() => {
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     return {
       expected: sumMoney(activeStudents.map(paymentAmount)),
       paid: sumMoney(activeStudents.filter((student) => isPaymentPaid(student, now)).map(paymentAmount)),
       debt: sumMoney(activeStudents.map((student) => studentDebt(student, now))),
-      projected: rangeIncome(activeStudents, monthStart, monthEnd),
     };
   }, [activeStudents, now]);
 
@@ -78,7 +74,6 @@ function FinancesPage() {
     { label: t("finance_expected"), value: summary.expected, icon: WalletCards },
     { label: t("finance_paid"), value: summary.paid, icon: Check },
     { label: t("finance_debt"), value: summary.debt, icon: CircleDollarSign, danger: summary.debt > 0 },
-    { label: t("finance_projected"), value: summary.projected, icon: TrendingUp },
   ];
 
   return (
@@ -89,7 +84,7 @@ function FinancesPage() {
         </h1>
         <p className="animate-rise mt-2 text-sm text-muted-foreground">{t("finance_sub")}</p>
 
-        <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-8 grid gap-4 sm:grid-cols-3">
           {cards.map((card, index) => (
             <div
               key={card.label}

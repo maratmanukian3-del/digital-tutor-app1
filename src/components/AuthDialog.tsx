@@ -80,7 +80,7 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
 
   const submitOnboarding = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.fullName.trim() || !form.age.trim() || !form.city.trim() || !form.phone.trim()) {
+    if (!form.fullName.trim() || !form.age.trim() || !form.phone.trim()) {
       return setError(t("onb_required"));
     }
     update({
@@ -109,7 +109,7 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
               ["fullName", t("p_fullname"), true],
               ["subject", t("p_subject"), false],
               ["age", t("p_age"), true],
-              ["city", t("p_city"), true],
+              ["city", t("p_city"), false],
               ["phone", t("p_phone"), true],
             ] as const
           ).map(([key, label, req]) => (
