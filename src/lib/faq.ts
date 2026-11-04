@@ -40,7 +40,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
         },
         {
           "q": "Что показывают суммы и автоотметка?",
-          "a": "«Ожидается» — сумма платежей доступных учеников, «Оплачено» — отмеченные платежи, «Задолженность» — просроченные суммы. Расчётный доход — прогноз по расписанию текущего месяца, не полученные деньги. Автоотметка помечает просроченный платёж без подтверждения поступления денег."
+          "a": "«Ожидается за месяц» — сумма ежемесячных платежей доступных учеников, «Уже оплачено» — платежи, отмеченные как оплаченные в текущем платёжном цикле, «Задолженность» — просроченные неоплаченные суммы. Если автоотметка включена, на открытой странице «Финансы» просроченные платежи автоматически отмечаются как оплаченные без проверки поступления денег."
         }
       ]
     },
@@ -49,7 +49,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
       "items": [
         {
           "q": "Почему доход отличается от прогноза?",
-          "a": "Сегодня доход учитывает только отмеченные уроки: снятие галочки убирает сумму. За неделю и месяц добавляется расчёт по расписанию за прошедшие дни. Отдельной истории подтверждения каждого прошлого урока пока нет. Смена валюты меняет обозначение, но не пересчитывает цены по курсу."
+          "a": "Доход за сегодня, неделю и месяц, а также графики учитывают только отмеченные проведённые уроки. Снятие галочки убирает сумму. Подтверждённые суммы сохраняются по датам: изменение цены ученика не переписывает заработанное за прошлые уроки. Расписание показывает план, а не заработанные деньги. Смена валюты меняет обозначение, но не пересчитывает цены по курсу."
         },
         {
           "q": "Чем расписание отличается от календаря?",
@@ -120,7 +120,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
         },
         {
           "q": "Що означають підсумки й автовідмітка?",
-          "a": "Очікується — сума платежів доступних учнів; сплачено — відмічені платежі; борг — прострочені суми. Розрахунковий дохід — прогноз за розкладом поточного місяця, не отримані гроші. Автовідмітка позначає прострочений платіж без підтвердження надходження коштів."
+          "a": "«Очікується за місяць» — сума щомісячних платежів доступних учнів, «Вже сплачено» — платежі, позначені як сплачені в поточному платіжному циклі, «Заборгованість» — прострочені несплачені суми. Якщо автовідмітку ввімкнено, на відкритій сторінці «Фінанси» прострочені платежі автоматично позначаються як сплачені без перевірки надходження коштів."
         }
       ]
     },
@@ -129,7 +129,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
       "items": [
         {
           "q": "Чому дохід відрізняється від прогнозу?",
-          "a": "Сьогодні враховуються лише відмічені уроки; зняття галочки прибирає суму. Тиждень і місяць також включають розрахунок за розкладом за минулі дні. Окремої історії підтвердження кожного минулого уроку поки немає. Зміна валюти не конвертує ціни за курсом."
+          "a": "Дохід за сьогодні, тиждень і місяць та графіки враховують лише відмічені проведені уроки. Зняття галочки прибирає суму. Підтверджені суми зберігаються за датами: зміна ціни учня не змінює зароблене за минулі уроки. Розклад показує план, а не зароблені гроші. Зміна валюти не конвертує ціни за курсом."
         },
         {
           "q": "Чим розклад відрізняється від календаря?",
@@ -200,7 +200,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
         },
         {
           "q": "What do the totals and auto-mark mean?",
-          "a": "Expected totals payments for accessible students; Paid totals marked payments; Debt totals overdue amounts. Projected income forecasts the current month’s scheduled lessons, not money received. Auto-mark marks an overdue payment without verifying money was received."
+          "a": "Expected this month totals the monthly payment amounts for accessible students; Paid totals payments marked as paid for the current payment cycle; Debt totals overdue unpaid amounts. When auto-mark is enabled, overdue payments are automatically marked as paid while the Finances page is open, without verifying that money was received."
         }
       ]
     },
@@ -209,7 +209,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
       "items": [
         {
           "q": "Why does income differ from the forecast?",
-          "a": "Today counts marked lessons only; unchecking removes the amount. Week and month also include scheduled lessons for past days. There is no separate confirmation history for each past lesson yet. Changing currency changes the symbol, not prices at an exchange rate."
+          "a": "Income for today, week and month, and the charts, count only lessons marked as held. Unchecking removes the amount. Confirmed amounts are saved by date: changing a student's price does not rewrite earnings from previous lessons. Schedule shows a plan, not earned money. Changing currency changes the symbol, not prices at an exchange rate."
         },
         {
           "q": "Schedule or calendar?",
@@ -280,7 +280,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
         },
         {
           "q": "汇总和自动标记是什么意思？",
-          "a": "预期为可访问学生的付款总额，已付为已标记付款，欠款为逾期金额。预计收入是本月课表预测，不是实际收款。自动标记会将逾期款项标记为已付，不会核实到账。"
+          "a": "本月预期为可访问学生的每月应付金额总和；已付为当前付款周期内标记为已付的金额总和；欠款为逾期未付金额总和。启用自动标记后，财务页面打开期间会自动将逾期付款标记为已付，不会核实款项是否到账。"
         }
       ]
     },
@@ -289,7 +289,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
       "items": [
         {
           "q": "收入为什么不同于预测？",
-          "a": "今日仅统计已标记的课程，取消标记会移除金额。周和月还包括过去日期的课表计算。目前没有每节历史课程的独立确认记录。切换货币仅改变符号，不按汇率转换价格。"
+          "a": "今日、本周、本月收入和图表只统计标记为已完成的课程。取消标记会移除金额。已确认金额按日期保存，修改学生课时价格不会改变历史课程收入。课表显示计划，而非已赚收入。切换货币仅改变符号，不按汇率转换价格。"
         },
         {
           "q": "课表与日历有什么区别？",
@@ -360,7 +360,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
         },
         {
           "q": "Que signifient les totaux et la marque automatique ?",
-          "a": "Attendu totalise les paiements des élèves accessibles ; Payé, les paiements marqués ; Dette, les montants en retard. Le revenu prévisionnel suit le planning du mois, pas les encaissements. La marque automatique valide un paiement en retard sans vérifier sa réception."
+          "a": "Le total attendu pour le mois correspond aux mensualités des élèves accessibles ; le total payé correspond aux paiements marqués comme payés pour le cycle de paiement en cours ; la dette correspond aux montants impayés en retard. Lorsque le marquage automatique est activé, les paiements en retard sont automatiquement marqués comme payés tant que la page Finances est ouverte, sans vérifier la réception des fonds."
         }
       ]
     },
@@ -369,7 +369,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
       "items": [
         {
           "q": "Pourquoi le revenu diffère-t-il de la prévision ?",
-          "a": "Aujourd’hui ne compte que les cours marqués ; décocher retire le montant. Semaine et mois incluent aussi les cours planifiés des jours passés. Il n’y a pas encore d’historique de confirmation pour chaque ancien cours. La devise change le symbole sans conversion au taux de change."
+          "a": "Les revenus du jour, de la semaine et du mois, ainsi que les graphiques, comptent uniquement les cours marqués comme effectués. Décocher retire le montant. Les montants confirmés sont enregistrés par date : modifier le tarif d’un élève ne change pas les revenus des anciens cours. Le planning est une prévision, pas un revenu acquis. La devise change le symbole sans conversion au taux de change."
         },
         {
           "q": "Planning ou calendrier ?",
@@ -440,7 +440,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
         },
         {
           "q": "¿Qué significan los totales y la marca automática?",
-          "a": "Esperado suma pagos de alumnos accesibles; Pagado, pagos marcados; Deuda, importes vencidos. El ingreso previsto calcula el horario del mes, no dinero recibido. La marca automática marca un pago vencido sin verificar que se haya recibido."
+          "a": "El total esperado del mes suma los importes mensuales de los alumnos accesibles; Pagado suma los pagos marcados como pagados en el ciclo de pago actual; Deuda suma los importes vencidos sin pagar. Si la marca automática está activada, los pagos vencidos se marcan automáticamente como pagados mientras la página Finanzas está abierta, sin comprobar que se haya recibido el dinero."
         }
       ]
     },
@@ -449,7 +449,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
       "items": [
         {
           "q": "¿Por qué difieren ingresos y previsión?",
-          "a": "Hoy solo cuenta clases marcadas; desmarcar quita el importe. Semana y mes incluyen también clases programadas de días pasados. Todavía no hay un historial de confirmación de cada clase anterior. Cambiar moneda cambia el símbolo, sin conversión por tipo de cambio."
+          "a": "Los ingresos de hoy, la semana y el mes, y los gráficos, solo cuentan clases marcadas como realizadas. Desmarcar quita el importe. Los importes confirmados se guardan por fecha: cambiar el precio de un alumno no modifica los ingresos de clases anteriores. El horario muestra un plan, no ingresos ganados. Cambiar moneda cambia el símbolo, sin conversión por tipo de cambio."
         },
         {
           "q": "¿Horario o calendario?",
@@ -520,7 +520,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
         },
         {
           "q": "Was bedeuten Summen und automatische Markierung?",
-          "a": "Erwartet summiert Zahlungen zugänglicher Schüler, Bezahlt markierte Zahlungen, Schulden überfällige Beträge. Erwarteter Unterrichtsertrag ist eine Monatsprognose, kein Geldeingang. Automatische Markierung markiert überfällige Zahlungen ohne den Eingang zu prüfen."
+          "a": "Erwartet für diesen Monat umfasst die monatlichen Zahlungsbeträge der zugänglichen Schüler; Bezahlt umfasst die im aktuellen Zahlungszyklus als bezahlt markierten Zahlungen; Schulden umfasst überfällige unbezahlte Beträge. Wenn die automatische Markierung aktiviert ist, werden überfällige Zahlungen bei geöffneter Finanzseite automatisch als bezahlt markiert, ohne den Geldeingang zu prüfen."
         }
       ]
     },
@@ -529,7 +529,7 @@ export const FAQ: Record<Language, FaqGroup[]> = {
       "items": [
         {
           "q": "Warum unterscheidet sich Einkommen von der Prognose?",
-          "a": "Heute zählt nur markierte Stunden; das Entfernen der Markierung entfernt den Betrag. Woche und Monat berücksichtigen auch geplante Stunden vergangener Tage. Eine Bestätigungshistorie jeder vergangenen Stunde fehlt noch. Ein Währungswechsel ändert das Symbol ohne Wechselkursumrechnung."
+          "a": "Einnahmen für heute, Woche und Monat sowie Diagramme zählen nur als durchgeführt markierte Stunden. Das Entfernen der Markierung entfernt den Betrag. Bestätigte Beträge werden nach Datum gespeichert: Preisänderungen eines Schülers ändern keine Einnahmen vergangener Stunden. Der Stundenplan zeigt eine Planung, keine verdienten Einnahmen. Ein Währungswechsel ändert das Symbol ohne Wechselkursumrechnung."
         },
         {
           "q": "Stundenplan oder Kalender?",
