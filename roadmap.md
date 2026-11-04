@@ -7,6 +7,6 @@
 - [x] Verify and correct earned income, monthly payment calculations and schedule totals.
 - [x] Add regression tests and verify marking/unmarking and payment totals in the browser.
 ## Audit corrections
-- [ ] Fix Calendar for all seven selected languages and verify language switching.
-- [ ] Align localized FAQ and finance metadata with the three financial cards.
-- [ ] Add manifest-only home-screen installation support and app icons; verify served files and head tags.
+- [x] Fix Calendar for all seven selected languages and verify language switching.
+- [x] Align localized FAQ and finance metadata with the three financial cards and confirmed lesson income.
+- [x] Add manifest-only home-screen installation support and app icons; verify served files and head tags.
