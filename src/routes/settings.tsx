@@ -16,6 +16,7 @@ import { FAQ } from "@/lib/faq";
 import { notify, requestNotificationPermission } from "@/lib/notifications";
 import { useSubscription } from "@/lib/subscription";
 import { useAccount } from "@/lib/account";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/settings")({
   ssr: false,
@@ -370,12 +371,11 @@ function SettingsPage() {
               <div className="text-sm font-semibold">{t("support_title")}</div>
               <div className="text-xs text-muted-foreground">{t("support_hint")}</div>
             </div>
-            <button
-              onClick={() => window.alert(t("support_soon"))}
-              className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground"
-            >
-              {t("support_btn")}
-            </button>
+            <Button asChild size="sm" className="rounded-full bg-accent text-xs text-accent-foreground hover:bg-accent/90">
+              <a href="https://t.me/Digital_tutorl_support_bot" target="_blank" rel="noopener noreferrer">
+                {t("support_btn")}
+              </a>
+            </Button>
           </div>
         </section>
 
