@@ -150,6 +150,7 @@ function RootComponent() {
           <AccountProvider>
           <ProfileProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <AccessGate appRoute={showNav} />
             {showNav && <AppNav />}
             <main
               key={pathname}
@@ -166,4 +167,19 @@ function RootComponent() {
       </SettingsProvider>
     </QueryClientProvider>
   );
+}
+
+/** Пускает в кабинет только вошедшего пользователя; при «Запрашивать пароль» — после ввода пароля в этой сессии. */
+function AccessGate({ appRoute }: { appRoute: boolean }) {
+  const { account, unlocked, ready, signedOut } = useAccount();
+  const { settings } = useSettings();
+  const navigate = useNavigate();
+  const blocked = ready && appRoute && (!account || signedOut || (settings.askPassword && !unlocked));
+  useEffect(() => {
+    document.documentElement.classList.toggle("compact", settings.compact);
+  }, [settings.compact]);
+  useEffect(() => {
+    if (blocked) navigate({ to: "/", replace: true });
+  }, [blocked, navigate]);
+  return null;
 }

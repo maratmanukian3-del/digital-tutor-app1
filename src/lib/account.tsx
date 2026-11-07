@@ -20,6 +20,8 @@ export type Account = {
 };
 
 const STORAGE_KEY = "tutorflow.account.v1";
+const UNLOCK_KEY = "tutorflow.unlocked";
+const SIGNED_OUT_KEY = "tutorflow.signedOut";
 
 function makeId() {
   const rnd = Math.random().toString(36).slice(2, 8);
@@ -31,6 +33,8 @@ type Ctx = {
   /** аккаунт разблокирован в текущей сессии */
   unlocked: boolean;
   ready: boolean;
+  /** пользователь явно вышел из аккаунта */
+  signedOut: boolean;
   signUp: (email: string, password: string) => Account;
   signIn: (password: string) => boolean;
   unlock: () => void;
@@ -44,11 +48,30 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null);
   const [unlocked, setUnlocked] = useState(false);
   const [ready, setReady] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
+
+  const setSession = useCallback((on: boolean) => {
+    try {
+      if (on) {
+        window.sessionStorage.setItem(UNLOCK_KEY, "1");
+        window.localStorage.removeItem(SIGNED_OUT_KEY);
+      } else {
+        window.sessionStorage.removeItem(UNLOCK_KEY);
+        window.localStorage.setItem(SIGNED_OUT_KEY, "1");
+      }
+    } catch {
+      /* ignore */
+    }
+    setUnlocked(on);
+    setSignedOut(!on);
+  }, []);
 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) setAccount(JSON.parse(raw) as Account);
+      setUnlocked(window.sessionStorage.getItem(UNLOCK_KEY) === "1");
+      setSignedOut(window.localStorage.getItem(SIGNED_OUT_KEY) === "1");
     } catch {
       /* ignore */
     }
@@ -70,6 +93,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       account,
       unlocked,
       ready,
+      signedOut,
       signUp: (email, password) => {
         const next: Account = {
           id: account?.id ?? makeId(),
@@ -79,23 +103,21 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           onboarded: account?.onboarded ?? false,
         };
         persist(next);
-        setUnlocked(true);
+        setSession(true);
         return next;
       },
       signIn: (password) => {
         if (!account || account.password !== password) return false;
-        setUnlocked(true);
+        setSession(true);
         return true;
       },
-      unlock: () => setUnlocked(true),
+      unlock: () => setSession(true),
       markOnboarded: () => {
         if (account) persist({ ...account, onboarded: true });
       },
-      signOut: () => {
-        setUnlocked(false);
-      },
+      signOut: () => setSession(false),
     }),
-    [account, unlocked, ready, persist],
+    [account, unlocked, ready, signedOut, persist, setSession],
   );
 
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
