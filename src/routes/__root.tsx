@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  useNavigate,
   Outlet,
   Link,
   createRootRouteWithContext,
@@ -12,10 +13,10 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { SettingsProvider } from "../lib/app-settings";
+import { SettingsProvider, useSettings } from "../lib/app-settings";
 import { TutorDataProvider } from "../lib/tutor-data";
 import { ProfileProvider } from "../lib/profile";
-import { AccountProvider } from "../lib/account";
+import { AccountProvider, useAccount } from "../lib/account";
 import { SubscriptionProvider } from "../lib/subscription";
 
 import { NotificationsRunner } from "../lib/notifications";
@@ -150,6 +151,7 @@ function RootComponent() {
           <AccountProvider>
           <ProfileProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <AccessGate appRoute={showNav} />
             {showNav && <AppNav />}
             <main
               key={pathname}
@@ -166,4 +168,19 @@ function RootComponent() {
       </SettingsProvider>
     </QueryClientProvider>
   );
+}
+
+/** Пускает в кабинет только вошедшего пользователя; при «Запрашивать пароль» — после ввода пароля в этой сессии. */
+function AccessGate({ appRoute }: { appRoute: boolean }) {
+  const { account, unlocked, ready, signedOut } = useAccount();
+  const { settings } = useSettings();
+  const navigate = useNavigate();
+  const blocked = ready && appRoute && (!account || signedOut || (settings.askPassword && !unlocked));
+  useEffect(() => {
+    document.documentElement.classList.toggle("compact", settings.compact);
+  }, [settings.compact]);
+  useEffect(() => {
+    if (blocked) navigate({ to: "/", replace: true });
+  }, [blocked, navigate]);
+  return null;
 }

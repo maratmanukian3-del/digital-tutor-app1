@@ -268,3 +268,8 @@
   50% { transform: translateY(0) rotate(0deg) scale(1); }
   75% { transform: translateY(-3%) rotate(5deg) scale(1.02); }
 }
+
+/* Компактный режим: уменьшает базовый размер, все отступы на rem сжимаются */
+html.compact {
+  font-size: 14px;
+}
