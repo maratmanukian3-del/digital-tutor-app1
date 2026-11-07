@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  useNavigate,
   Outlet,
   Link,
   createRootRouteWithContext,
@@ -12,10 +13,10 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { SettingsProvider } from "../lib/app-settings";
+import { SettingsProvider, useSettings } from "../lib/app-settings";
 import { TutorDataProvider } from "../lib/tutor-data";
 import { ProfileProvider } from "../lib/profile";
-import { AccountProvider } from "../lib/account";
+import { AccountProvider, useAccount } from "../lib/account";
 import { SubscriptionProvider } from "../lib/subscription";
 
 import { NotificationsRunner } from "../lib/notifications";
