@@ -37,6 +37,8 @@ type Ctx = {
   signedOut: boolean;
   signUp: (email: string, password: string) => Account;
   signIn: (password: string) => boolean;
+  /** смена пароля (после восстановления по email) */
+  setPassword: (password: string) => void;
   unlock: () => void;
   markOnboarded: () => void;
   signOut: () => void;
@@ -110,6 +112,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         if (!account || account.password !== password) return false;
         setSession(true);
         return true;
+      },
+      setPassword: (password) => {
+        if (account) persist({ ...account, password });
       },
       unlock: () => setSession(true),
       markOnboarded: () => {
