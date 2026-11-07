@@ -214,12 +214,24 @@ const copy = {
   }
 };
 
+const perks: Record<Language, { cards: string; hw: string; sched: string; cal: string; finBasic: string; finFull: string; profile: string; analytics: string; reminders: string }> = {
+  ru: { cards: "Карточки учеников, контакты и материалы", hw: "Домашние задания с датами сдачи", sched: "Расписание занятий на неделю и месяц", cal: "Календарь с заметками", finBasic: "Учёт оплат и задолженностей в «Финансах»", finFull: "Контроль оплат, долгов и автоотметка в «Финансах»", profile: "Профиль репетитора и страница-визитка", analytics: "Аналитика доходов по дням и неделям", reminders: "Напоминания об уроках и сроках оплаты" },
+  uk: { cards: "Картки учнів, контакти й матеріали", hw: "Домашні завдання з датами здачі", sched: "Розклад занять на тиждень і місяць", cal: "Календар з нотатками", finBasic: "Облік оплат і боргів у «Фінансах»", finFull: "Контроль оплат, боргів і автовідмітка у «Фінансах»", profile: "Профіль репетитора і сторінка-візитка", analytics: "Аналітика доходів за днями й тижнями", reminders: "Нагадування про уроки та терміни оплати" },
+  en: { cards: "Student cards, contacts and materials", hw: "Homework with due dates", sched: "Weekly and monthly lesson schedule", cal: "Calendar with notes", finBasic: "Payment and debt tracking in Finances", finFull: "Payment control, debts and auto-marking in Finances", profile: "Tutor profile and public page", analytics: "Income analytics by day and week", reminders: "Reminders for lessons and payment dates" },
+  zh: { cards: "学生卡片、联系方式和资料", hw: "带截止日期的作业", sched: "按周和按月的课程安排", cal: "带笔记的日历", finBasic: "在财务页面记录付款和欠款", finFull: "财务页面的付款管理、欠款和自动标记", profile: "教师资料和公开名片页", analytics: "按天和按周的收入分析", reminders: "课程和付款日期提醒" },
+  fr: { cards: "Fiches élèves, contacts et supports", hw: "Devoirs avec dates de remise", sched: "Planning des cours à la semaine et au mois", cal: "Calendrier avec notes", finBasic: "Suivi des paiements et dettes dans Finances", finFull: "Contrôle des paiements, dettes et marquage auto dans Finances", profile: "Profil du professeur et page publique", analytics: "Analyse des revenus par jour et semaine", reminders: "Rappels de cours et d’échéances de paiement" },
+  es: { cards: "Fichas de alumnos, contactos y materiales", hw: "Tareas con fechas de entrega", sched: "Horario de clases semanal y mensual", cal: "Calendario con notas", finBasic: "Registro de pagos y deudas en Finanzas", finFull: "Control de pagos, deudas y marcado automático en Finanzas", profile: "Perfil del tutor y página pública", analytics: "Análisis de ingresos por día y semana", reminders: "Recordatorios de clases y fechas de pago" },
+  de: { cards: "Schülerkarten, Kontakte und Materialien", hw: "Hausaufgaben mit Abgabedatum", sched: "Stundenplan pro Woche und Monat", cal: "Kalender mit Notizen", finBasic: "Zahlungen und Schulden unter Finanzen erfassen", finFull: "Zahlungskontrolle, Schulden und Auto-Markierung unter Finanzen", profile: "Tutorprofil und öffentliche Visitenkarte", analytics: "Einnahmenanalyse nach Tagen und Wochen", reminders: "Erinnerungen an Stunden und Zahlungstermine" },
+};
+
 export function planContent(language: Language) {
   const c = copy[language];
+  const k = perks[language];
+  const base = [k.cards, k.hw, k.sched, k.cal];
   const plans: { id: PlanId; name: string; tagline: string; month: number; year: number; perks: string[]; highlight?: boolean; cta: string }[] = [
-    { id: "free", name: "Free", tagline: c.freeTag, month: 0, year: 0, perks: [c.freeLimit, c.records, c.schedule, c.finances], cta: c.freeCta },
-    { id: "premium", name: "Premium", tagline: c.premiumTag, month: 200, year: 2400, perks: [c.premiumLimit, c.allFree], highlight: true, cta: c.premiumCta },
-    { id: "pro", name: "Premium Pro", tagline: c.proTag, month: 350, year: 4200, perks: [c.proLimit, c.allPremium, c.analytics, c.reminders], cta: c.proCta },
+    { id: "free", name: "Free", tagline: c.freeTag, month: 0, year: 0, perks: [c.freeLimit, ...base, k.finBasic, k.profile], cta: c.freeCta },
+    { id: "premium", name: "Premium", tagline: c.premiumTag, month: 200, year: 2400, perks: [c.premiumLimit, ...base, k.finFull, k.profile], highlight: true, cta: c.premiumCta },
+    { id: "pro", name: "Premium Pro", tagline: c.proTag, month: 350, year: 4200, perks: [c.proLimit, ...base, k.finFull, k.profile, k.analytics, k.reminders], cta: c.proCta },
   ];
   return { copy: c, plans };
 }
