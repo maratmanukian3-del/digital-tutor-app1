@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useSettings } from "@/lib/app-settings";
 import { useAccount } from "@/lib/account";
 import { useProfile } from "@/lib/profile";
+import { Button } from "@/components/ui/button";
+import { ForgotPassword } from "./ForgotPassword";
+import { resetCopy } from "@/lib/reset-copy";
 import { timeZoneForCity } from "@/lib/timezones";
 
 const inputClass =
@@ -27,12 +30,16 @@ function Shell({ children, onClose }: { children: React.ReactNode; onClose: () =
 /** Окно входа / регистрации и первичного заполнения профиля */
 export function AuthDialog({ onClose }: { onClose: () => void }) {
   const { t, settings } = useSettings();
-  const { account, signUp, signIn, unlock, markOnboarded } = useAccount();
+  const { account, signUp, signIn, markOnboarded } = useAccount();
 
   const { profile, update } = useProfile();
   const navigate = useNavigate();
   const router = useRouter();
 
+  const copy = resetCopy(settings.language);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [forgot, setForgot] = useState(false);
   const [step, setStep] = useState<"auth" | "onboarding">("auth");
   const [mode, setMode] = useState<"in" | "up">(account ? "in" : "up");
   const [email, setEmail] = useState(account?.email ?? "");
@@ -55,30 +62,29 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
     await navigate({ to: "/dashboard" });
   };
 
-  const needPassword = mode === "up" || settings.askPassword;
+  const needPassword = true;
 
-  const submitAuth = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
+  const submitAuth = async (e: React.FormEvent) => {
+    e.preventDefault(); setError(null); setMessage("");
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError(t("auth_invalid_email"));
-    if (needPassword && password.length < 6) return setError(t("auth_short_password"));
-
-    if (mode === "up") {
-      if (!policy) return setError(t("auth_policy_required"));
-      signUp(email, password);
-      update({ email });
-      setStep("onboarding");
-      return;
-    }
-    if (needPassword && !signIn(password)) return setError(t("auth_wrong"));
-    if (!needPassword) unlock();
-    update({ email });
-    if (!account?.onboarded) return setStep("onboarding");
-    finish();
+    if (password.length < 6) return setError(t("auth_short_password"));
+    if (mode === "up" && !policy) return setError(t("auth_policy_required"));
+    setBusy(true);
+    try {
+      if (mode === "up") {
+        const signedIn = await signUp(email.trim(), password);
+        if (!signedIn) { setMessage(copy.verify); return; }
+        update({ email: email.trim() }); setStep("onboarding");
+      } else {
+        await signIn(email.trim(), password);
+        // Cloud profile decides onboarding once the account is available.
+        await finish();
+      }
+    } catch { setError(mode === "in" ? t("auth_wrong") : copy.failed); }
+    finally { setBusy(false); }
   };
 
-
-  const submitOnboarding = (e: React.FormEvent) => {
+  const submitOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.fullName.trim() || !form.age.trim() || !form.phone.trim()) {
       return setError(t("onb_required"));
@@ -94,9 +100,10 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
       teachingSince: profile.teachingSince || new Date().toISOString().slice(0, 10),
     });
     void timeZoneForCity(form.city);
-    markOnboarded();
-    finish();
+    try { await markOnboarded(); await finish(); } catch { setError(copy.failed); }
   };
+
+  if (forgot) return <Shell onClose={onClose}><ForgotPassword email={email} onBack={() => setForgot(false)} /></Shell>;
 
   if (step === "onboarding") {
     return (
@@ -158,6 +165,9 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
       <form onSubmit={submitAuth} className="mt-6 space-y-3">
         <input
           type="email"
+          aria-label={t("auth_email")}
+          required
+          autoComplete="email"
           className={inputClass}
           placeholder={t("auth_email")}
           value={email}
@@ -166,6 +176,9 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
         {needPassword ? (
           <input
             type="password"
+            aria-label={t("auth_password")}
+            autoComplete={mode === "in" ? "current-password" : "new-password"}
+            required
             className={inputClass}
             placeholder={t("auth_password")}
             value={password}
@@ -185,23 +198,26 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
           </label>
         ) : null}
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
-        <button
+        {message && <p role="status" className="text-sm text-foreground">{message}</p>}
+        <Button
+          disabled={busy}
           type="submit"
           className="w-full rounded-xl bg-accent px-4 py-3 text-sm font-bold text-accent-foreground"
         >
           {mode === "in" ? t("auth_signin") : t("auth_signup")}
-        </button>
+        </Button>
       </form>
 
-      <button
+      {mode === "in" && <Button variant="link" className="mt-2 w-full text-muted-foreground" onClick={() => setForgot(true)}>{copy.forgot}</Button>}
+      <Button variant="link"
         onClick={() => {
           setMode(mode === "in" ? "up" : "in");
-          setError(null);
+          setError(null); setMessage("");
         }}
         className="mt-4 w-full text-center text-xs text-muted-foreground hover:text-foreground"
       >
         {mode === "in" ? t("auth_no") : t("auth_have")}
-      </button>
+      </Button>
     </Shell>
   );
 }
