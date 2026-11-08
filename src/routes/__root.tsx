@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { AuthProvider } from "../lib/auth";
 import { SettingsProvider, useSettings } from "../lib/app-settings";
 import { TutorDataProvider } from "../lib/tutor-data";
 import { ProfileProvider } from "../lib/profile";
@@ -145,6 +146,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <AuthProvider>
       <SettingsProvider>
         <SubscriptionProvider>
         <TutorDataProvider>
@@ -166,6 +168,7 @@ function RootComponent() {
         </TutorDataProvider>
         </SubscriptionProvider>
       </SettingsProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

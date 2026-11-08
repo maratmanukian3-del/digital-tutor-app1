@@ -1,96 +1,58 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-
+import type { Json } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "./auth";
 
-/**
- * Локальное состояние с синхронизацией в облако.
- * Без входа — только localStorage. После входа данные читаются из облака
- * и любые изменения сохраняются в таблицу user_data (по одной строке на ключ).
- */
+/** Account-scoped caches; never import a previous account's cache. */
 export function useCloudState<T>(key: string, initial: T) {
-  const [value, setValue] = useState<T>(initial);
-  const [loaded, setLoaded] = useState(false);
-  const userIdRef = useRef<string | null>(null);
-
-  // 1. Локальные данные (мгновенно)
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(key);
-      if (raw) setValue(JSON.parse(raw) as T);
-    } catch {
-      /* ignore */
-    }
-    setLoaded(true);
-  }, [key]);
-
-  // 2. Облако: читаем при входе, пишем локальные данные если в облаке пусто
-  useEffect(() => {
-    let cancelled = false;
-
-    const sync = async (userId: string | null) => {
-      userIdRef.current = userId;
-      if (!userId) return;
-      const { data } = await supabase
-        .from("user_data")
-        .select("value")
-        .eq("user_id", userId)
-        .eq("key", key)
-        .maybeSingle();
-      if (cancelled) return;
-      if (data?.value !== undefined && data?.value !== null) {
-        setValue(data.value as T);
-        try {
-          window.localStorage.setItem(key, JSON.stringify(data.value));
-        } catch {
-          /* ignore */
-        }
-      } else {
-        // первая синхронизация — заливаем то, что есть локально
-        try {
-          const raw = window.localStorage.getItem(key);
-          if (raw) {
-            await supabase
-              .from("user_data")
-              .upsert({ user_id: userId, key, value: JSON.parse(raw) });
-          }
-        } catch {
-          /* ignore */
-        }
-      }
-    };
-
-    supabase.auth.getSession().then(({ data }) => sync(data.session?.user.id ?? null));
-
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
-        sync(session?.user.id ?? null);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      sub.subscription.unsubscribe();
-    };
-  }, [key]);
-
-  const save = useCallback(
-    (next: T) => {
-      setValue(next);
-      try {
-        window.localStorage.setItem(key, JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      const userId = userIdRef.current;
-      if (userId) {
-        void supabase
-          .from("user_data")
-          .upsert({ user_id: userId, key, value: next as never, updated_at: new Date().toISOString() });
-      }
-      return next;
-    },
-    [key],
-  );
-
-  return { value, save, setValue, loaded } as const;
+ const { user, loading } = useAuth();
+ const [value, setValue] = useState(initial);
+ const [loaded, setLoaded] = useState(false);
+ const valueRef = useRef(value);
+ const initialRef = useRef(initial);
+ const scopeRef = useRef<string | null>(null);
+ const readyRef = useRef(false);
+ useEffect(() => {
+   if (loading) return;
+   let active = true;
+   const id = user?.id ?? null;
+   const cacheKey = id ? `${key}:${id}` : key;
+   scopeRef.current = id; readyRef.current = false; setLoaded(false);
+   let local = initialRef.current;
+   try {
+     const raw = localStorage.getItem(cacheKey);
+     if (raw) local = { ...local, ...JSON.parse(raw) };
+   } catch { /* invalid cache */ }
+   valueRef.current = local; setValue(local);
+   if (!id) { readyRef.current = true; setLoaded(true); return; }
+   void (async () => {
+     const column = key === "tutorflow.profile.v1" ? "profile" : key === "tutorflow.settings" ? "settings" : null;
+     const result = column
+       ? await supabase.from("profiles").select("profile, settings").eq("id", id).maybeSingle()
+       : await supabase.from("user_data").select("value").eq("user_id", id).eq("key", key).maybeSingle();
+     if (!active || scopeRef.current !== id) return;
+     if (result.error) { console.error("Cloud data unavailable", result.error.code); setLoaded(true); return; }
+     const remote = result.data && (column ? (result.data as { profile: Json; settings: Json })[column] : (result.data as { value: Json }).value);
+     const next = remote && typeof remote === "object" && !Array.isArray(remote) ? { ...initialRef.current, ...remote } as T : local;
+     valueRef.current = next; setValue(next);
+     localStorage.setItem(cacheKey, JSON.stringify(next));
+     readyRef.current = true; setLoaded(true);
+   })();
+   return () => { active = false; readyRef.current = false; };
+ }, [key, user?.id, loading]);
+ const save = useCallback((update: T | ((previous: T) => T)) => {
+   const next = typeof update === "function" ? (update as (previous: T) => T)(valueRef.current) : update;
+   valueRef.current = next; setValue(next);
+   const id = scopeRef.current;
+   localStorage.setItem(id ? `${key}:${id}` : key, JSON.stringify(next));
+   if (id && readyRef.current) {
+     const json = JSON.parse(JSON.stringify(next)) as Json;
+     const request = key === "tutorflow.profile.v1" || key === "tutorflow.settings"
+       ? supabase.from("profiles").update(key === "tutorflow.profile.v1" ? { profile: json } : { settings: json }).eq("id", id)
+       : supabase.from("user_data").upsert({ user_id: id, key, value: json, updated_at: new Date().toISOString() });
+     void request.then(({ error }) => { if (error) console.error("Cloud save failed", error.code); });
+   }
+   return next;
+ }, [key]);
+ return { value, save, setValue, loaded } as const;
 }
