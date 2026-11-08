@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useCloudState } from "./cloud-store";
 import { extraLangStrings } from "./i18n-extra";
 
 export type Theme = "dark" | "light";
@@ -1147,16 +1148,7 @@ type Ctx = {
 const SettingsContext = createContext<Ctx | null>(null);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<Settings>(DEFAULTS);
-
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setSettings({ ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) });
-    } catch {
-      /* ignore */
-    }
-  }, []);
+  const { value: settings, save } = useCloudState(STORAGE_KEY, DEFAULTS);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -1166,26 +1158,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     root.setAttribute("data-palette", settings.palette);
   }, [settings.theme, settings.language, settings.palette]);
 
-  const update = useCallback((patch: Partial<Settings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  }, []);
-
-  const reset = useCallback(() => {
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* ignore */
-    }
-    setSettings(DEFAULTS);
-  }, []);
+  const update = useCallback((patch: Partial<Settings>) => { save(prev => ({ ...prev, ...patch })); }, [save]);
+  const reset = useCallback(() => { save(DEFAULTS); }, [save]);
 
   const value = useMemo<Ctx>(
     () => ({

@@ -1,48 +1,44 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Session, User } from "@supabase/supabase-js";
-
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
-type Ctx = {
-  user: User | null;
-  session: Session | null;
-  loading: boolean;
-  signOut: () => Promise<void>;
-};
-
+type Ctx = { user: User | null; loading: boolean; recovery: boolean; finishRecovery: () => void };
 const AuthContext = createContext<Ctx | null>(null);
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-
+  const [recovery, setRecovery] = useState(false);
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
+    let active = true;
+    const validate = async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (!active) return;
+      const next = error ? null : data.user;
+      setUser(next);
+      setRecovery(Boolean(next && sessionStorage.getItem("digital-tutor.recovery") === next.id));
       setLoading(false);
+    };
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) {
+        sessionStorage.setItem("digital-tutor.recovery", session.user.id);
+        setRecovery(true);
+      }
+      if (event === "SIGNED_OUT") {
+        sessionStorage.removeItem("digital-tutor.recovery");
+        setUser(null); setRecovery(false); setLoading(false);
+      } else if (event !== "TOKEN_REFRESHED") {
+        // Run outside the auth callback lock.
+        setTimeout(() => { void validate(); }, 0);
+      }
     });
-    supabase.auth.getSession().then(({ data: s }) => {
-      setSession(s.session);
-      setLoading(false);
-    });
-    return () => data.subscription.unsubscribe();
+    void validate();
+    return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
-
-  const value = useMemo<Ctx>(
-    () => ({
-      user: session?.user ?? null,
-      session,
-      loading,
-      signOut: async () => {
-        await supabase.auth.signOut();
-      },
-    }),
-    [session, loading],
-  );
-
+  const value = useMemo(() => ({ user, loading, recovery, finishRecovery: () => {
+    sessionStorage.removeItem("digital-tutor.recovery"); setRecovery(false);
+  } }), [user, loading, recovery]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");

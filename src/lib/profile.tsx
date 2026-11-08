@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { useCloudState } from "./cloud-store";
+
 export type Profile = {
   nickname: string;
   fullName: string;
@@ -72,52 +74,10 @@ type Ctx = {
 const ProfileContext = createContext<Ctx | null>(null);
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
-
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setProfile({ ...DEFAULT_PROFILE, ...(JSON.parse(raw) as Partial<Profile>) });
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  const update = useCallback((patch: Partial<Profile>) => {
-    setProfile((prev) => {
-      const next = { ...prev, ...patch };
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  }, []);
-
-  const bump = useCallback(
-    (key: "views" | "clicks") => {
-      setProfile((prev) => {
-        const next = { ...prev, [key]: (Number(prev[key]) || 0) + 1 };
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          /* ignore */
-        }
-        return next;
-      });
-    },
-    [],
-  );
-
-  const reset = useCallback(() => {
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* ignore */
-    }
-    setProfile(DEFAULT_PROFILE);
-  }, []);
+  const { value: profile, save } = useCloudState(STORAGE_KEY, DEFAULT_PROFILE);
+  const update = useCallback((patch: Partial<Profile>) => { save(prev => ({ ...prev, ...patch })); }, [save]);
+  const bump = useCallback((key: "views" | "clicks") => { save(prev => ({ ...prev, [key]: (Number(prev[key]) || 0) + 1 })); }, [save]);
+  const reset = useCallback(() => { save(DEFAULT_PROFILE); }, [save]);
 
   const value = useMemo<Ctx>(() => ({ profile, update, bump, reset }), [profile, update, bump, reset]);
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
