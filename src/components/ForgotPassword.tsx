@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSettings } from "@/lib/app-settings";
 import { resetCopy } from "@/lib/reset-copy";
 import { Button } from "@/components/ui/button";
+import { accountError } from "@/lib/account-errors";
 export function ForgotPassword({ email: initialEmail, onBack }: { email: string; onBack: () => void }) {
  const { settings, t } = useSettings();
  const copy = resetCopy(settings.language);
@@ -16,7 +17,7 @@ export function ForgotPassword({ email: initialEmail, onBack }: { email: string;
      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
      if (error) throw error;
      setSent(true);
-   } catch { setError(copy.failed); } finally { setBusy(false); }
+   } catch (error) { setError(accountError(error, settings.language)); } finally { setBusy(false); }
  }
  return <>
    <h2 className="font-display text-2xl font-extrabold">{copy.title}</h2>

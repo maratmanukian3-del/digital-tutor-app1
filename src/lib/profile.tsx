@@ -65,7 +65,8 @@ const STORAGE_KEY = "tutorflow.profile.v1";
 
 type Ctx = {
   profile: Profile;
-  update: (patch: Partial<Profile>) => void;
+  update: (patch: Partial<Profile>) => Promise<void>;
+  loaded: boolean;
   /** Увеличить счётчик просмотров или переходов */
   bump: (key: "views" | "clicks") => void;
   reset: () => void;
@@ -74,12 +75,12 @@ type Ctx = {
 const ProfileContext = createContext<Ctx | null>(null);
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const { value: profile, save } = useCloudState(STORAGE_KEY, DEFAULT_PROFILE);
-  const update = useCallback((patch: Partial<Profile>) => { save(prev => ({ ...prev, ...patch })); }, [save]);
+  const { value: profile, save, flush, loaded } = useCloudState(STORAGE_KEY, DEFAULT_PROFILE);
+  const update = useCallback(async (patch: Partial<Profile>) => { save(prev => ({ ...prev, ...patch })); await flush(); }, [save, flush]);
   const bump = useCallback((key: "views" | "clicks") => { save(prev => ({ ...prev, [key]: (Number(prev[key]) || 0) + 1 })); }, [save]);
   const reset = useCallback(() => { save(DEFAULT_PROFILE); }, [save]);
 
-  const value = useMemo<Ctx>(() => ({ profile, update, bump, reset }), [profile, update, bump, reset]);
+  const value = useMemo<Ctx>(() => ({ profile, loaded, update, bump, reset }), [profile, loaded, update, bump, reset]);
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }
 
