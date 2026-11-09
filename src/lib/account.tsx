@@ -6,7 +6,7 @@ export type Account = { id: string; email: string; policyAccepted: boolean; onbo
 type Ctx = {
  account: Account | null; unlocked: boolean; ready: boolean; signedOut: boolean;
  signUp: (email: string, password: string) => Promise<boolean>;
- signIn: (email: string, password: string) => Promise<void>;
+ signIn: (email: string, password: string) => Promise<boolean>;
  markOnboarded: () => Promise<void>; signOut: () => Promise<void>;
 };
 const AccountContext = createContext<Ctx | null>(null);
@@ -40,6 +40,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
      if (error) throw error;
      sessionStorage.setItem("tutorflow.unlocked", data.user.id); setUnlocked(true);
+     const result = await supabase.from("profiles").select("onboarded").eq("id", data.user.id).single();
+     if (result.error) throw result.error;
+     setOnboarded(result.data.onboarded);
+     return result.data.onboarded;
    },
    markOnboarded: async () => {
      if (!user) return;

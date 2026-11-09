@@ -17,3 +17,5 @@
 - Sum financial amounts in integer cents and keep scheduled projections separate from confirmed income to avoid rounding errors and double-counting payments as earnings.
 - Generate calendar month and weekday labels with Intl and a supported-locale fallback so every selectable language renders safely.
 - Keep home-screen installation manifest-only, with icons and root head links; add no offline service worker unless offline support is explicitly requested to keep previews uncached.
+- Account data uses owner-scoped Cloud caches and ordered writes; await profile persistence before completing onboarding so reloads cannot discard it.
+- Load the development refresh preamble before the auth context; its browser-only initialization prevents preview route chunks from failing without affecting production rendering.

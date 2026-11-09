@@ -1,5 +1,5 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useSettings } from "@/lib/app-settings";
 import { useAccount } from "@/lib/account";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ForgotPassword } from "./ForgotPassword";
 import { resetCopy } from "@/lib/reset-copy";
 import { timeZoneForCity } from "@/lib/timezones";
+import { accountError } from "@/lib/account-errors";
 
 const inputClass =
   "w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-accent";
@@ -32,7 +33,7 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
   const { t, settings } = useSettings();
   const { account, signUp, signIn, markOnboarded } = useAccount();
 
-  const { profile, update } = useProfile();
+  const { profile, update, loaded } = useProfile();
   const navigate = useNavigate();
   const router = useRouter();
 
@@ -55,6 +56,10 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
     phone: profile.phone,
     bio: profile.bio,
   });
+  useEffect(() => {
+    if (step !== "onboarding" || !loaded) return;
+    setForm({ fullName: profile.fullName, subject: profile.subject, age: profile.age ? String(profile.age) : "", city: profile.city, phone: profile.phone, bio: profile.bio });
+  }, [step, loaded]);
 
   const finish = async () => {
     // Keep the dialog covering the landing until the destination commits.
@@ -74,13 +79,13 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
       if (mode === "up") {
         const signedIn = await signUp(email.trim(), password);
         if (!signedIn) { setMessage(copy.verify); return; }
-        update({ email: email.trim() }); setStep("onboarding");
+        setStep("onboarding");
       } else {
-        await signIn(email.trim(), password);
-        // Cloud profile decides onboarding once the account is available.
-        await finish();
+        const onboarded = await signIn(email.trim(), password);
+        if (onboarded) await finish();
+        else setStep("onboarding");
       }
-    } catch { setError(mode === "in" ? t("auth_wrong") : copy.failed); }
+    } catch (error) { setError(accountError(error, settings.language)); }
     finally { setBusy(false); }
   };
 
@@ -89,7 +94,9 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
     if (!form.fullName.trim() || !form.age.trim() || !form.phone.trim()) {
       return setError(t("onb_required"));
     }
-    update({
+    setBusy(true); setError(null);
+    try {
+    await update({
       fullName: form.fullName.trim(),
       subject: form.subject.trim(),
       age: Number(form.age) || 0,
@@ -100,7 +107,9 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
       teachingSince: profile.teachingSince || new Date().toISOString().slice(0, 10),
     });
     void timeZoneForCity(form.city);
-    try { await markOnboarded(); await finish(); } catch { setError(copy.failed); }
+    await markOnboarded(); await finish();
+    } catch (error) { setError(accountError(error, settings.language)); }
+    finally { setBusy(false); }
   };
 
   if (forgot) return <Shell onClose={onClose}><ForgotPassword email={email} onBack={() => setForgot(false)} /></Shell>;
@@ -144,12 +153,13 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
             />
           </label>
           {error ? <p className="text-xs text-destructive sm:col-span-2">{error}</p> : null}
-          <button
+          <Button
             type="submit"
+            disabled={busy || !loaded}
             className="rounded-xl bg-accent px-4 py-3 text-sm font-bold text-accent-foreground sm:col-span-2"
           >
             {t("onb_save")}
-          </button>
+          </Button>
         </form>
       </Shell>
     );

@@ -6,6 +6,7 @@ import { useSettings } from "@/lib/app-settings";
 import { resetCopy } from "@/lib/reset-copy";
 import { Button } from "@/components/ui/button";
 import { ForgotPassword } from "@/components/ForgotPassword";
+import { accountError } from "@/lib/account-errors";
 export const Route = createFileRoute("/reset-password")({
  head: () => ({ meta: [
    { title: "Восстановление пароля — Digital Tutor" },
@@ -35,9 +36,11 @@ function ResetPasswordPage() {
    try {
      const { error } = await supabase.auth.updateUser({ password });
      if (error) throw error;
-     finishRecovery(); await supabase.auth.signOut(); setDone(true);
+     const signedOut = await supabase.auth.signOut();
+     if (signedOut.error) throw signedOut.error;
+     finishRecovery(); setDone(true);
      setPassword(""); setConfirm("");
-   } catch { setError(copy.failed); } finally { setBusy(false); }
+   } catch (error) { setError(accountError(error, settings.language)); } finally { setBusy(false); }
  }
  return <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12 text-foreground">
    <section className="w-full max-w-md rounded-2xl bg-surface p-7 ring-1 ring-border">
