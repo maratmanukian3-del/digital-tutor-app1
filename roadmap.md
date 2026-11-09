@@ -1,7 +1,8 @@
 # Tasks
-- [ ] Complete cloud sign-in and email password recovery with a public reset page.
-- [ ] Store profile and personal settings per cloud account.
-- [ ] Verify recovery, invalid links and account isolation.
+- [x] Complete cloud sign-in and email password recovery with a public reset page.
+- [x] Store profile and personal settings per cloud account; verify persistence and sign-out in the browser.
+- [x] Verify invalid recovery links and account-isolated cache rules.
+- [ ] Verify delivered recovery email and new-password sign-in; waits on opening the recipient's email link (do not change a real user's password during testing).
 - [x] Remove the landing-page flash when opening the dashboard.
 - [x] Replace outdated FAQ with current, localized answers.
 - [x] Align pricing descriptions on the landing and Premium pages with implemented features.
