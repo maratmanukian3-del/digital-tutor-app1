@@ -69,7 +69,17 @@ const errors = {
   de: { weak: "Dieses Passwort ist zu schwach oder wurde kompromittiert. Wähle ein anderes.", credentials: "E-Mail oder Passwort falsch. Alte lokale Konten werden nicht automatisch übertragen: Erstelle ein Cloud-Konto.", rateLimit: "Zu viele Versuche. Warte kurz und versuche es erneut." },
 };
 
+const entryCopy = {
+  ru: { showPassword: "Показать пароль", hidePassword: "Скрыть пароль", exists: "Этот email уже зарегистрирован. Нажмите «Войти» или «Забыли пароль?»." },
+  uk: { showPassword: "Показати пароль", hidePassword: "Приховати пароль", exists: "Цей email уже зареєстрований. Натисніть «Увійти» або «Забули пароль?»." },
+  en: { showPassword: "Show password", hidePassword: "Hide password", exists: "This email is already registered. Sign in or reset your password." },
+  zh: { showPassword: "显示密码", hidePassword: "隐藏密码", exists: "此邮箱已注册。请登录或重置密码。" },
+  fr: { showPassword: "Afficher le mot de passe", hidePassword: "Masquer le mot de passe", exists: "Cet email est déjà enregistré. Connectez-vous ou réinitialisez votre mot de passe." },
+  es: { showPassword: "Mostrar contraseña", hidePassword: "Ocultar contraseña", exists: "Este email ya está registrado. Inicia sesión o restablece tu contraseña." },
+  de: { showPassword: "Passwort anzeigen", hidePassword: "Passwort verbergen", exists: "Diese E-Mail ist bereits registriert. Melde dich an oder setze dein Passwort zurück." },
+};
+
 export function resetCopy(lang: string) {
   const locale = lang in copy ? lang as keyof typeof copy : "en";
-  return { ...copy[locale], ...errors[locale] };
+  return { ...copy[locale], ...errors[locale], ...entryCopy[locale] };
 }
