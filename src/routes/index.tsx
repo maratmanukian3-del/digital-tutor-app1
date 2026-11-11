@@ -1,7 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
 import { AuthDialog } from "@/components/AuthDialog";
+import { useAccount } from "@/lib/account";
+import { entryState, RETURNING_ACCOUNT_KEY } from "@/lib/entry-state";
 import { planContent } from "@/lib/plan-content";
 import { LANGUAGES, useSettings } from "@/lib/app-settings";
 import {
@@ -99,6 +101,22 @@ function Index() {
   const { settings, update } = useSettings();
   const { copy: pricing, plans } = planContent(settings.language);
   const [authOpen, setAuthOpen] = useState(false);
+  const { account, ready, unlocked } = useAccount();
+  const navigate = useNavigate();
+  const [returning, setReturning] = useState<boolean | null>(null);
+  useEffect(() => { setReturning(localStorage.getItem(RETURNING_ACCOUNT_KEY) === "true"); }, []);
+  const entry = entryState({ ready: ready && returning !== null, returning: returning === true, signedIn: Boolean(account), askPassword: settings.askPassword, unlocked });
+  useEffect(() => {
+    if (entry === "dashboard") void navigate({ to: "/dashboard", replace: true });
+  }, [entry, navigate]);
+
+  if (entry !== "landing") return (
+    <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-surface blur-2xl" />
+      <div className="relative px-6 py-6 font-display text-xl font-bold">Digital Tutor</div>
+      {entry === "signin" ? <AuthDialog initialMode="in" onClose={() => {}} /> : null}
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-background text-foreground">

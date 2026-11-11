@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
+import { RETURNING_ACCOUNT_KEY } from "./entry-state";
 export type Account = { id: string; email: string; policyAccepted: boolean; onboarded: boolean };
 type Ctx = {
  account: Account | null; unlocked: boolean; ready: boolean; signedOut: boolean;
@@ -21,6 +22,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
    setUnlocked(Boolean(user && sessionStorage.getItem("tutorflow.unlocked") === user.id));
    setOnboarded(false);
    if (!user) return;
+    localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
    let active = true;
    void supabase.from("profiles").select("onboarded").eq("id", user.id).maybeSingle().then(({ data }) => {
      if (active) setOnboarded(data?.onboarded ?? false);
@@ -33,12 +35,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
    signUp: async (email, password) => {
      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
      if (error) throw error;
+      localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
      if (data.session) { sessionStorage.setItem("tutorflow.unlocked", data.session.user.id); setUnlocked(true); }
      return Boolean(data.session);
    },
    signIn: async (email, password) => {
      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
      if (error) throw error;
+      localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
      sessionStorage.setItem("tutorflow.unlocked", data.user.id); setUnlocked(true);
      const result = await supabase.from("profiles").select("onboarded").eq("id", data.user.id).single();
      if (result.error) throw result.error;
