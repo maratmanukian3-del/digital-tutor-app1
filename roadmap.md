@@ -1,4 +1,7 @@
 # Tasks
+- [ ] Show landing only before first successful account access; returning visitors see sign-in, active sessions open dashboard.
+- [ ] Add password visibility and clear existing-account errors; preserve password verification.
+- [ ] Verify returning entry and password controls economically.
 - [x] Complete cloud sign-in and email password recovery with a public reset page.
 - [x] Store profile and personal settings per cloud account; verify persistence and sign-out in the browser.
 - [x] Verify invalid recovery links and account-isolated cache rules.

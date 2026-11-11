@@ -9,6 +9,7 @@ import { ForgotPassword } from "./ForgotPassword";
 import { resetCopy } from "@/lib/reset-copy";
 import { timeZoneForCity } from "@/lib/timezones";
 import { accountError } from "@/lib/account-errors";
+import { Eye, EyeOff } from "lucide-react";
 
 const inputClass =
   "w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-accent";
@@ -29,7 +30,7 @@ function Shell({ children, onClose }: { children: React.ReactNode; onClose: () =
 }
 
 /** Окно входа / регистрации и первичного заполнения профиля */
-export function AuthDialog({ onClose }: { onClose: () => void }) {
+export function AuthDialog({ onClose, initialMode }: { onClose: () => void; initialMode?: "in" | "up" }) {
   const { t, settings } = useSettings();
   const { account, signUp, signIn, markOnboarded } = useAccount();
 
@@ -42,7 +43,8 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
   const [message, setMessage] = useState("");
   const [forgot, setForgot] = useState(false);
   const [step, setStep] = useState<"auth" | "onboarding">("auth");
-  const [mode, setMode] = useState<"in" | "up">(account ? "in" : "up");
+  const [mode, setMode] = useState<"in" | "up">(initialMode ?? (account ? "in" : "up"));
+  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState(account?.email ?? "");
   const [password, setPassword] = useState("");
   const [policy, setPolicy] = useState(false);
@@ -72,7 +74,7 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
   const submitAuth = async (e: React.FormEvent) => {
     e.preventDefault(); setError(null); setMessage("");
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError(t("auth_invalid_email"));
-    if (password.length < 6) return setError(t("auth_short_password"));
+    if (mode === "up" && password.length < 6) return setError(t("auth_short_password"));
     if (mode === "up" && !policy) return setError(t("auth_policy_required"));
     setBusy(true);
     try {
@@ -184,16 +186,21 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
           onChange={(e) => setEmail(e.target.value)}
         />
         {needPassword ? (
+          <div className="relative">
           <input
-            type="password"
+            type={showPassword ? "text" : "password"}
             aria-label={t("auth_password")}
             autoComplete={mode === "in" ? "current-password" : "new-password"}
             required
-            className={inputClass}
+            className={`${inputClass} pr-12`}
             placeholder={t("auth_password")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <Button type="button" variant="ghost" size="icon" aria-label={showPassword ? copy.hidePassword : copy.showPassword} title={showPassword ? copy.hidePassword : copy.showPassword} aria-pressed={showPassword} onClick={() => setShowPassword((value) => !value)} className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground">
+            {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          </Button>
+          </div>
         ) : null}
 
         {mode === "up" ? (
@@ -222,6 +229,7 @@ export function AuthDialog({ onClose }: { onClose: () => void }) {
       <Button variant="link"
         onClick={() => {
           setMode(mode === "in" ? "up" : "in");
+          setShowPassword(false);
           setError(null); setMessage("");
         }}
         className="mt-4 w-full text-center text-xs text-muted-foreground hover:text-foreground"
