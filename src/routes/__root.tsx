@@ -140,43 +140,34 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const pathname = useRouterState({
-    select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname,
-  });
-  const appRoutes = [
-    "/dashboard",
-    "/students",
-    "/finances",
-    "/report",
-    "/schedule",
-    "/calendar",
-    "/profile",
-    "/premium",
-    "/settings",
-  ];
+  const pathname = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
+  const appRoutes = ["/dashboard", "/students", "/finances", "/schedule", "/calendar", "/profile", "/premium", "/settings"];
   const showNav = appRoutes.includes(pathname);
 
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <SettingsProvider>
-          <SubscriptionProvider>
-            <TutorDataProvider>
-              <AccountProvider>
-                <ProfileProvider>
-                  {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-                  <AccessGate appRoute={showNav} />
-                  {showNav && <AppNav />}
-                  <main key={pathname} className={showNav ? "animate-page-enter" : undefined}>
-                    <Outlet />
-                  </main>
-                  <NotificationsRunner />
-                  <Toaster />
-                </ProfileProvider>
-              </AccountProvider>
-            </TutorDataProvider>
-          </SubscriptionProvider>
-        </SettingsProvider>
+      <SettingsProvider>
+        <SubscriptionProvider>
+        <TutorDataProvider>
+          <AccountProvider>
+          <ProfileProvider>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <AccessGate appRoute={showNav} />
+            {showNav && <AppNav />}
+            <main
+              key={pathname}
+              className={showNav ? "animate-page-enter" : undefined}
+            >
+              <Outlet />
+            </main>
+            <NotificationsRunner />
+            <Toaster />
+          </ProfileProvider>
+          </AccountProvider>
+        </TutorDataProvider>
+        </SubscriptionProvider>
+      </SettingsProvider>
       </AuthProvider>
     </QueryClientProvider>
   );
@@ -187,16 +178,7 @@ function AccessGate({ appRoute }: { appRoute: boolean }) {
   const { account, unlocked, ready, signedOut } = useAccount();
   const { settings } = useSettings();
   const navigate = useNavigate();
-  // DEV-ONLY: локальный просмотр приложения без входа (?preview). В прод-сборку не попадает.
-  const previewBypass =
-    Boolean(import.meta.env?.DEV) &&
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).has("preview");
-  const blocked =
-    ready &&
-    appRoute &&
-    !previewBypass &&
-    (!account || signedOut || (settings.askPassword && !unlocked));
+  const blocked = ready && appRoute && (!account || signedOut || (settings.askPassword && !unlocked));
   useEffect(() => {
     document.documentElement.classList.toggle("compact", settings.compact);
   }, [settings.compact]);

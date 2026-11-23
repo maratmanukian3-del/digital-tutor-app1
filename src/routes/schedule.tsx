@@ -1,27 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  CalendarRange,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  FileText,
-} from "lucide-react";
+import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { LessonRow } from "@/components/LessonRow";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
-import { datedName, downloadFile } from "@/lib/export";
-import { buildICS } from "@/lib/ics";
-import {
-  eachDay,
-  iso,
-  lessonsForDate,
-  money,
-  sumMoney,
-  useTutorData,
-  type Slot,
-} from "@/lib/tutor-data";
+import { eachDay, lessonsOnDate, money, sumMoney, useTutorData } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/schedule")({
   ssr: false,
@@ -31,7 +13,7 @@ export const Route = createFileRoute("/schedule")({
       {
         name: "description",
         content:
-          "Расписание репетитора по дням недели за любую неделю или месяц — с переносами, отменами и выгрузкой в календарь.",
+          "Расписание репетитора по дням недели за любую неделю или месяц — прошлые и будущие периоды.",
       },
       { property: "og:title", content: "Расписание уроков — Digital Tutor" },
       { property: "og:description", content: "Уроки по дням недели с временем и ценой." },
@@ -86,8 +68,7 @@ function SchedulePage() {
     return {
       from: f,
       to: tt,
-      label: `${startDay}–${tt.toLocaleDateString(locale, {
-        day: "numeric",
+      label: `${startDay}–${endDay} ${base.toLocaleDateString(locale, {
         month: "long",
         year: "numeric",
       })}`,
@@ -121,80 +102,25 @@ function SchedulePage() {
     setWeekIdx(Math.floor((now.getDate() - 1) / 7));
   };
 
-  const slots = useMemo(
-    () => eachDay(from, to).flatMap((day) => lessonsForDate(students, day)),
-    [from, to, students],
-  );
+  const days = useMemo(() => eachDay(from, to), [from, to]);
 
-  const weekdayOf = (slot: Slot) => new Date(`${slot.date}T12:00:00`).getDay();
-  const lessonsCount = (d: number) =>
-    slots.filter((slot) => weekdayOf(slot) === d && slot.status !== "canceled").length;
-  const incomeOf = (d: number) =>
-    sumMoney(
-      slots
-        .filter(
-          (slot) => weekdayOf(slot) === d && slot.status !== "canceled" && slot.status !== "absent",
-        )
-        .map((slot) => money(slot.student.price)),
-    );
-
-  const daySlots = useMemo(
-    () =>
-      open == null
-        ? []
-        : slots
-            .filter((slot) => weekdayOf(slot) === open)
-            .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [open, slots],
-  );
-
-  const grouped = useMemo(() => {
-    const map = new Map<string, Slot[]>();
-    for (const slot of daySlots) {
-      const list = map.get(slot.date) ?? [];
-      list.push(slot);
-      map.set(slot.date, list);
-    }
-    return [...map.entries()];
-  }, [daySlots]);
+  const occurrences = (id: string, d: number) => days.filter((x) => x.getDay() === d && lessonsOnDate(students, x).some((s) => s.id === id)).length;
+  const lessonsCount = (d: number) => days.filter((x) => x.getDay() === d).reduce((sum, x) => sum + lessonsOnDate(students, x).length, 0);
+  const incomeOf = (d: number) => sumMoney(days.filter((x) => x.getDay() === d).flatMap((x) => lessonsOnDate(students, x).map((s) => s.price)));
+  const activeList = open == null ? [] : students.filter((s) => occurrences(s.id, open) > 0).sort((a, b) => a.time.localeCompare(b.time));
 
   const dayTotal = open == null ? 0 : incomeOf(open);
   const periodTotal = sumMoney(order.map(incomeOf));
-  const fmt = (n: number) => `${n.toLocaleString(locale)} ${cur}`;
-
-  const exportICS = () => {
-    downloadFile(datedName("digital-tutor", "ics"), buildICS(slots), "text/calendar;charset=utf-8");
-  };
+  const fmt = (n: number) => `${n.toLocaleString("uk-UA")} ${cur}`;
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
+
       <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-12">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-              {t("schedule_title")}
-            </h1>
-            <p className="animate-rise mt-2 text-sm text-muted-foreground">{t("schedule_sub")}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={exportICS}
-              className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
-            >
-              <Download className="size-3.5" />
-              .ics
-            </button>
-            <a
-              href="/report"
-              className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
-            >
-              <FileText className="size-3.5" />
-              {t("feat_report")}
-            </a>
-          </div>
-        </div>
+        <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+          {t("schedule_title")}
+        </h1>
+        <p className="animate-rise mt-2 text-sm text-muted-foreground">{t("schedule_sub")}</p>
 
         <section
           className="animate-rise mt-8 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
@@ -234,7 +160,7 @@ function SchedulePage() {
             </button>
             <button
               onClick={goToday}
-              className="truncate px-2 text-sm font-semibold first-letter:uppercase"
+              className="truncate px-2 text-sm font-semibold capitalize"
               title={t("period_today")}
             >
               {label}
@@ -274,45 +200,45 @@ function SchedulePage() {
 
           {open != null ? (
             <div className="mt-6 rounded-xl border border-border/60 bg-background/40 p-4">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <div className="font-display text-sm font-bold">{t(`wd_${open}`)}</div>
-                <span className="text-xs font-semibold text-accent">{fmt(dayTotal)}</span>
-              </div>
-              {grouped.length === 0 ? (
+              <div className="mb-3 font-display text-sm font-bold">{t(`wd_${open}`)}</div>
+              {activeList.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t("schedule_empty")}</p>
               ) : (
-                <div className="space-y-4">
-                  {grouped.map(([date, list]) => (
-                    <div key={date}>
-                      <div className="mb-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        <CalendarDays className="size-3" />
-                        {new Date(`${date}T12:00:00`).toLocaleDateString(locale, {
-                          day: "numeric",
-                          month: "long",
-                          weekday: "short",
-                        })}
-                        {date === iso(new Date()) ? (
-                          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] text-accent">
-                            {t("period_today")}
+                <>
+                  <ul className="divide-y divide-border/60">
+                    {activeList.map((s) => {
+                      const times = occurrences(s.id, open);
+                      return (
+                        <li
+                          key={s.id}
+                          className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 ${
+                            settings.compact ? "py-2" : "py-3"
+                          } first:pt-0 last:pb-0`}
+                        >
+                          <span className="shrink-0 font-display text-sm font-bold text-accent">
+                            {s.time}
                           </span>
-                        ) : null}
-                      </div>
-                      <ul className="divide-y divide-border/60">
-                        {list.map((slot) => (
-                          <LessonRow
-                            key={`${slot.student.id}-${slot.date}-${slot.time}`}
-                            slot={slot}
-                          />
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
+                          <span className="truncate text-sm font-semibold">
+                            {s.name}
+                            {times > 1 ? (
+                              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                                ×{times}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="shrink-0 text-sm font-semibold">
+                            {fmt(money(s.price) * times)}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-sm font-bold">
+                    <span>{t("schedule_total")}</span>
+                    <span>{fmt(dayTotal)}</span>
+                  </div>
+                </>
               )}
-              <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-sm font-bold">
-                <span>{t("schedule_total")}</span>
-                <span>{fmt(dayTotal)}</span>
-              </div>
             </div>
           ) : null}
         </section>

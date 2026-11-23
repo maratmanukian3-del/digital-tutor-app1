@@ -9,7 +9,6 @@ import {
 } from "react";
 import { useCloudState } from "./cloud-store";
 import { extraLangStrings } from "./i18n-extra";
-import { featureStrings } from "./i18n-features";
 
 export type Theme = "dark" | "light";
 export type Language = "ru" | "uk" | "en" | "zh" | "fr" | "es" | "de";
@@ -54,8 +53,6 @@ export type Settings = {
   showClock: boolean;
   /** Запрашивать пароль при входе в приложение */
   askPassword: boolean;
-  /** Онбординг пройден */
-  onboardingDone: boolean;
 };
 
 const DEFAULTS: Settings = {
@@ -74,8 +71,8 @@ const DEFAULTS: Settings = {
   autoPaid: false,
   showClock: true,
   askPassword: false,
-  onboardingDone: false,
 };
+
 
 const STORAGE_KEY = "tutorflow.settings";
 
@@ -463,6 +460,7 @@ const moreStrings: Partial<Record<Language, Dict>> = {
     range_month: "Месяц",
     range_quarter: "Квартал",
     schedule_period_total: "Всего за период",
+
   },
   uk: {
     nav_schedule: "Розклад",
@@ -513,6 +511,7 @@ const moreStrings: Partial<Record<Language, Dict>> = {
     range_month: "Місяць",
     range_quarter: "Квартал",
     schedule_period_total: "Разом за період",
+
   },
   en: {
     nav_schedule: "Schedule",
@@ -563,6 +562,7 @@ const moreStrings: Partial<Record<Language, Dict>> = {
     range_month: "Month",
     range_quarter: "Quarter",
     schedule_period_total: "Period total",
+
   },
 };
 
@@ -620,20 +620,15 @@ const uiStrings: Partial<Record<Language, Dict>> = {
     period_today: "Сегодня",
     faq_title: "Частые вопросы",
     faq_q1: "Как добавить ученика?",
-    faq_a1:
-      "Откройте вкладку «Ученики» и нажмите «Добавить ученика». Затем в редактировании укажите имя, цену, время и дни недели урока.",
+    faq_a1: "Откройте вкладку «Ученики» и нажмите «Добавить ученика». Затем в редактировании укажите имя, цену, время и дни недели урока.",
     faq_q2: "Почему доход считается неверно?",
-    faq_a2:
-      "Доход считается по реальным дням уроков. За день учитываются только проведённые уроки, за неделю и месяц — все уроки по выбранным дням недели.",
+    faq_a2: "Доход считается по реальным дням уроков. За день учитываются только проведённые уроки, за неделю и месяц — все уроки по выбранным дням недели.",
     faq_q3: "Как посмотреть прошлые периоды?",
-    faq_a3:
-      "На странице «Расписание» используйте стрелки назад и вперёд — можно посмотреть любую неделю, месяц или квартал прошлых и будущих лет.",
+    faq_a3: "На странице «Расписание» используйте стрелки назад и вперёд — можно посмотреть любую неделю, месяц или квартал прошлых и будущих лет.",
     faq_q4: "Что даёт Premium Pro?",
-    faq_a4:
-      "Безлимит учеников, история оплат, подробная аналитика по дням и уведомления об уроках и оплате.",
+    faq_a4: "Безлимит учеников, история оплат, подробная аналитика по дням и уведомления об уроках и оплате.",
     faq_q5: "Где хранятся мои данные?",
-    faq_a5:
-      "Данные сохраняются локально в вашем браузере на этом устройстве. Очистка данных браузера удалит их.",
+    faq_a5: "Данные сохраняются локально в вашем браузере на этом устройстве. Очистка данных браузера удалит их.",
     support_title: "Поддержка",
     support_hint: "Не нашли ответ? Напишите нам",
     support_btn: "Написать в поддержку",
@@ -711,17 +706,13 @@ const uiStrings: Partial<Record<Language, Dict>> = {
     period_today: "Сьогодні",
     faq_title: "Часті запитання",
     faq_q1: "Як додати учня?",
-    faq_a1:
-      "Відкрийте вкладку «Учні» та натисніть «Додати учня». Потім у редагуванні вкажіть ім'я, ціну, час і дні тижня уроку.",
+    faq_a1: "Відкрийте вкладку «Учні» та натисніть «Додати учня». Потім у редагуванні вкажіть ім'я, ціну, час і дні тижня уроку.",
     faq_q2: "Чому дохід рахується неправильно?",
-    faq_a2:
-      "Дохід рахується за реальними днями уроків. За день враховуються лише проведені уроки, за тиждень і місяць — усі уроки за обраними днями тижня.",
+    faq_a2: "Дохід рахується за реальними днями уроків. За день враховуються лише проведені уроки, за тиждень і місяць — усі уроки за обраними днями тижня.",
     faq_q3: "Як подивитися минулі періоди?",
-    faq_a3:
-      "На сторінці «Розклад» використовуйте стрілки назад і вперед — можна переглянути будь-який тиждень, місяць чи квартал минулих і майбутніх років.",
+    faq_a3: "На сторінці «Розклад» використовуйте стрілки назад і вперед — можна переглянути будь-який тиждень, місяць чи квартал минулих і майбутніх років.",
     faq_q4: "Що дає Premium Pro?",
-    faq_a4:
-      "Безліміт учнів, історія оплат, детальна аналітика по днях та сповіщення про уроки й оплату.",
+    faq_a4: "Безліміт учнів, історія оплат, детальна аналітика по днях та сповіщення про уроки й оплату.",
     faq_q5: "Де зберігаються мої дані?",
     faq_a5: "Дані зберігаються локально у вашому браузері на цьому пристрої.",
     support_title: "Підтримка",
@@ -801,17 +792,13 @@ const uiStrings: Partial<Record<Language, Dict>> = {
     period_today: "Today",
     faq_title: "FAQ",
     faq_q1: "How do I add a student?",
-    faq_a1:
-      "Open the Students tab and click Add student, then set name, price, time and weekdays in edit mode.",
+    faq_a1: "Open the Students tab and click Add student, then set name, price, time and weekdays in edit mode.",
     faq_q2: "Why does income look wrong?",
-    faq_a2:
-      "Income is based on real lesson dates. The day total counts completed lessons only; week and month totals count all lessons on the selected weekdays.",
+    faq_a2: "Income is based on real lesson dates. The day total counts completed lessons only; week and month totals count all lessons on the selected weekdays.",
     faq_q3: "How do I view past periods?",
-    faq_a3:
-      "On the Schedule page use the back and forward arrows to browse any week, month or quarter of past and future years.",
+    faq_a3: "On the Schedule page use the back and forward arrows to browse any week, month or quarter of past and future years.",
     faq_q4: "What does Premium Pro give me?",
-    faq_a4:
-      "Unlimited students, payment history, detailed daily analytics and lesson/payment reminders.",
+    faq_a4: "Unlimited students, payment history, detailed daily analytics and lesson/payment reminders.",
     faq_q5: "Where is my data stored?",
     faq_a5: "Data is stored locally in your browser on this device.",
     support_title: "Support",
@@ -891,6 +878,7 @@ const v3Strings: Partial<Record<Language, Dict>> = {
     settings_signout: "Выйти из аккаунта",
     settings_signout_hint: "Потребуется снова ввести пароль",
     settings_signedin: "Вы вошли как",
+
   },
   uk: {
     settings_clock: "Дата і час",
@@ -1148,10 +1136,10 @@ export const LANGUAGES: { id: Language; label: string; short: string }[] = [
   { id: "de", label: "Deutsch", short: "DE" },
 ];
 
+
+
 type Ctx = {
   settings: Settings;
-  /** Настройки загружены (из кеша или облака) */
-  ready: boolean;
   update: (patch: Partial<Settings>) => void;
   reset: () => void;
   t: (key: string) => string;
@@ -1160,7 +1148,7 @@ type Ctx = {
 const SettingsContext = createContext<Ctx | null>(null);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const { value: settings, save, loaded } = useCloudState(STORAGE_KEY, DEFAULTS);
+  const { value: settings, save } = useCloudState(STORAGE_KEY, DEFAULTS);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -1170,24 +1158,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     root.setAttribute("data-palette", settings.palette);
   }, [settings.theme, settings.language, settings.palette]);
 
-  const update = useCallback(
-    (patch: Partial<Settings>) => {
-      save((prev) => ({ ...prev, ...patch }));
-    },
-    [save],
-  );
-  const reset = useCallback(() => {
-    save(DEFAULTS);
-  }, [save]);
+  const update = useCallback((patch: Partial<Settings>) => { save(prev => ({ ...prev, ...patch })); }, [save]);
+  const reset = useCallback(() => { save(DEFAULTS); }, [save]);
 
   const value = useMemo<Ctx>(
     () => ({
       settings,
-      ready: loaded,
       update,
       reset,
       t: (key: string) => {
-        const packs = [strings, extraStrings, moreStrings, uiStrings, v3Strings, featureStrings];
+        const packs = [strings, extraStrings, moreStrings, uiStrings, v3Strings];
         const lang = settings.language;
         for (const pack of packs) {
           const v = pack[lang]?.[key];
@@ -1195,8 +1175,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         }
         const ex = extraLangStrings[lang]?.[key];
         if (ex) return ex;
-        const fb: Language[] =
-          lang === "uk" ? ["uk", "ru", "en"] : lang === "ru" ? ["ru", "en"] : ["en", "ru"];
+        const fb: Language[] = lang === "uk" ? ["uk", "ru", "en"] : lang === "ru" ? ["ru", "en"] : ["en", "ru"];
         for (const l of fb) {
           for (const pack of packs) {
             const v = pack[l]?.[key];
@@ -1206,7 +1185,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         return key;
       },
     }),
-    [settings, loaded, update, reset],
+    [settings, update, reset],
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
