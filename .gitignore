@@ -30,3 +30,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# локальные скриншоты для ревью (в git лежат только docs/screenshots)
+preview-shots/
