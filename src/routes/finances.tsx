@@ -1,18 +1,30 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, CircleDollarSign, Lock, Search, WalletCards } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  Check,
+  CircleDollarSign,
+  FileText,
+  Lock,
+  Plus,
+  Search,
+  Trash2,
+  WalletCards,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
+import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
 import { useSubscription } from "@/lib/subscription";
 import {
   currentDueDate,
-  isPaymentOverdue,
   isPaymentPaid,
   paymentAmount,
+  paymentCredit,
+  paymentCycles,
+  paymentRecords,
   studentDebt,
   sumMoney,
   useTutorData,
+  type Student,
 } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/finances")({
@@ -22,10 +34,15 @@ export const Route = createFileRoute("/finances")({
       { title: "Финансы репетитора — Digital Tutor" },
       {
         name: "description",
-        content: "Ожидаемые ежемесячные платежи учеников, отмеченные оплаты и просроченная задолженность репетитора.",
+        content:
+          "Платежи учеников, частичные оплаты и история: ожидаемая сумма за месяц, оплачено и задолженность.",
       },
       { property: "og:title", content: "Финансы репетитора — Digital Tutor" },
-      { property: "og:description", content: "Ожидается за месяц, уже оплачено и задолженность — три показателя финансов репетитора." },
+      {
+        property: "og:description",
+        content:
+          "Ожидается за месяц, уже оплачено и задолженность — три показателя финансов репетитора.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
@@ -37,8 +54,199 @@ export const Route = createFileRoute("/finances")({
 const inputClass =
   "w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-sm outline-none focus:border-accent";
 
+function PaymentBlock({ student }: { student: Student }) {
+  const { t, settings } = useSettings();
+  const { payStudent, deletePayment, now } = useTutorData();
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [note, setNote] = useState("");
+
+  const cur = CURRENCY_SYMBOL[settings.currency];
+  const locale = LOCALES[settings.language];
+  const fmt = (n: number) => `${n.toLocaleString(locale)} ${cur}`;
+
+  const cycles = paymentCycles(student, now);
+  const current = cycles.find((c) => c.isCurrent) ?? null;
+  const due = paymentAmount(student);
+  const paid = current?.paid ?? 0;
+  const total = sumMoney(paymentRecords(student).map((p) => p.amount));
+  const credit = paymentCredit(student, now);
+  const debt = studentDebt(student, now);
+  const fullyPaid = isPaymentPaid(student, now);
+  const partial = !fullyPaid && paid > 0;
+
+  const submit = () => {
+    const value = Number(amount.replace(",", "."));
+    if (!Number.isFinite(value) || value <= 0) return;
+    payStudent(student.id, value, {
+      note: note.trim() || undefined,
+      due: current?.due,
+      date,
+    });
+    setAmount("");
+    setNote("");
+    setOpen(false);
+  };
+
+  return (
+    <div className="mt-3 rounded-xl border border-border/60 bg-background/30 p-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <span className="font-semibold">{t("feat_cycle")}:</span>
+        <span className="text-muted-foreground">
+          {t("feat_partial_paid").replace("{paid}", fmt(paid)).replace("{amount}", fmt(due))}
+        </span>
+        <span
+          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+            fullyPaid
+              ? "bg-accent/10 text-accent"
+              : partial
+                ? "bg-amber-400/10 text-amber-300"
+                : "bg-border/40 text-muted-foreground"
+          }`}
+        >
+          {fullyPaid ? t("feat_pay_full") : partial ? t("feat_pay_partial") : t("feat_pay_unpaid")}
+        </span>
+        {debt > 0 ? (
+          <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive">
+            {t("finance_debt")}: {fmt(debt)}
+          </span>
+        ) : null}
+        {credit > 0 ? (
+          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
+            {t("feat_credit")}: {fmt(credit)}
+          </span>
+        ) : null}
+        <span className="ml-auto text-[11px] text-muted-foreground">
+          {t("feat_paid_total")}: {fmt(total)}
+        </span>
+      </div>
+
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border/60">
+        <div
+          className="h-full rounded-full bg-accent transition-all"
+          style={{ width: `${due > 0 ? Math.min(100, Math.round((paid / due) * 100)) : 0}%` }}
+        />
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant={fullyPaid ? "secondary" : "outline"}
+          disabled={!due || fullyPaid}
+          onClick={() => payStudent(student.id, Math.max(0, due - paid), { due: current?.due })}
+          className={fullyPaid ? "text-accent" : ""}
+        >
+          <Check />
+          {t("fin_pay_full_btn")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            // при открытии подставляем остаток долга, чтобы не считать вручную
+            if (!open && !amount) {
+              const rest = Math.max(0, due - paid - credit);
+              if (rest > 0) setAmount(String(rest));
+            }
+            setOpen((v) => !v);
+          }}
+        >
+          <Plus />
+          {t("feat_add_payment")}
+        </Button>
+        <span className="text-[11px] text-muted-foreground">{t("feat_partial_hint")}</span>
+      </div>
+
+      {open ? (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+            {t("feat_payment_amount")} ({cur})
+            <input
+              value={amount}
+              inputMode="decimal"
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="0"
+              className={`${inputClass} sm:w-28`}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+            {t("feat_payment_date")}
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className={`${inputClass} sm:w-40`}
+            />
+          </label>
+          <label className="flex min-w-[10rem] flex-1 flex-col gap-1 text-[11px] text-muted-foreground">
+            {t("feat_payment_note")}
+            <input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              className={inputClass}
+              placeholder="—"
+            />
+          </label>
+          <Button
+            type="button"
+            size="sm"
+            onClick={submit}
+            disabled={!Number(amount.replace(",", "."))}
+          >
+            {t("save")}
+          </Button>
+        </div>
+      ) : null}
+
+      <div className="mt-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("feat_payment_history")}
+        </div>
+        {paymentRecords(student).length === 0 ? (
+          <p className="mt-1 text-xs text-muted-foreground">{t("feat_no_payments")}</p>
+        ) : (
+          <ul className="mt-1 space-y-1">
+            {paymentRecords(student)
+              .slice()
+              .reverse()
+              .map((payment) => (
+                <li
+                  key={payment.id}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface/60 px-2.5 py-1.5 text-xs"
+                >
+                  <span className="font-semibold">{fmt(payment.amount)}</span>
+                  <span className="text-muted-foreground">
+                    {new Date(`${payment.date}T12:00:00`).toLocaleDateString(locale)}
+                  </span>
+                  {payment.note && payment.note !== "legacy" ? (
+                    <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                      {payment.note}
+                    </span>
+                  ) : payment.note === "legacy" ? (
+                    <span className="text-muted-foreground">{t("pay_paid")}</span>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => deletePayment(student.id, payment.id)}
+                    aria-label={t("delete")}
+                    className="ml-auto rounded-full p-1 text-muted-foreground transition-colors hover:text-destructive"
+                  >
+                    <Trash2 className="size-3" />
+                  </button>
+                </li>
+              ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function FinancesPage() {
-  const { t, settings, update } = useSettings();
+  const { t, settings } = useSettings();
   const { students, activeStudents, now, updateStudent } = useTutorData();
   const { studentLimit } = useSubscription();
   const [query, setQuery] = useState("");
@@ -47,25 +255,19 @@ function FinancesPage() {
     ? activeStudents.filter((student) => student.name.toLowerCase().startsWith(q))
     : activeStudents;
   const cur = CURRENCY_SYMBOL[settings.currency];
-
-  useEffect(() => {
-    if (!settings.autoPaid) return;
-    const markOverdue = () => {
-      activeStudents.forEach((student) => {
-        if (!isPaymentOverdue(student)) return;
-        const due = currentDueDate(student);
-        if (due) updateStudent(student.id, { paidUntil: due });
-      });
-    };
-    markOverdue();
-    const intervalId = window.setInterval(markOverdue, 60_000);
-    return () => window.clearInterval(intervalId);
-  }, [activeStudents, settings.autoPaid, updateStudent]);
+  const locale = LOCALES[settings.language];
+  const fmt = (n: number) => `${n.toLocaleString(locale)} ${cur}`;
 
   const summary = useMemo(() => {
+    const paid = sumMoney(
+      activeStudents.map((student) => {
+        const cycle = paymentCycles(student, now).find((c) => c.isCurrent);
+        return cycle?.paid ?? 0;
+      }),
+    );
     return {
       expected: sumMoney(activeStudents.map(paymentAmount)),
-      paid: sumMoney(activeStudents.filter((student) => isPaymentPaid(student, now)).map(paymentAmount)),
+      paid,
       debt: sumMoney(activeStudents.map((student) => studentDebt(student, now))),
     };
   }, [activeStudents, now]);
@@ -73,16 +275,32 @@ function FinancesPage() {
   const cards = [
     { label: t("finance_expected"), value: summary.expected, icon: WalletCards },
     { label: t("finance_paid"), value: summary.paid, icon: Check },
-    { label: t("finance_debt"), value: summary.debt, icon: CircleDollarSign, danger: summary.debt > 0 },
+    {
+      label: t("finance_debt"),
+      value: summary.debt,
+      icon: CircleDollarSign,
+      danger: summary.debt > 0,
+    },
   ];
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-        <h1 className="animate-rise font-display text-3xl font-extrabold sm:text-4xl">
-          {t("finance_title")}
-        </h1>
-        <p className="animate-rise mt-2 text-sm text-muted-foreground">{t("finance_sub")}</p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="animate-rise font-display text-3xl font-extrabold sm:text-4xl">
+              {t("finance_title")}
+            </h1>
+            <p className="animate-rise mt-2 text-sm text-muted-foreground">{t("finance_sub")}</p>
+          </div>
+          <Link
+            to="/report"
+            className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
+          >
+            <FileText className="size-3.5" />
+            {t("feat_open_report")}
+          </Link>
+        </div>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-3">
           {cards.map((card, index) => (
@@ -95,8 +313,10 @@ function FinancesPage() {
                 <card.icon className="size-4 text-accent" />
                 {card.label}
               </div>
-              <div className={`mt-3 font-display text-2xl font-bold ${card.danger ? "text-destructive" : ""}`}>
-                {card.value.toLocaleString("uk-UA")} {cur}
+              <div
+                className={`mt-3 font-display text-2xl font-bold ${card.danger ? "text-destructive" : ""}`}
+              >
+                {fmt(card.value)}
               </div>
             </div>
           ))}
@@ -106,25 +326,8 @@ function FinancesPage() {
           <div className="flex flex-wrap items-center gap-3">
             <div>
               <h2 className="font-display text-lg font-bold">{t("pay_title")}</h2>
-              <p className="mt-1 text-xs text-muted-foreground">{t("finance_payments_hint")}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("feat_payments_hint")}</p>
             </div>
-            <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-              {t("auto_paid")}
-              <Button
-                type="button"
-                role="switch"
-                aria-checked={settings.autoPaid}
-                onClick={() => update({ autoPaid: !settings.autoPaid })}
-                variant="ghost"
-                className={`relative h-5 w-10 rounded-full p-0 ${settings.autoPaid ? "bg-accent" : "bg-border"}`}
-              >
-                <span
-                  className={`absolute left-0.5 top-0.5 size-4 rounded-full bg-background transition-transform ${
-                    settings.autoPaid ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </Button>
-            </label>
           </div>
 
           <div className="relative mt-5 max-w-md">
@@ -139,41 +342,48 @@ function FinancesPage() {
 
           <ul className="mt-6 divide-y divide-border/60">
             {visibleStudents.map((student) => {
-              const due = currentDueDate(student);
-              const paid = isPaymentPaid(student);
-              const overdue = isPaymentOverdue(student);
+              const due = currentDueDate(student, now);
+              const paid = isPaymentPaid(student, now);
+              const dueLabel = due
+                ? paid
+                  ? `${t("pay_paid")} · ${new Date(`${due}T12:00:00`).toLocaleDateString(locale)}`
+                  : due < now.toISOString().slice(0, 10)
+                    ? `${t("pay_overdue")} · ${new Date(`${due}T12:00:00`).toLocaleDateString(locale)}`
+                    : `${t("pay_next")} · ${new Date(`${due}T12:00:00`).toLocaleDateString(locale)}`
+                : t("pay_none");
               return (
-                <li key={student.id} className={`${settings.compact ? "py-3" : "py-5"} first:pt-0 last:pb-0`}>
+                <li
+                  key={student.id}
+                  className={`${settings.compact ? "py-3" : "py-5"} first:pt-0 last:pb-0`}
+                >
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-sm font-semibold">{student.name}</span>
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className={`text-xs font-semibold ${overdue ? "text-destructive" : paid ? "text-accent" : "text-muted-foreground"}`}>
-                        {!due
-                          ? t("pay_none")
-                          : paid
-                            ? t("pay_paid")
-                            : `${overdue ? t("pay_overdue") : t("pay_wait")} · ${paymentAmount(student).toLocaleString("uk-UA")} ${cur}`}
-                      </span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={paid ? "secondary" : "outline"}
-                        disabled={!due}
-                        onClick={() => updateStudent(student.id, { paidUntil: paid ? undefined : (due ?? undefined) })}
-                        className={paid ? "text-accent" : "text-muted-foreground"}
-                      >
-                        <Check />
-                        {paid ? t("pay_paid") : t("pay_mark")}
-                      </Button>
+                    <span className="flex items-center gap-2 text-sm font-semibold">
+                      {student.name}
+                      {student.demo ? (
+                        <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
+                          demo
+                        </span>
+                      ) : null}
+                    </span>
+                    <span
+                      className={`text-xs ${
+                        !paid && due && due < now.toISOString().slice(0, 10)
+                          ? "font-semibold text-destructive"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {dueLabel}
                     </span>
                   </div>
-                  <div className="mt-3 grid gap-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
+                  <div className="mt-2 grid gap-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
                     <input
                       type="date"
                       aria-label={t("pay_due")}
                       className={inputClass}
                       value={student.payDue ?? ""}
-                      onChange={(event) => updateStudent(student.id, { payDue: event.target.value || undefined })}
+                      onChange={(event) =>
+                        updateStudent(student.id, { payDue: event.target.value || undefined })
+                      }
                     />
                     <input
                       type="number"
@@ -183,10 +393,17 @@ function FinancesPage() {
                       placeholder={`${t("pay_amount")} (${cur})`}
                       className={inputClass}
                       value={student.payAmount == null ? "" : String(student.payAmount)}
-                      onChange={(event) => updateStudent(student.id, { payAmount: event.target.value === "" ? undefined : Math.max(0, Number(event.target.value)) })}
+                      onChange={(event) =>
+                        updateStudent(student.id, {
+                          payAmount:
+                            event.target.value === ""
+                              ? undefined
+                              : Math.max(0, Number(event.target.value)),
+                        })
+                      }
                     />
                   </div>
-                  {due ? <p className="mt-1 text-[11px] text-muted-foreground">{t("pay_next")}: {due}</p> : null}
+                  <PaymentBlock student={student} />
                 </li>
               );
             })}

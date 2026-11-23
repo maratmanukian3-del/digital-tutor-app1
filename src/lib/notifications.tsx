@@ -63,18 +63,19 @@ export function NotificationsRunner() {
 
       if (s.lessonReminderMin > 0) {
         for (const l of ls) {
+          if (l.status === "canceled" || l.status === "absent") continue;
           const [h, m] = l.time.split(":").map(Number);
           if (!Number.isFinite(h) || !Number.isFinite(m)) continue;
           const at = new Date(now);
           at.setHours(h, m, 0, 0);
           const fireAt = at.getTime() - s.lessonReminderMin * 60000;
           const diff = now.getTime() - fireAt;
-          const key = `lesson:${today}:${l.id}:${s.lessonReminderMin}`;
+          const key = `lesson:${today}:${l.student.id}:${s.lessonReminderMin}`;
           if (diff >= 0 && diff < 15 * 60000 && !readFired()[key]) {
             markFired(key);
             notify(
               tr("notif_lesson_title"),
-              `${l.name} · ${l.time} — ${tr("notif_lesson_body").replace(
+              `${l.student.name} · ${l.time} — ${tr("notif_lesson_body").replace(
                 "{min}",
                 String(s.lessonReminderMin),
               )}`,
