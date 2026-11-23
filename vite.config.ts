@@ -12,9 +12,4 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
-  // Локальный предпросмотр по внешнему адресу (Arena/preview-прокси):
-  // без этого Vite отвечает 403 на чужой Host.
-  vite: {
-    server: { allowedHosts: true },
-  },
 });
