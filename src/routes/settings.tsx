@@ -2,11 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   BellRing,
   ChevronDown,
+  DatabaseBackup,
   Globe,
   Lock,
   Moon,
   Palette as PaletteIcon,
   RotateCcw,
+  Sparkles,
   Sun,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -16,6 +18,9 @@ import { FAQ } from "@/lib/faq";
 import { notify, requestNotificationPermission } from "@/lib/notifications";
 import { useSubscription } from "@/lib/subscription";
 import { useAccount } from "@/lib/account";
+import { createDemoStudents, withoutDemo } from "@/lib/demo-data";
+import { useTutorData } from "@/lib/tutor-data";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/settings")({
@@ -184,14 +189,69 @@ function NotificationsSection() {
   );
 }
 
+function DemoSection() {
+  const { t, settings, update } = useSettings();
+  const { students, replaceStudents } = useTutorData();
+  const demoCount = students.filter((s) => s.demo).length;
+
+  return (
+    <section className="mt-6 space-y-4 rounded-2xl border border-accent/25 bg-surface/60 p-5">
+      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-accent">
+        <DatabaseBackup className="size-3.5" /> {t("feat_demo_title")}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-sm font-semibold">{t("feat_onboard_2_title")}</div>
+          <div className="text-xs text-muted-foreground">{t("feat_demo_hint")}</div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="rounded-full"
+            onClick={() => {
+              replaceStudents([...students, ...createDemoStudents()]);
+              toast.success(t("feat_demo_loaded"));
+            }}
+          >
+            <Sparkles /> {t("feat_load_demo")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="rounded-full"
+            disabled={demoCount === 0}
+            onClick={() => {
+              replaceStudents(withoutDemo(students));
+              toast.success(t("feat_demo_cleared"));
+            }}
+          >
+            {t("feat_clear_demo")}
+            {demoCount ? ` · ${demoCount}` : ""}
+          </Button>
+        </div>
+      </div>
+      {!settings.onboardingDone ? (
+        <button
+          type="button"
+          onClick={() => update({ onboardingDone: true })}
+          className="text-xs font-semibold text-muted-foreground underline-offset-4 hover:text-accent hover:underline"
+        >
+          {t("feat_onboard_skip")}
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
 function SettingsPage() {
   const { settings, update, reset, t } = useSettings();
   const { account, signOut } = useAccount();
 
-
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
-
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
         <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
           {t("settings_title")}
@@ -311,7 +371,10 @@ function SettingsPage() {
               <Toggle on={settings.askPassword} onChange={(v) => update({ askPassword: v })} />
             </Row>
             {account ? (
-              <Row title={t("settings_signout")} hint={`${t("settings_signedin")} ${account.email}`}>
+              <Row
+                title={t("settings_signout")}
+                hint={`${t("settings_signedin")} ${account.email}`}
+              >
                 <button
                   onClick={signOut}
                   className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
@@ -371,14 +434,23 @@ function SettingsPage() {
               <div className="text-sm font-semibold">{t("support_title")}</div>
               <div className="text-xs text-muted-foreground">{t("support_hint")}</div>
             </div>
-            <Button asChild size="sm" className="rounded-full bg-accent text-xs text-accent-foreground hover:bg-accent/90">
-              <a href="https://t.me/Digital_tutorl_support_bot" target="_blank" rel="noopener noreferrer">
+            <Button
+              asChild
+              size="sm"
+              className="rounded-full bg-accent text-xs text-accent-foreground hover:bg-accent/90"
+            >
+              <a
+                href="https://t.me/Digital_tutorl_support_bot"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {t("support_btn")}
               </a>
             </Button>
           </div>
         </section>
 
+        <DemoSection />
 
         <NotificationsSection />
 

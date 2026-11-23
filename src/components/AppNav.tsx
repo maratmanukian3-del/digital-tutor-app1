@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import {
   CalendarDays,
   CalendarRange,
+  FileText,
   GraduationCap,
   LayoutDashboard,
   Menu,
@@ -23,6 +24,7 @@ function useNavItems() {
     { to: "/dashboard", label: t("nav_dashboard"), icon: LayoutDashboard },
     { to: "/students", label: t("nav_students"), icon: GraduationCap },
     { to: "/finances", label: t("nav_finances"), icon: WalletCards },
+    { to: "/report", label: t("feat_report_nav"), icon: FileText },
     { to: "/schedule", label: t("nav_schedule"), icon: CalendarRange },
     { to: "/calendar", label: t("nav_calendar"), icon: CalendarDays },
     { to: "/premium", label: t("nav_premium"), icon: Sparkles },
@@ -33,7 +35,13 @@ function useNavItems() {
 function ProfileButton() {
   const { t } = useSettings();
   return (
-    <Button asChild size="icon" variant="outline" className="shrink-0 rounded-full" title={t("nav_profile")}>
+    <Button
+      asChild
+      size="icon"
+      variant="outline"
+      className="shrink-0 rounded-full"
+      title={t("nav_profile")}
+    >
       <Link to="/profile" aria-label={t("nav_profile")} preload="render">
         <User />
       </Link>
@@ -127,8 +135,12 @@ export function AppNav() {
     );
   }
 
-  const pill = (
-    <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-border/70 bg-surface/90 p-1.5 shadow-lg backdrop-blur-xl">
+  const pill = (wrap = false) => (
+    <div
+      className={`flex max-w-full items-center gap-1 rounded-full border border-border/70 bg-surface/90 p-1.5 shadow-lg backdrop-blur-xl ${
+        wrap ? "flex-wrap" : "overflow-x-auto"
+      }`}
+    >
       {items.map((item) => (
         <Link
           key={item.to}
@@ -138,7 +150,7 @@ export function AppNav() {
           inactiveProps={{
             className: "text-muted-foreground hover:bg-accent/10 hover:text-foreground",
           }}
-          className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm"
+          className="flex shrink-0 items-center gap-1.5 rounded-full px-2 py-2 text-xs font-semibold transition-colors sm:text-sm"
         >
           <item.icon className="size-4" />
           <span className="hidden md:inline">{item.label}</span>
@@ -150,14 +162,14 @@ export function AppNav() {
   if (style === "top") {
     return (
       <header className="sticky top-0 z-40 border-b border-border/40 bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-2 sm:px-6">
           <Brand />
-          <div className="flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-2">
             <Clock />
-            {pill}
             <ProfileButton />
           </div>
         </div>
+        <div className="mx-auto flex max-w-6xl px-4 py-2 sm:px-6">{pill()}</div>
       </header>
     );
   }
@@ -175,7 +187,7 @@ export function AppNav() {
       </header>
 
       <nav className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {pill}
+        {pill()}
       </nav>
     </>
   );

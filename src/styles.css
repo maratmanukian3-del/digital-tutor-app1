@@ -193,7 +193,6 @@
   --ring: oklch(0.35 0 0);
 }
 
-
 @keyframes fade-in-up {
   from {
     opacity: 0;
@@ -263,13 +262,75 @@
 }
 
 @keyframes emoji-float {
-  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
-  25% { transform: translateY(-6%) rotate(-5deg) scale(1.04); }
-  50% { transform: translateY(0) rotate(0deg) scale(1); }
-  75% { transform: translateY(-3%) rotate(5deg) scale(1.02); }
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(-6%) rotate(-5deg) scale(1.04);
+  }
+  50% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  75% {
+    transform: translateY(-3%) rotate(5deg) scale(1.02);
+  }
 }
 
 /* Компактный режим: уменьшает базовый размер, все отступы на rem сжимаются */
 html.compact {
   font-size: 14px;
+}
+
+/* Печать отчёта: светлая тема, без навигации и обрезки карточек */
+@media print {
+  :root {
+    --background: #ffffff !important;
+    --foreground: #16161f !important;
+    --surface: #ffffff !important;
+    --card: #ffffff !important;
+    --card-foreground: #16161f !important;
+    --popover: #ffffff !important;
+    --popover-foreground: #16161f !important;
+    --muted: #f3f3f8 !important;
+    --muted-foreground: #57576b !important;
+    --border: #d8d8e3 !important;
+    --input: #d8d8e3 !important;
+    --secondary: #eeeef5 !important;
+    --secondary-foreground: #16161f !important;
+    --accent: #4f46e5 !important;
+    --accent-foreground: #ffffff !important;
+    --primary: #4f46e5 !important;
+    --primary-foreground: #ffffff !important;
+    --destructive: #b91c1c !important;
+  }
+
+  header,
+  nav,
+  .print-hide {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  section,
+  li,
+  tr,
+  article {
+    break-inside: avoid;
+  }
+
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
 }
