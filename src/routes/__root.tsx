@@ -23,6 +23,7 @@ import { SubscriptionProvider } from "../lib/subscription";
 import { NotificationsRunner } from "../lib/notifications";
 import { Toaster } from "../components/ui/sonner";
 import { AppNav } from "../components/AppNav";
+import { AuthDialog } from "../components/AuthDialog";
 
 function NotFoundComponent() {
   return (
@@ -154,6 +155,7 @@ function RootComponent() {
           <ProfileProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <AccessGate appRoute={showNav} />
+            <OnboardingGate />
             {showNav && <AppNav />}
             <main
               key={pathname}
@@ -186,4 +188,14 @@ function AccessGate({ appRoute }: { appRoute: boolean }) {
     if (blocked) navigate({ to: "/", replace: true });
   }, [blocked, navigate]);
   return null;
+}
+
+/** Открывает диалог заполнения профиля, если пользователь авторизован, но ещё не заполнил данные */
+function OnboardingGate() {
+  const { account, ready } = useAccount();
+  const pathname = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname });
+  if (!ready || !account || account.onboarded || pathname === "/" || pathname === "/auth") {
+    return null;
+  }
+  return <AuthDialog onClose={() => {}} />;
 }

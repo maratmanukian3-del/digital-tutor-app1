@@ -3,16 +3,22 @@ import { Check, CircleDollarSign, Lock, Search, WalletCards } from "lucide-react
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { DatePickerField } from "@/components/ui/date-picker";
 import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
 import { useSubscription } from "@/lib/subscription";
 import {
+  addMonthsToIso,
   currentDueDate,
+  defaultMonthlyAmount,
   isPaymentOverdue,
   isPaymentPaid,
+  iso,
   paymentAmount,
   studentDebt,
+  studentWeekdays,
   sumMoney,
   useTutorData,
+  type Student,
 } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/finances")({
@@ -40,7 +46,7 @@ const inputClass =
 function FinancesPage() {
   const { t, settings, update } = useSettings();
   const { students, activeStudents, now, updateStudent } = useTutorData();
-  const { studentLimit } = useSubscription();
+  const { studentLimit, isPremium } = useSubscription();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const visibleStudents = q
@@ -108,23 +114,32 @@ function FinancesPage() {
               <h2 className="font-display text-lg font-bold">{t("pay_title")}</h2>
               <p className="mt-1 text-xs text-muted-foreground">{t("finance_payments_hint")}</p>
             </div>
-            <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-              {t("auto_paid")}
-              <Button
-                type="button"
-                role="switch"
-                aria-checked={settings.autoPaid}
-                onClick={() => update({ autoPaid: !settings.autoPaid })}
-                variant="ghost"
-                className={`relative h-5 w-10 rounded-full p-0 ${settings.autoPaid ? "bg-accent" : "bg-border"}`}
-              >
-                <span
-                  className={`absolute left-0.5 top-0.5 size-4 rounded-full bg-background transition-transform ${
-                    settings.autoPaid ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </Button>
-            </label>
+            <div className="ml-auto flex items-center gap-2">
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                {!isPremium ? <Lock className="size-3.5 text-accent" /> : null}
+                {t("auto_paid")}
+                {isPremium ? (
+                  <Button
+                    type="button"
+                    role="switch"
+                    aria-checked={settings.autoPaid}
+                    onClick={() => update({ autoPaid: !settings.autoPaid })}
+                    variant="ghost"
+                    className={`relative h-5 w-10 rounded-full p-0 ${settings.autoPaid ? "bg-accent" : "bg-border"}`}
+                  >
+                    <span
+                      className={`absolute left-0.5 top-0.5 size-4 rounded-full bg-background transition-transform ${
+                        settings.autoPaid ? "translate-x-5" : "translate-x-0"
+                      }`}
+                    />
+                  </Button>
+                ) : (
+                  <Button asChild variant="outline" size="sm" className="h-7 px-2.5 text-xs">
+                    <Link to="/premium">Premium</Link>
+                  </Button>
+                )}
+              </label>
+            </div>
           </div>
 
           <div className="relative mt-5 max-w-md">
@@ -139,9 +154,15 @@ function FinancesPage() {
 
           <ul className="mt-6 divide-y divide-border/60">
             {visibleStudents.map((student) => {
-              const due = currentDueDate(student);
-              const paid = isPaymentPaid(student);
-              const overdue = isPaymentOverdue(student);
+              const due = currentDueDate(student, now);
+              const paid = isPaymentPaid(student, now);
+              const overdue = isPaymentOverdue(student, now);
+              const amount = paymentAmount(student);
+              const defaultAmt = defaultMonthlyAmount(student);
+              const daysCount = studentWeekdays(student).length;
+              const lessonsPerWeek = daysCount > 0 ? daysCount : 1;
+              const effectiveNext = student.nextPayDue || (student.payDue ? addMonthsToIso(student.payDue, 1) : "");
+
               return (
                 <li key={student.id} className={`${settings.compact ? "py-3" : "py-5"} first:pt-0 last:pb-0`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -149,17 +170,29 @@ function FinancesPage() {
                     <span className="flex flex-wrap items-center gap-2">
                       <span className={`text-xs font-semibold ${overdue ? "text-destructive" : paid ? "text-accent" : "text-muted-foreground"}`}>
                         {!due
-                          ? t("pay_none")
+                          ? `${t("pay_none")} · ${amount.toLocaleString("uk-UA")} ${cur}/мес`
                           : paid
-                            ? t("pay_paid")
-                            : `${overdue ? t("pay_overdue") : t("pay_wait")} · ${paymentAmount(student).toLocaleString("uk-UA")} ${cur}`}
+                            ? `${t("pay_paid")} · ${amount.toLocaleString("uk-UA")} ${cur}`
+                            : `${overdue ? t("pay_overdue") : t("pay_wait")} · ${amount.toLocaleString("uk-UA")} ${cur}`}
                       </span>
                       <Button
                         type="button"
                         size="sm"
                         variant={paid ? "secondary" : "outline"}
-                        disabled={!due}
-                        onClick={() => updateStudent(student.id, { paidUntil: paid ? undefined : (due ?? undefined) })}
+                        onClick={() => {
+                          const today = iso(now);
+                          if (!student.payDue) {
+                            updateStudent(student.id, {
+                              payDue: today,
+                              paidUntil: today,
+                              nextPayDue: student.nextPayDue || addMonthsToIso(today, 1),
+                            });
+                          } else {
+                            updateStudent(student.id, {
+                              paidUntil: paid ? undefined : (due ?? today),
+                            });
+                          }
+                        }}
                         className={paid ? "text-accent" : "text-muted-foreground"}
                       >
                         <Check />
@@ -167,26 +200,74 @@ function FinancesPage() {
                       </Button>
                     </span>
                   </div>
-                  <div className="mt-3 grid gap-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
-                    <input
-                      type="date"
-                      aria-label={t("pay_due")}
-                      className={inputClass}
-                      value={student.payDue ?? ""}
-                      onChange={(event) => updateStudent(student.id, { payDue: event.target.value || undefined })}
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.5"
-                      aria-label={t("pay_amount")}
-                      placeholder={`${t("pay_amount")} (${cur})`}
-                      className={inputClass}
-                      value={student.payAmount == null ? "" : String(student.payAmount)}
-                      onChange={(event) => updateStudent(student.id, { payAmount: event.target.value === "" ? undefined : Math.max(0, Number(event.target.value)) })}
-                    />
+
+                  <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        {t("pay_due")}
+                      </label>
+                      <DatePickerField
+                        ariaLabel={t("pay_due")}
+                        placeholder="ДД.ММ.ГГГГ"
+                        value={student.payDue ?? ""}
+                        onChange={(newDue) => {
+                          const patch: Partial<Student> = { payDue: newDue };
+                          if (newDue && !student.nextPayDue) {
+                            patch.nextPayDue = addMonthsToIso(newDue, 1);
+                          }
+                          updateStudent(student.id, patch);
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        {t("pay_amount")} ({cur})
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.5"
+                        aria-label={t("pay_amount")}
+                        placeholder={`${defaultAmt} ${cur} (авто: ${lessonsPerWeek} ур./нед. × 4)`}
+                        className={inputClass}
+                        value={student.payAmount == null ? "" : String(student.payAmount)}
+                        onChange={(event) => {
+                          const val = event.target.value;
+                          const num = val === "" ? undefined : Math.max(0, Number(val));
+                          const patch: Partial<Student> = { payAmount: num };
+                          if (!student.payDue && val !== "") {
+                            const today = iso(now);
+                            patch.payDue = today;
+                            if (!student.nextPayDue) {
+                              patch.nextPayDue = addMonthsToIso(today, 1);
+                            }
+                          }
+                          updateStudent(student.id, patch);
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        {t("pay_next")}
+                      </label>
+                      <DatePickerField
+                        ariaLabel={t("pay_next")}
+                        placeholder="ДД.ММ.ГГГГ"
+                        value={effectiveNext}
+                        onChange={(newNext) => {
+                          updateStudent(student.id, { nextPayDue: newNext });
+                        }}
+                      />
+                    </div>
                   </div>
-                  {due ? <p className="mt-1 text-[11px] text-muted-foreground">{t("pay_next")}: {due}</p> : null}
+
+                  {!student.payDue && student.payAmount == null ? (
+                    <p className="mt-2 text-[11px] text-muted-foreground">
+                      💡 Авторасчет за месяц: {lessonsPerWeek} ур./нед. × 4 нед. × {student.price || 0} {cur} = {defaultAmt} {cur}/мес.
+                    </p>
+                  ) : null}
                 </li>
               );
             })}

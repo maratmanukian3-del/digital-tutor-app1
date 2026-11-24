@@ -224,6 +224,141 @@ const perks: Record<Language, { cards: string; hw: string; sched: string; cal: s
   de: { cards: "Schülerkarten, Kontakte und Materialien", hw: "Hausaufgaben mit Abgabedatum", sched: "Stundenplan pro Woche und Monat", cal: "Kalender mit Notizen", finBasic: "Zahlungen und Schulden unter Finanzen erfassen", finFull: "Zahlungskontrolle, Schulden und Auto-Markierung unter Finanzen", profile: "Tutorprofil und öffentliche Visitenkarte", analytics: "Einnahmenanalyse nach Tagen und Wochen", reminders: "Erinnerungen an Stunden und Zahlungstermine" },
 };
 
+export type FeatureComparison = {
+  feature: string;
+  free: string | boolean;
+  premium: string | boolean;
+  pro: string | boolean;
+};
+
+export type PlanComparison = {
+  title: string;
+  subtitle: string;
+  features: FeatureComparison[];
+};
+
+const comparisonData: Record<Language, PlanComparison> = {
+  ru: {
+    title: "Сравнение возможностей тарифов",
+    subtitle: "Полное распределение функций между Free, Premium и Premium Pro.",
+    features: [
+      { feature: "Лимит активных учеников", free: "До 3", premium: "До 7", pro: "Безлимит" },
+      { feature: "Карточки учеников, контакты и материалы", free: true, premium: true, pro: true },
+      { feature: "Домашние задания с датами сдачи", free: true, premium: true, pro: true },
+      { feature: "Расписание занятий на неделю и месяц", free: true, premium: true, pro: true },
+      { feature: "Календарь с заметками на любой день", free: true, premium: true, pro: true },
+      { feature: "Учёт оплат и задолженностей в «Финансах»", free: "Базовый", premium: "Полный", pro: "Полный" },
+      { feature: "Автоотметка оплат в «Финансах»", free: false, premium: true, pro: true },
+      { feature: "Профиль репетитора и страница-визитка", free: true, premium: true, pro: true },
+      { feature: "Аналитика доходов (графики по дням и неделям)", free: false, premium: false, pro: true },
+      { feature: "Напоминания репетитору об уроках (Push)", free: false, premium: false, pro: true },
+      { feature: "Напоминания о выставлении счетов за месяц", free: false, premium: false, pro: true },
+    ],
+  },
+  uk: {
+    title: "Порівняння можливостей тарифів",
+    subtitle: "Повний розподіл функцій між Free, Premium та Premium Pro.",
+    features: [
+      { feature: "Ліміт активних учнів", free: "До 3", premium: "До 7", pro: "Безліміт" },
+      { feature: "Картки учнів, контакти й матеріали", free: true, premium: true, pro: true },
+      { feature: "Домашні завдання з датами здачі", free: true, premium: true, pro: true },
+      { feature: "Розклад занять на тиждень і місяць", free: true, premium: true, pro: true },
+      { feature: "Календар із нотатками на будь-який день", free: true, premium: true, pro: true },
+      { feature: "Облік оплат і заборгованостей у «Фінансах»", free: "Базовий", premium: "Повний", pro: "Повний" },
+      { feature: "Автовідмітка оплат у «Фінансах»", free: false, premium: true, pro: true },
+      { feature: "Профіль репетитора і сторінка-візитка", free: true, premium: true, pro: true },
+      { feature: "Аналітика доходів (графіки за днями й тижнями)", free: false, premium: false, pro: true },
+      { feature: "Нагадування репетитору про уроки (Push)", free: false, premium: false, pro: true },
+      { feature: "Нагадування про виставлення рахунків", free: false, premium: false, pro: true },
+    ],
+  },
+  en: {
+    title: "Plan feature comparison",
+    subtitle: "Complete breakdown of features across Free, Premium, and Premium Pro.",
+    features: [
+      { feature: "Active student limit", free: "Up to 3", premium: "Up to 7", pro: "Unlimited" },
+      { feature: "Student records, contacts & materials", free: true, premium: true, pro: true },
+      { feature: "Homework with due dates", free: true, premium: true, pro: true },
+      { feature: "Weekly & monthly lesson schedule", free: true, premium: true, pro: true },
+      { feature: "Calendar with daily notes", free: true, premium: true, pro: true },
+      { feature: "Payment and debt tracking in Finances", free: "Basic", premium: "Full", pro: "Full" },
+      { feature: "Auto-marking in Finances", free: false, premium: true, pro: true },
+      { feature: "Tutor profile & public page", free: true, premium: true, pro: true },
+      { feature: "Income analytics (daily & weekly charts)", free: false, premium: false, pro: true },
+      { feature: "Tutor lesson reminders (Push)", free: false, premium: false, pro: true },
+      { feature: "Monthly billing & payment reminders", free: false, premium: false, pro: true },
+    ],
+  },
+  zh: {
+    title: "套餐功能对比",
+    subtitle: "Free、Premium 与 Premium Pro 的完整功能分布。",
+    features: [
+      { feature: "学生人数上限", free: "最多3人", premium: "最多7人", pro: "不限人数" },
+      { feature: "学生卡片、联系方式与资料", free: true, premium: true, pro: true },
+      { feature: "带截止日期的课后作业", free: true, premium: true, pro: true },
+      { feature: "按周和按月的课程安排", free: true, premium: true, pro: true },
+      { feature: "带笔记的日历功能", free: true, premium: true, pro: true },
+      { feature: "财务与欠款管理", free: "基础", premium: "完整", pro: "完整" },
+      { feature: "财务自动标记付款", free: false, premium: true, pro: true },
+      { feature: "教师个人资料与公开名片页", free: true, premium: true, pro: true },
+      { feature: "收入分析（按天和按周图表）", free: false, premium: false, pro: true },
+      { feature: "课程提醒通知 (Push)", free: false, premium: false, pro: true },
+      { feature: "月度收款提醒", free: false, premium: false, pro: true },
+    ],
+  },
+  fr: {
+    title: "Comparatif des forfaits",
+    subtitle: "Répartition complète des fonctionnalités entre Free, Premium et Premium Pro.",
+    features: [
+      { feature: "Limite d’élèves", free: "Jusqu’à 3", premium: "Jusqu’à 7", pro: "Illimité" },
+      { feature: "Fiches élèves, contacts et supports", free: true, premium: true, pro: true },
+      { feature: "Devoirs avec dates de remise", free: true, premium: true, pro: true },
+      { feature: "Planning des cours à la semaine et au mois", free: true, premium: true, pro: true },
+      { feature: "Calendrier avec notes", free: true, premium: true, pro: true },
+      { feature: "Suivi des paiements et dettes dans Finances", free: "De base", premium: "Complet", pro: "Complet" },
+      { feature: "Marquage automatique dans Finances", free: false, premium: true, pro: true },
+      { feature: "Profil du professeur et page publique", free: true, premium: true, pro: true },
+      { feature: "Analyse des revenus (graphiques par jour)", free: false, premium: false, pro: true },
+      { feature: "Rappels de cours au professeur (Push)", free: false, premium: false, pro: true },
+      { feature: "Rappels mensuels de facturation", free: false, premium: false, pro: true },
+    ],
+  },
+  es: {
+    title: "Comparación de planes",
+    subtitle: "Distribución completa de funciones entre Free, Premium y Premium Pro.",
+    features: [
+      { feature: "Límite de alumnos", free: "Hasta 3", premium: "Hasta 7", pro: "Ilimitado" },
+      { feature: "Fichas de alumnos, contactos y materiales", free: true, premium: true, pro: true },
+      { feature: "Tareas con fechas de entrega", free: true, premium: true, pro: true },
+      { feature: "Horario semanal y mensual", free: true, premium: true, pro: true },
+      { feature: "Calendario con notas", free: true, premium: true, pro: true },
+      { feature: "Registro de pagos y deudas en Finanzas", free: "Básico", premium: "Completo", pro: "Completo" },
+      { feature: "Marcado automático en Finanzas", free: false, premium: true, pro: true },
+      { feature: "Perfil del tutor y página pública", free: true, premium: true, pro: true },
+      { feature: "Análisis de ingresos por día y semana", free: false, premium: false, pro: true },
+      { feature: "Recordatorios de clases (Push)", free: false, premium: false, pro: true },
+      { feature: "Recordatorios mensuales de cobro", free: false, premium: false, pro: true },
+    ],
+  },
+  de: {
+    title: "Tarifvergleich",
+    subtitle: "Vollständige Funktionsverteilung zwischen Free, Premium und Premium Pro.",
+    features: [
+      { feature: "Schülerlimit", free: "Bis zu 3", premium: "Bis zu 7", pro: "Unbegrenzt" },
+      { feature: "Schülerkarten, Kontakte und Materialien", free: true, premium: true, pro: true },
+      { feature: "Hausaufgaben mit Abgabeterminen", free: true, premium: true, pro: true },
+      { feature: "Stundenplan pro Woche und Monat", free: true, premium: true, pro: true },
+      { feature: "Kalender mit Notizen", free: true, premium: true, pro: true },
+      { feature: "Zahlungs- und Schuldenüberblick unter Finanzen", free: "Basis", premium: "Vollständig", pro: "Vollständig" },
+      { feature: "Auto-Zahlungsmarkierung unter Finanzen", free: false, premium: true, pro: true },
+      { feature: "Tutorprofil und öffentliche Visitenkarte", free: true, premium: true, pro: true },
+      { feature: "Einnahmenanalyse nach Tagen und Wochen", free: false, premium: false, pro: true },
+      { feature: "Stundenerinnerungen für Lehrkräfte (Push)", free: false, premium: false, pro: true },
+      { feature: "Monatliche Zahlungserinnerungen", free: false, premium: false, pro: true },
+    ],
+  },
+};
+
 export function planContent(language: Language) {
   const c = copy[language];
   const k = perks[language];
@@ -233,5 +368,5 @@ export function planContent(language: Language) {
     { id: "premium", name: "Premium", tagline: c.premiumTag, month: 200, year: 2400, perks: [c.premiumLimit, ...base, k.finFull, k.profile], highlight: true, cta: c.premiumCta },
     { id: "pro", name: "Premium Pro", tagline: c.proTag, month: 350, year: 4200, perks: [c.proLimit, ...base, k.finFull, k.profile, k.analytics, k.reminders], cta: c.proCta },
   ];
-  return { copy: c, plans };
+  return { copy: c, plans, comparison: comparisonData[language] };
 }

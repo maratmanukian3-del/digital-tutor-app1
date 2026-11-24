@@ -106,17 +106,38 @@ function Index() {
   const [returning, setReturning] = useState<boolean | null>(null);
   useEffect(() => { setReturning(localStorage.getItem(RETURNING_ACCOUNT_KEY) === "true"); }, []);
   const entry = entryState({ ready: ready && returning !== null, returning: returning === true, signedIn: Boolean(account), askPassword: settings.askPassword, unlocked });
-  useEffect(() => {
-    if (entry === "dashboard") void navigate({ to: "/dashboard", replace: true });
-  }, [entry, navigate]);
+  const needsOnboarding = Boolean(account && !account.onboarded);
 
-  if (entry !== "landing") return (
-    <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-surface blur-2xl" />
-      <div className="relative px-6 py-6 font-display text-xl font-bold">Digital Tutor</div>
-      {entry === "signin" ? <AuthDialog initialMode="in" onClose={() => {}} /> : null}
-    </div>
-  );
+  useEffect(() => {
+    if (entry === "dashboard" && !authOpen && !needsOnboarding) {
+      void navigate({ to: "/dashboard", replace: true });
+    }
+  }, [entry, authOpen, needsOnboarding, navigate]);
+
+  if (needsOnboarding) {
+    return (
+      <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-surface blur-2xl" />
+        <div className="relative px-6 py-6 font-display text-xl font-bold">Digital Tutor</div>
+        <AuthDialog onClose={() => {}} />
+      </div>
+    );
+  }
+
+  if (entry !== "landing") {
+    return (
+      <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-surface blur-2xl" />
+        <div className="relative px-6 py-6 font-display text-xl font-bold">Digital Tutor</div>
+        {entry === "signin" || authOpen ? (
+          <AuthDialog
+            initialMode={authOpen && !account ? "up" : "in"}
+            onClose={() => setAuthOpen(false)}
+          />
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">

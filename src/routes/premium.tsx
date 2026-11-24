@@ -32,7 +32,7 @@ export const Route = createFileRoute("/premium")({
 
 function PremiumPage() {
   const { settings } = useSettings();
-  const { copy: c, plans } = planContent(settings.language);
+  const { copy: c, plans, comparison } = planContent(settings.language);
   const locale = LOCALES[settings.language];
   const { sub, subscribe, cancel } = useSubscription();
   const [period, setPeriod] = useState<"month" | "year">("month");
@@ -156,6 +156,86 @@ function PremiumPage() {
               </div>
             );
           })}
+        </section>
+
+        <section className="animate-rise mt-16" style={{ animationDelay: "0.4s" }}>
+          <div className="text-center">
+            <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+              {comparison.title}
+            </h2>
+            <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
+              {comparison.subtitle}
+            </p>
+          </div>
+
+          <div className="mt-8 overflow-hidden rounded-3xl bg-surface ring-1 ring-border">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border/80 bg-background/50">
+                    <th className="p-4 sm:p-5 font-semibold text-muted-foreground w-2/5">
+                      {c.title}
+                    </th>
+                    <th className="p-4 sm:p-5 text-center font-bold">Free</th>
+                    <th className="p-4 sm:p-5 text-center font-bold text-accent">Premium</th>
+                    <th className="p-4 sm:p-5 text-center font-bold text-accent">Premium Pro</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {comparison.features.map((row, idx) => (
+                    <tr key={idx} className="transition-colors hover:bg-accent/5">
+                      <td className="p-4 sm:p-5 font-medium text-foreground">{row.feature}</td>
+                      <td className="p-4 sm:p-5 text-center">
+                        {typeof row.free === "boolean" ? (
+                          row.free ? (
+                            <span className="inline-flex size-6 items-center justify-center rounded-full bg-accent/15 text-accent mx-auto">
+                              <Check className="size-3.5" />
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground/40 font-semibold select-none">—</span>
+                          )
+                        ) : (
+                          <span className="inline-block rounded-full bg-background px-3 py-1 text-xs font-semibold ring-1 ring-border">
+                            {row.free}
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-4 sm:p-5 text-center bg-accent/[0.02]">
+                        {typeof row.premium === "boolean" ? (
+                          row.premium ? (
+                            <span className="inline-flex size-6 items-center justify-center rounded-full bg-accent/15 text-accent mx-auto">
+                              <Check className="size-3.5" />
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground/40 font-semibold select-none">—</span>
+                          )
+                        ) : (
+                          <span className="inline-block rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent">
+                            {row.premium}
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-4 sm:p-5 text-center">
+                        {typeof row.pro === "boolean" ? (
+                          row.pro ? (
+                            <span className="inline-flex size-6 items-center justify-center rounded-full bg-accent/20 text-accent mx-auto">
+                              <Check className="size-3.5" />
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground/40 font-semibold select-none">—</span>
+                          )
+                        ) : (
+                          <span className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">
+                            {row.pro}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         <p className="mt-8 text-center text-xs text-muted-foreground">

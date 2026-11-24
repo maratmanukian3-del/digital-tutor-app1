@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { buildPoints, currentDueDate, earnedIncome, isPaymentPaid, paymentAmount, rangeIncome, recordLesson, studentDebt, sumMoney, type Student } from "./tutor-data";
+import { addMonthsToIso, buildPoints, currentDueDate, defaultMonthlyAmount, earnedIncome, isPaymentPaid, nextPaymentDate, paymentAmount, rangeIncome, recordLesson, studentDebt, sumMoney, type Student } from "./tutor-data";
 
 const student = (patch: Partial<Student> = {}): Student => ({
   id: "s1", name: "Тест", age: 12, level: "", price: 200, time: "12:00",
@@ -53,10 +53,27 @@ describe("Financial regression rules", () => {
     expect(earnedIncome([recordLesson(student({ weekdays: [] }), true, day)], day, day, day)).toBe(200);
   });
   test("a 200 overdue payment becomes zero debt after marking paid", () => {
-    const s = student({ payDue: "2026-06-01" });
+    const s = student({ payDue: "2026-06-01", payAmount: 200 });
     expect(studentDebt(s, date("2026-06-02"))).toBe(200);
     expect(studentDebt({ ...s, paidUntil: "2026-06-01" }, date("2026-06-02"))).toBe(0);
     expect(studentDebt(s, date("2026-06-01"))).toBe(0);
+  });
+  test("automatic monthly payment calculation: 1 lesson/week at 100 грн equals 400 грн", () => {
+    const s = student({ price: 100, weekdays: [1], payAmount: undefined });
+    expect(paymentAmount(s)).toBe(400);
+  });
+  test("marking 2026-11-14 paid calculates next payment date as 2026-12-14", () => {
+    const s = student({ payDue: "2026-11-14", paidUntil: "2026-11-14" });
+    expect(nextPaymentDate(s, date("2026-11-20"))).toBe("2026-12-14");
+  });
+  test("addMonthsToIso calculates future payment dates correctly", () => {
+    expect(addMonthsToIso("2026-06-24", 1)).toBe("2026-07-24");
+    expect(addMonthsToIso("2026-06-24", 2)).toBe("2026-08-24");
+  });
+  test("custom nextPayDue for 2 months keeps student paid during the prepaid period", () => {
+    const s = student({ payDue: "2026-06-24", nextPayDue: "2026-08-24", paidUntil: "2026-06-24" });
+    expect(nextPaymentDate(s, date("2026-07-10"))).toBe("2026-08-24");
+    expect(isPaymentPaid(s, date("2026-07-10"))).toBe(true);
   });
   test("January 31 repeats February 28 and then March 31", () => {
     const s = student({ payDue: "2026-01-31" });

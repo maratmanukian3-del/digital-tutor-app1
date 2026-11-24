@@ -9,6 +9,9 @@ import {
 } from "react";
 import { useSettings } from "./app-settings";
 import { useSubscription } from "./subscription";
+import type { StudentFile } from "./file-storage";
+
+export type { StudentFile };
 
 export type Student = {
   id: string;
@@ -40,17 +43,36 @@ export type Student = {
   payAmount?: number;
   /** Дата платежа, который отмечен как оплаченный */
   paidUntil?: string;
+  /** Дата следующей оплаты (может задаваться вручную репетитором, например при оплате за 2+ мес) */
+  nextPayDue?: string;
   /** ISO дата начала занятий */
   since?: string;
+  /** Прикрепленные файлы учебников, электронных книг и методичек */
+  files?: StudentFile[];
 };
 
 function daysInMonth(y: number, m: number): number {
   return new Date(y, m + 1, 0).getDate();
 }
 
-/** Сумма ежемесячной оплаты (по умолчанию — цена урока) */
+/** Дни недели ученика с поддержкой старого одиночного поля */
+export function studentWeekdays(s: Student): number[] {
+  if (Array.isArray(s.weekdays)) return [...new Set(s.weekdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
+  return s.weekday != null && s.weekday >= 0 && s.weekday <= 6 ? [s.weekday] : [];
+}
+
+/** Расчет ежемесячной суммы по умолчанию (кол-во уроков в неделю × 4 недели × цена урока) */
+export function defaultMonthlyAmount(s: Student): number {
+  const days = studentWeekdays(s).length;
+  const lessonsPerWeek = days > 0 ? days : 1;
+  const lessonsPerMonth = lessonsPerWeek * 4;
+  return money(lessonsPerMonth * (s.price || 0));
+}
+
+/** Сумма ежемесячной оплаты (заданная вручную или автоматический расчет: уроки/нед × 4) */
 export function paymentAmount(s: Student): number {
-  return money(s.payAmount ?? s.price);
+  if (s.payAmount != null) return money(s.payAmount);
+  return defaultMonthlyAmount(s);
 }
 
 /** Актуальная дата оплаты в текущем цикле (последняя наступившая или будущая базовая) */
@@ -68,14 +90,44 @@ export function currentDueDate(s: Student, now = new Date()): string | null {
   return iso(cur);
 }
 
-/** Оплачен ли текущий месяц */
+/** Добавить указанное количество месяцев к ISO дате с сохранением дня */
+export function addMonthsToIso(isoDate: string, months: number): string {
+  const d = new Date(`${isoDate}T00:00:00`);
+  if (!Number.isFinite(d.getTime())) return isoDate;
+  const baseDay = d.getDate();
+  const totalMonths = d.getFullYear() * 12 + d.getMonth() + months;
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonth = ((totalMonths % 12) + 12) % 12;
+  const targetDay = Math.min(baseDay, daysInMonth(targetYear, targetMonth));
+  const res = new Date(targetYear, targetMonth, targetDay);
+  return iso(res);
+}
+
+/** Дата следующей оплаты (в следующем месячном цикле или заданная вручную репетитором) */
+export function nextPaymentDate(s: Student, now = new Date()): string | null {
+  if (s.nextPayDue) return s.nextPayDue;
+  const due = currentDueDate(s, now);
+  if (!due || !s.payDue) return null;
+  return addMonthsToIso(due, 1);
+}
+
+/** Оплачен ли текущий месяц / период */
 export function isPaymentPaid(s: Student, now = new Date()): boolean {
+  if (s.nextPayDue && s.paidUntil) {
+    const today = iso(now);
+    if (today <= s.nextPayDue) return true;
+  }
   const due = currentDueDate(s, now);
   return !!due && s.paidUntil === due;
 }
 
 /** Дата оплаты прошла, а платежа нет */
 export function isPaymentOverdue(s: Student, now = new Date()): boolean {
+  if (s.nextPayDue && s.paidUntil) {
+    const today = iso(now);
+    if (today <= s.nextPayDue) return false;
+    return s.nextPayDue < today;
+  }
   const due = currentDueDate(s, now);
   if (!due) return false;
   return !isPaymentPaid(s, now) && due < iso(now);
@@ -84,13 +136,6 @@ export function isPaymentOverdue(s: Student, now = new Date()): boolean {
 /** Долг ученика: сумма просроченного платежа */
 export function studentDebt(s: Student, now = new Date()): number {
   return isPaymentOverdue(s, now) ? paymentAmount(s) : 0;
-}
-
-
-/** Дни недели ученика с поддержкой старого одиночного поля */
-export function studentWeekdays(s: Student): number[] {
-  if (Array.isArray(s.weekdays)) return [...new Set(s.weekdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
-  return s.weekday != null && s.weekday >= 0 && s.weekday <= 6 ? [s.weekday] : [];
 }
 
 export const NEW_STUDENT_DAYS = 30;

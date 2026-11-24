@@ -10,3 +10,11 @@ test("an unconfirmed email must request confirmation rather than report a wrong 
 test("breached-password rejection is distinct from invalid credentials", () => {
   assert.notEqual(accountError({ code: "weak_password" }, "ru"), accountError({ code: "invalid_credentials" }, "ru"));
 });
+test("identifies already registered email by message as well as code", () => {
+  assert.equal(accountError({ message: "User already registered" }, "ru"), resetCopy("ru").exists);
+  assert.equal(accountError({ code: "user_already_exists" }, "ru"), resetCopy("ru").exists);
+});
+test("identifies invalid email format and short password", () => {
+  assert.ok(accountError({ message: "Unable to validate email address: invalid format" }, "ru").includes("email"));
+  assert.ok(accountError({ message: "Password should be at least 6 characters" }, "ru").includes("6"));
+});
