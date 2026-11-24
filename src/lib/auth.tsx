@@ -41,6 +41,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setRecovery(false);
         } else {
           setUser(data.user);
+          if (data.user) {
+            sessionStorage.setItem("tutorflow.unlocked", data.user.id);
+            localStorage.setItem("digital-tutor.returning-account", "true");
+          }
           setRecovery(
             Boolean(
               data.user &&
@@ -83,6 +87,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             event === "SIGNED_IN" || event === "USER_UPDATED") {
           setUser(session?.user ?? null);
           setLoading(false);
+          if (session?.user) {
+            sessionStorage.setItem("tutorflow.unlocked", session.user.id);
+            localStorage.setItem("digital-tutor.returning-account", "true");
+          }
         }
       });
 

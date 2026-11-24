@@ -14,6 +14,7 @@ type Ctx = {
   signedOut: boolean;
   signUp: (email: string, password: string) => Promise<boolean>;
   signIn: (email: string, password: string) => Promise<boolean>;
+  resendVerification: (email: string) => Promise<void>;
   markOnboarded: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -176,6 +177,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           }
           throw err;
         }
+      },
+      resendVerification: async (email: string) => {
+        const trimmedEmail = email.trim().toLowerCase();
+        const { error } = await supabase.auth.resend({
+          type: "signup",
+          email: trimmedEmail,
+          options: { emailRedirectTo: window.location.origin },
+        });
+        if (error) throw error;
       },
       markOnboarded: async () => {
         if (!user) return;

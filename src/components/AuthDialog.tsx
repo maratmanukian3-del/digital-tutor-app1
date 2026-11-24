@@ -53,7 +53,7 @@ export function AuthDialog({
   initialMode?: "in" | "up";
 }) {
   const { t, settings } = useSettings();
-  const { account, signUp, signIn, markOnboarded } = useAccount();
+  const { account, signUp, signIn, resendVerification, markOnboarded } = useAccount();
 
   const { profile, update, loaded } = useProfile();
   const navigate = useNavigate();
@@ -61,7 +61,9 @@ export function AuthDialog({
 
   const copy = resetCopy(settings.language);
   const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false);
   const [message, setMessage] = useState("");
+  const [canResend, setCanResend] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [step, setStep] = useState<"auth" | "onboarding">(
     account && !account.onboarded ? "onboarding" : "auth",
@@ -159,6 +161,7 @@ export function AuthDialog({
         setError(null);
         if (!signedIn) {
           setMessage(copy.verify);
+          setCanResend(true);
           return;
         }
         setStep("onboarding");
@@ -171,10 +174,36 @@ export function AuthDialog({
           setStep("onboarding");
         }
       }
-    } catch (err) {
-      setError(accountError(err, settings.language));
+    } catch (err: unknown) {
+      const errText = accountError(err, settings.language);
+      setError(errText);
+      const isUnconfirmed =
+        (err && typeof err === "object" && "code" in err && (err as { code: string }).code === "email_not_confirmed") ||
+        (errText && errText === copy.verify);
+      if (isUnconfirmed) {
+        setCanResend(true);
+      }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleResend = async () => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) return;
+    setResending(true);
+    setError(null);
+    try {
+      await resendVerification(trimmedEmail);
+      setMessage(
+        settings.language === "uk"
+          ? "Нове посилання для підтвердження надіслано на вашу пошту!"
+          : "Новая ссылка для подтверждения отправлена на вашу почту!",
+      );
+    } catch (err: unknown) {
+      setError(accountError(err, settings.language));
+    } finally {
+      setResending(false);
     }
   };
 
@@ -421,9 +450,36 @@ export function AuthDialog({
         ) : null}
 
         {message && (
-          <p role="status" className="rounded-xl border border-accent/30 bg-accent/10 p-3 text-xs text-accent">
-            {message}
-          </p>
+          <div className="space-y-2">
+            <p role="status" className="rounded-xl border border-accent/30 bg-accent/10 p-3 text-xs text-accent">
+              {message}
+            </p>
+            {canResend && (
+              <button
+                type="button"
+                disabled={resending}
+                onClick={handleResend}
+                className="w-full text-center text-xs font-semibold text-accent hover:underline disabled:opacity-50"
+              >
+                {resending
+                  ? (settings.language === "uk" ? "Надсилаємо..." : "Отправляем...")
+                  : (settings.language === "uk" ? "Надіслати посилання повторно" : "Отправить ссылку повторно")}
+              </button>
+            )}
+          </div>
+        )}
+
+        {canResend && !message && (
+          <button
+            type="button"
+            disabled={resending}
+            onClick={handleResend}
+            className="w-full text-center text-xs font-semibold text-accent hover:underline disabled:opacity-50"
+          >
+            {resending
+              ? (settings.language === "uk" ? "Надсилаємо..." : "Отправляем...")
+              : (settings.language === "uk" ? "Отправить ссылку повторно" : "Отправить ссылку повторно")}
+          </button>
         )}
 
         <Button
