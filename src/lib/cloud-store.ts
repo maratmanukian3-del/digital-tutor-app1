@@ -85,13 +85,19 @@ export function useCloudState<T>(key: string, initial: T) {
       const json = JSON.parse(JSON.stringify(next)) as Json;
       // Preserve write order; rapid edits must not restore an older value.
       pendingRef.current = pendingRef.current.catch(() => undefined).then(async () => {
-        const { error } =
-          key === "tutorflow.profile.v1" || key === "tutorflow.settings"
-            ? await supabase.from("profiles").update(key === "tutorflow.profile.v1" ? { profile: json } : { settings: json }).eq("id", id)
-            : await supabase.from("user_data").upsert({ user_id: id, key, value: json, updated_at: new Date().toISOString() });
-        if (error) throw error;
+        try {
+          const { error } =
+            key === "tutorflow.profile.v1" || key === "tutorflow.settings"
+              ? await supabase.from("profiles").update(key === "tutorflow.profile.v1" ? { profile: json } : { settings: json }).eq("id", id)
+              : await supabase.from("user_data").upsert({ user_id: id, key, value: json, updated_at: new Date().toISOString() });
+          if (error) {
+            console.warn("Cloud save warning:", error.message || error.code);
+          }
+        } catch (saveError) {
+          console.warn("Cloud save ignored:", saveError);
+        }
       });
-      void pendingRef.current.catch((error) => console.error("Cloud save failed", error.code));
+      void pendingRef.current.catch((error) => console.error("Cloud save failed", error?.code));
     }
     return next;
   }, [key]);

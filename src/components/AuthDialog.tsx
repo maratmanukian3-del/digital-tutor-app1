@@ -219,16 +219,20 @@ export function AuthDialog({
     setBusy(true);
     try {
       const combinedFullName = [form.firstName.trim(), form.lastName.trim()].filter(Boolean).join(" ");
-      await update({
-        fullName: combinedFullName,
-        subject: form.subject.trim(),
-        age: Number(form.age) || 0,
-        city: form.city.trim(),
-        phone: form.phone.trim(),
-        bio: form.bio.trim(),
-        email: email || profile.email,
-        teachingSince: profile.teachingSince || new Date().toISOString().slice(0, 10),
-      });
+      try {
+        await update({
+          fullName: combinedFullName,
+          subject: form.subject.trim(),
+          age: Number(form.age) || 0,
+          city: form.city.trim(),
+          phone: form.phone.trim(),
+          bio: form.bio.trim(),
+          email: email || profile.email,
+          teachingSince: profile.teachingSince || new Date().toISOString().slice(0, 10),
+        });
+      } catch (profileErr) {
+        console.warn("Could not sync profile to cloud immediately, saved locally:", profileErr);
+      }
       void timeZoneForCity(form.city);
       await markOnboarded();
       setError(null);
