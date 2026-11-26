@@ -218,7 +218,7 @@
 }
 
 @utility animate-rise {
-  animation: fade-in-up 0.7s var(--ease-out-expo) both;
+  animation: fade-in-up 0.35s var(--ease-out-expo) both;
 }
 
 @utility animate-hero-glow {

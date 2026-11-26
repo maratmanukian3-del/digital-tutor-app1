@@ -1,16 +1,12 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
 
+import { useAuth } from "./auth";
+import { generateProfileId, isSixDigitProfileId } from "./admin-logic";
 import { useCloudState } from "./cloud-store";
+import { syncUserWithDirectory } from "./directory-client";
 
 export type Profile = {
+  profileId: string;
   nickname: string;
   fullName: string;
   /** Предмет, который преподаёт репетитор */
@@ -40,6 +36,7 @@ export type Profile = {
 };
 
 const DEFAULT_PROFILE: Profile = {
+  profileId: "",
   nickname: "",
   fullName: "",
   subject: "",
@@ -75,12 +72,79 @@ type Ctx = {
 const ProfileContext = createContext<Ctx | null>(null);
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const { value: profile, save, flush, loaded } = useCloudState(STORAGE_KEY, DEFAULT_PROFILE);
-  const update = useCallback(async (patch: Partial<Profile>) => { save(prev => ({ ...prev, ...patch })); await flush(); }, [save, flush]);
-  const bump = useCallback((key: "views" | "clicks") => { save(prev => ({ ...prev, [key]: (Number(prev[key]) || 0) + 1 })); }, [save]);
-  const reset = useCallback(() => { save(DEFAULT_PROFILE); }, [save]);
+  const { user } = useAuth();
+  const { value: rawProfile, save, flush, loaded } = useCloudState(STORAGE_KEY, DEFAULT_PROFILE);
 
-  const value = useMemo<Ctx>(() => ({ profile, loaded, update, bump, reset }), [profile, loaded, update, bump, reset]);
+  const computedProfileId = user?.id ? generateProfileId(user.id) : "";
+  const profile = useMemo<Profile>(
+    () => ({
+      ...rawProfile,
+      profileId: isSixDigitProfileId(rawProfile.profileId)
+        ? rawProfile.profileId
+        : computedProfileId,
+    }),
+    [rawProfile, computedProfileId],
+  );
+
+  useEffect(() => {
+    if (!loaded || !user?.id || !user.email) return;
+    if (!isSixDigitProfileId(rawProfile.profileId) && computedProfileId) {
+      save((prev) => ({ ...prev, profileId: computedProfileId }));
+    }
+    void syncUserWithDirectory({
+      userId: user.id,
+      email: user.email,
+      fullName: profile.fullName,
+      subject: profile.subject,
+      city: profile.city,
+    });
+  }, [
+    loaded,
+    user?.id,
+    user?.email,
+    rawProfile.profileId,
+    computedProfileId,
+    profile.fullName,
+    profile.subject,
+    profile.city,
+    save,
+  ]);
+
+  const update = useCallback(
+    async (patch: Partial<Profile>) => {
+      const next = save((prev) => ({
+        ...prev,
+        ...patch,
+        profileId: isSixDigitProfileId(prev.profileId) ? prev.profileId : computedProfileId,
+      }));
+      await flush();
+      if (user?.id && user.email) {
+        void syncUserWithDirectory({
+          userId: user.id,
+          email: user.email,
+          fullName: next.fullName,
+          subject: next.subject,
+          city: next.city,
+        });
+      }
+    },
+    [save, flush, computedProfileId, user?.id, user?.email],
+  );
+
+  const bump = useCallback(
+    (key: "views" | "clicks") => {
+      save((prev) => ({ ...prev, [key]: (Number(prev[key]) || 0) + 1 }));
+    },
+    [save],
+  );
+  const reset = useCallback(() => {
+    save({ ...DEFAULT_PROFILE, profileId: computedProfileId });
+  }, [save, computedProfileId]);
+
+  const value = useMemo<Ctx>(
+    () => ({ profile, loaded, update, bump, reset }),
+    [profile, loaded, update, bump, reset],
+  );
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }
 

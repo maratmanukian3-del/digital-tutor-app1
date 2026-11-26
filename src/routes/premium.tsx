@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Sparkles } from "lucide-react";
+import { Check, Lock, Sparkles } from "lucide-react";
 import { useState } from "react";
 
+import { SubscriptionNoticeBanner } from "@/components/SubscriptionNoticeBanner";
 import { useSettings } from "@/lib/app-settings";
 import { useSubscription } from "@/lib/subscription";
 import { planContent } from "@/lib/plan-content";
@@ -31,18 +32,19 @@ export const Route = createFileRoute("/premium")({
 });
 
 function PremiumPage() {
-  const { settings } = useSettings();
+  const { settings, t } = useSettings();
   const { copy: c, plans, comparison } = planContent(settings.language);
   const locale = LOCALES[settings.language];
-  const { sub, subscribe, cancel } = useSubscription();
+  const { sub, subscribe, cancel, isLockedByAdmin } = useSubscription();
   const [period, setPeriod] = useState<"month" | "year">("month");
+  const [mobileCompPlan, setMobileCompPlan] = useState<"free" | "premium" | "pro">("premium");
   const activePlan = plans.find((p) => p.id === sub.plan);
   const until = sub.expiresAt ? new Date(sub.expiresAt).toLocaleDateString(locale) : null;
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
-
-      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      <main className="mx-auto max-w-6xl px-3.5 py-8 sm:px-6 sm:py-16">
+        <SubscriptionNoticeBanner showPremiumLink={false} />
         <div className="animate-rise text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
             <Sparkles className="size-3.5" /> Premium
@@ -58,13 +60,22 @@ function PremiumPage() {
         <div className="animate-rise mx-auto mt-6 flex w-fit max-w-full flex-wrap items-center justify-center gap-3 rounded-2xl bg-surface px-5 py-3 text-sm ring-1 ring-border">
           <span className="text-muted-foreground">{c.current}:</span>
           <span className="font-display font-bold text-accent">{activePlan?.name ?? "Free"}</span>
-          {until ? (
+          {sub.plan !== "free" && sub.lifetime ? (
+            <span className="text-xs text-muted-foreground">{t("sub_lifetime")}</span>
+          ) : until ? (
             <span className="text-xs text-muted-foreground">
-              {c.until} {until} · {sub.period === "year" ? c.year : c.month}
+              {c.until} {until}
+              {sub.grantedByAdmin ? "" : ` · ${sub.period === "year" ? c.year : c.month}`}
             </span>
           ) : null}
-          {sub.plan !== "free" ? (
-            <Button variant="ghost"
+          {sub.grantedByAdmin && sub.plan !== "free" ? (
+            <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+              {t("sub_granted_admin")}
+            </span>
+          ) : null}
+          {sub.plan !== "free" && !sub.grantedByAdmin ? (
+            <Button
+              variant="ghost"
               onClick={cancel}
               className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
             >
@@ -72,13 +83,20 @@ function PremiumPage() {
             </Button>
           ) : null}
         </div>
+        {isLockedByAdmin ? (
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+            <Lock className="size-3.5 text-accent" />
+            {t("sub_locked_admin")}
+          </p>
+        ) : null}
 
         <div
           className="animate-rise mx-auto mt-8 flex w-fit rounded-full bg-surface p-1 ring-1 ring-border"
           style={{ animationDelay: "0.1s" }}
         >
           {(["month", "year"] as const).map((p) => (
-            <Button variant="ghost"
+            <Button
+              variant="ghost"
               key={p}
               onClick={() => setPeriod(p)}
               className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
@@ -98,10 +116,8 @@ function PremiumPage() {
             return (
               <div
                 key={plan.id}
-                className={`animate-rise flex h-full flex-col rounded-3xl p-7 ring-1 sm:p-8 ${
-                  plan.highlight
-                    ? "bg-surface ring-2 ring-accent"
-                    : "bg-surface ring-border"
+                className={`animate-rise flex h-full flex-col rounded-3xl p-5 ring-1 sm:p-8 ${
+                  plan.highlight ? "bg-surface ring-2 ring-accent" : "bg-surface ring-border"
                 }`}
                 style={{ animationDelay: `${0.15 * (i + 1)}s` }}
               >
@@ -140,25 +156,35 @@ function PremiumPage() {
                   ))}
                 </ul>
 
-                <Button variant="ghost"
+                <Button
+                  variant="ghost"
                   onClick={() => subscribe(plan.id, period)}
-                  disabled={sub.plan === plan.id && (plan.id === "free" || sub.period === period)}
+                  disabled={
+                    isLockedByAdmin ||
+                    (sub.plan === plan.id && (plan.id === "free" || sub.period === period))
+                  }
                   className={`mt-8 w-full rounded-full px-6 py-3 text-sm font-semibold transition-opacity ${
                     sub.plan === plan.id
                       ? "cursor-default border border-accent/50 bg-accent/10 text-accent"
-                      : plan.id === "free"
-                        ? "border border-border text-muted-foreground hover:bg-accent/10"
-                        : "bg-accent text-accent-foreground hover:opacity-90"
+                      : isLockedByAdmin
+                        ? "cursor-not-allowed border border-border/70 bg-background/40 text-muted-foreground opacity-60"
+                        : plan.id === "free"
+                          ? "border border-border text-muted-foreground hover:bg-accent/10"
+                          : "bg-accent text-accent-foreground hover:opacity-90"
                   }`}
                 >
-                  {sub.plan === plan.id ? `✓ ${c.active}` : plan.cta}
+                  {sub.plan === plan.id
+                    ? `✓ ${c.active}`
+                    : isLockedByAdmin
+                      ? t("sub_locked_btn")
+                      : plan.cta}
                 </Button>
               </div>
             );
           })}
         </section>
 
-        <section className="animate-rise mt-16" style={{ animationDelay: "0.4s" }}>
+        <section className="animate-rise mt-12 sm:mt-16" style={{ animationDelay: "0.4s" }}>
           <div className="text-center">
             <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
               {comparison.title}
@@ -168,7 +194,60 @@ function PremiumPage() {
             </p>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-3xl bg-surface ring-1 ring-border">
+          {/* Mobile plan-tabbed feature comparison */}
+          <div className="mt-6 sm:hidden">
+            <div className="grid grid-cols-3 gap-1 rounded-2xl bg-surface p-1 ring-1 ring-border">
+              {(
+                [
+                  { id: "free", label: "Free" },
+                  { id: "premium", label: "Premium" },
+                  { id: "pro", label: "Premium Pro" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setMobileCompPlan(tab.id)}
+                  className={`min-h-10 rounded-xl px-2 text-xs font-bold transition-colors ${
+                    mobileCompPlan === tab.id
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <ul className="mt-3 divide-y divide-border/60 rounded-2xl bg-surface px-4 ring-1 ring-border">
+              {comparison.features.map((row, idx) => {
+                const val = row[mobileCompPlan];
+                return (
+                  <li key={idx} className="flex items-center justify-between gap-3 py-3.5 text-sm">
+                    <span className="font-medium text-foreground">{row.feature}</span>
+                    <span className="shrink-0">
+                      {typeof val === "boolean" ? (
+                        val ? (
+                          <span className="inline-flex size-6 items-center justify-center rounded-full bg-accent/15 text-accent">
+                            <Check className="size-3.5" />
+                          </span>
+                        ) : (
+                          <span className="font-semibold text-muted-foreground/40 select-none">
+                            —
+                          </span>
+                        )
+                      ) : (
+                        <span className="inline-block rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent">
+                          {val}
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div className="mt-8 hidden overflow-hidden rounded-3xl bg-surface ring-1 ring-border sm:block">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-sm">
                 <thead>
@@ -192,7 +271,9 @@ function PremiumPage() {
                               <Check className="size-3.5" />
                             </span>
                           ) : (
-                            <span className="text-muted-foreground/40 font-semibold select-none">—</span>
+                            <span className="text-muted-foreground/40 font-semibold select-none">
+                              —
+                            </span>
                           )
                         ) : (
                           <span className="inline-block rounded-full bg-background px-3 py-1 text-xs font-semibold ring-1 ring-border">
@@ -207,7 +288,9 @@ function PremiumPage() {
                               <Check className="size-3.5" />
                             </span>
                           ) : (
-                            <span className="text-muted-foreground/40 font-semibold select-none">—</span>
+                            <span className="text-muted-foreground/40 font-semibold select-none">
+                              —
+                            </span>
                           )
                         ) : (
                           <span className="inline-block rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent">
@@ -222,7 +305,9 @@ function PremiumPage() {
                               <Check className="size-3.5" />
                             </span>
                           ) : (
-                            <span className="text-muted-foreground/40 font-semibold select-none">—</span>
+                            <span className="text-muted-foreground/40 font-semibold select-none">
+                              —
+                            </span>
                           )
                         ) : (
                           <span className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">
@@ -238,9 +323,7 @@ function PremiumPage() {
           </div>
         </section>
 
-        <p className="mt-8 text-center text-xs text-muted-foreground">
-          {c.note}
-        </p>
+        <p className="mt-8 text-center text-xs text-muted-foreground">{c.note}</p>
       </main>
     </div>
   );

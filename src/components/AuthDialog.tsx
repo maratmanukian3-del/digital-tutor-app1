@@ -68,9 +68,7 @@ export function AuthDialog({
   const [step, setStep] = useState<"auth" | "onboarding">(
     account && !account.onboarded ? "onboarding" : "auth",
   );
-  const [mode, setMode] = useState<"in" | "up">(
-    initialMode ?? (account ? "in" : "up"),
-  );
+  const [mode, setMode] = useState<"in" | "up">(initialMode ?? (account ? "in" : "up"));
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState(account?.email ?? "");
   const [password, setPassword] = useState("");
@@ -78,11 +76,13 @@ export function AuthDialog({
   const [error, setError] = useState<string | null>(null);
 
   // Automatically switch to onboarding step if an account is present but not onboarded yet
+  const accountId = account?.id;
+  const accountOnboarded = account?.onboarded;
   useEffect(() => {
-    if (account && !account.onboarded) {
+    if (accountId && !accountOnboarded) {
       setStep("onboarding");
     }
-  }, [account?.id, account?.onboarded]);
+  }, [accountId, accountOnboarded]);
 
   const splitFullName = (name?: string) => {
     const parts = (name || "").trim().split(/\s+/);
@@ -106,7 +106,19 @@ export function AuthDialog({
   });
 
   useEffect(() => {
-    if (step !== "onboarding" || !loaded) return;
+    setForm({
+      firstName: "",
+      lastName: "",
+      subject: "",
+      age: "",
+      city: "",
+      phone: "",
+      bio: "",
+    });
+  }, [account?.id]);
+
+  useEffect(() => {
+    if (step !== "onboarding" || !loaded || !account?.id) return;
     const { firstName, lastName } = splitFullName(profile.fullName);
     setForm((prev) => ({
       firstName: prev.firstName || firstName,
@@ -117,7 +129,7 @@ export function AuthDialog({
       phone: prev.phone || profile.phone,
       bio: prev.bio || profile.bio,
     }));
-  }, [step, loaded, profile]);
+  }, [step, loaded, account?.id, profile]);
 
   const finish = async () => {
     await router.preloadRoute({ to: "/dashboard" });
@@ -131,24 +143,16 @@ export function AuthDialog({
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      return setError(settings.language === "uk" ? "Введіть email" : "Введите email");
+      return setError(t("auth_enter_email"));
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      return setError(
-        settings.language === "uk"
-          ? "Некоректний формат email (приклад: name@example.com)"
-          : "Некорректный формат email (пример: name@example.com)",
-      );
+      return setError(t("auth_bad_email"));
     }
     if (!password) {
-      return setError(settings.language === "uk" ? "Введіть пароль" : "Введите пароль");
+      return setError(t("auth_enter_pw"));
     }
     if (mode === "up" && password.length < 6) {
-      return setError(
-        settings.language === "uk"
-          ? `Пароль має містити щонайменше 6 символів (зараз ${password.length})`
-          : `Пароль должен содержать минимум 6 символов (сейчас ${password.length})`,
-      );
+      return setError(t("auth_pw_min_err").replace("{n}", String(password.length)));
     }
     if (mode === "up" && !policy) {
       return setError(t("auth_policy_required"));
@@ -178,7 +182,10 @@ export function AuthDialog({
       const errText = accountError(err, settings.language);
       setError(errText);
       const isUnconfirmed =
-        (err && typeof err === "object" && "code" in err && (err as { code: string }).code === "email_not_confirmed") ||
+        (err &&
+          typeof err === "object" &&
+          "code" in err &&
+          (err as { code: string }).code === "email_not_confirmed") ||
         (errText && errText === copy.verify);
       if (isUnconfirmed) {
         setCanResend(true);
@@ -195,11 +202,7 @@ export function AuthDialog({
     setError(null);
     try {
       await resendVerification(trimmedEmail);
-      setMessage(
-        settings.language === "uk"
-          ? "Нове посилання для підтвердження надіслано на вашу пошту!"
-          : "Новая ссылка для подтверждения отправлена на вашу почту!",
-      );
+      setMessage(t("auth_resent"));
     } catch (err: unknown) {
       setError(accountError(err, settings.language));
     } finally {
@@ -210,15 +213,13 @@ export function AuthDialog({
   const submitOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.firstName.trim() || !form.age.trim() || !form.phone.trim()) {
-      return setError(
-        settings.language === "uk"
-          ? "Заповніть обов'язкові поля: Ім'я, Вік та Телефон"
-          : "Заполните обязательные поля: Имя, Возраст и Телефон",
-      );
+      return setError(t("onb_req_fields"));
     }
     setBusy(true);
     try {
-      const combinedFullName = [form.firstName.trim(), form.lastName.trim()].filter(Boolean).join(" ");
+      const combinedFullName = [form.firstName.trim(), form.lastName.trim()]
+        .filter(Boolean)
+        .join(" ");
       try {
         await update({
           fullName: combinedFullName,
@@ -252,9 +253,8 @@ export function AuthDialog({
     );
   }
 
-  const isUk = settings.language === "uk";
-  const firstNameLabel = isUk ? "Ім'я" : settings.language === "en" ? "First name" : "Имя";
-  const lastNameLabel = isUk ? "Прізвище" : settings.language === "en" ? "Last name" : "Фамилия";
+  const firstNameLabel = t("onb_first_name");
+  const lastNameLabel = t("onb_last_name");
 
   if (step === "onboarding") {
     return (
@@ -364,7 +364,7 @@ export function AuthDialog({
             disabled={busy}
             className="rounded-xl bg-accent px-4 py-3 text-sm font-bold text-accent-foreground sm:col-span-2"
           >
-            {busy ? (isUk ? "Збереження..." : "Сохранение...") : t("onb_save")}
+            {busy ? t("auth_saving") : t("onb_save")}
           </Button>
         </form>
       </Shell>
@@ -420,16 +420,10 @@ export function AuthDialog({
           {mode === "up" ? (
             <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
               {password.length === 0
-                ? (settings.language === "uk"
-                    ? "Пароль: щонайменше 6 символів"
-                    : "Пароль: не менее 6 символов")
+                ? t("auth_pw_hint_empty")
                 : password.length < 6
-                  ? (settings.language === "uk"
-                      ? `Щонайменше 6 символів (ще ${6 - password.length})`
-                      : `Не менее 6 символов (ещё ${6 - password.length})`)
-                  : (settings.language === "uk"
-                      ? "✓ Надійна довжина пароля"
-                      : "✓ Подходящая длина пароля")}
+                  ? t("auth_pw_hint_more").replace("{n}", String(6 - password.length))
+                  : t("auth_pw_hint_ok")}
             </p>
           ) : null}
         </div>
@@ -455,7 +449,10 @@ export function AuthDialog({
 
         {message && (
           <div className="space-y-2">
-            <p role="status" className="rounded-xl border border-accent/30 bg-accent/10 p-3 text-xs text-accent">
+            <p
+              role="status"
+              className="rounded-xl border border-accent/30 bg-accent/10 p-3 text-xs text-accent"
+            >
               {message}
             </p>
             {canResend && (
@@ -465,9 +462,7 @@ export function AuthDialog({
                 onClick={handleResend}
                 className="w-full text-center text-xs font-semibold text-accent hover:underline disabled:opacity-50"
               >
-                {resending
-                  ? (settings.language === "uk" ? "Надсилаємо..." : "Отправляем...")
-                  : (settings.language === "uk" ? "Надіслати посилання повторно" : "Отправить ссылку повторно")}
+                {resending ? t("auth_sending") : t("auth_resend_btn")}
               </button>
             )}
           </div>
@@ -480,9 +475,7 @@ export function AuthDialog({
             onClick={handleResend}
             className="w-full text-center text-xs font-semibold text-accent hover:underline disabled:opacity-50"
           >
-            {resending
-              ? (settings.language === "uk" ? "Надсилаємо..." : "Отправляем...")
-              : (settings.language === "uk" ? "Отправить ссылку повторно" : "Отправить ссылку повторно")}
+            {resending ? t("auth_sending") : t("auth_resend_btn")}
           </button>
         )}
 
@@ -491,11 +484,7 @@ export function AuthDialog({
           type="submit"
           className="w-full rounded-xl bg-accent px-4 py-3 text-sm font-bold text-accent-foreground"
         >
-          {busy
-            ? (settings.language === "uk" ? "Зачекайте..." : "Подождите...")
-            : mode === "in"
-              ? t("auth_signin")
-              : t("auth_signup")}
+          {busy ? t("auth_wait") : mode === "in" ? t("auth_signin") : t("auth_signup")}
         </Button>
       </form>
 

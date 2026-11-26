@@ -1,20 +1,52 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { addMonthsToIso, buildPoints, currentDueDate, defaultMonthlyAmount, earnedIncome, isPaymentPaid, nextPaymentDate, paymentAmount, rangeIncome, recordLesson, studentDebt, sumMoney, type Student } from "./tutor-data";
+import {
+  addMonthsToIso,
+  buildPoints,
+  currentDueDate,
+  earnedIncome,
+  isPaymentPaid,
+  nextPaymentDate,
+  paymentAmount,
+  rangeIncome,
+  recordLesson,
+  studentDebt,
+  sumMoney,
+  type Student,
+} from "./tutor-data";
 
 const student = (patch: Partial<Student> = {}): Student => ({
-  id: "s1", name: "Тест", age: 12, level: "", price: 200, time: "12:00",
-  note: "", homework: "", submitted: false, done: false, weekdays: [1], ...patch,
+  id: "s1",
+  name: "Тест",
+  age: 12,
+  level: "",
+  price: 200,
+  time: "12:00",
+  note: "",
+  homework: "",
+  submitted: false,
+  done: false,
+  weekdays: [1],
+  ...patch,
 });
 const date = (value: string) => new Date(`${value}T12:00:00`);
 const expect = (actual: unknown) => ({
   toBe: (expected: unknown) => assert.equal(actual, expected),
-  toHaveLength: (expected: number) => assert.equal(Array.isArray(actual) ? actual.length : undefined, expected),
+  toHaveLength: (expected: number) =>
+    assert.equal(Array.isArray(actual) ? actual.length : undefined, expected),
 });
 
 describe("Financial regression rules", () => {
   test("an unmarked past lesson does not earn 200", () => {
-    expect(buildPoints([student()], date("2026-06-01"), date("2026-06-01"), new Set(), date("2026-06-02"))[0]?.income).toBe(0);
+    expect(
+      buildPoints(
+        [student()],
+        date("2026-06-01"),
+        date("2026-06-01"),
+        new Set(),
+        date("2026-06-02"),
+      )[0]?.income,
+    ).toBe(0);
   });
   test("marking today's lesson earns 200 and removing the mark earns zero", () => {
     const day = date("2026-06-01");
@@ -31,12 +63,17 @@ describe("Financial regression rules", () => {
     expect(isPaymentPaid(s, date("2026-07-01"))).toBe(false);
   });
   test("a student starting June 2 cannot generate a June 1 lesson", () => {
-    expect(rangeIncome([student({ since: "2026-06-02" })], date("2026-06-01"), date("2026-06-01"))).toBe(0);
+    expect(
+      rangeIncome([student({ since: "2026-06-02" })], date("2026-06-01"), date("2026-06-01")),
+    ).toBe(0);
   });
   test("confirmed 200 survives the next day without marking the next lesson", () => {
     const s = recordLesson(student({ weekdays: [1, 2] }), true, date("2026-06-01"));
     expect(earnedIncome([s], date("2026-06-01"), date("2026-06-02"), date("2026-06-02"))).toBe(200);
-    expect(buildPoints([s], date("2026-06-02"), date("2026-06-02"), new Set(), date("2026-06-02"))[0]?.income).toBe(0);
+    expect(
+      buildPoints([s], date("2026-06-02"), date("2026-06-02"), new Set(), date("2026-06-02"))[0]
+        ?.income,
+    ).toBe(0);
   });
   test("changing price to 350 does not rewrite the confirmed 200", () => {
     const s = { ...recordLesson(student(), true, date("2026-06-01")), price: 350 };
@@ -50,7 +87,9 @@ describe("Financial regression rules", () => {
   });
   test("an unplanned confirmed lesson also earns 200 in analytics", () => {
     const day = date("2026-06-01");
-    expect(earnedIncome([recordLesson(student({ weekdays: [] }), true, day)], day, day, day)).toBe(200);
+    expect(earnedIncome([recordLesson(student({ weekdays: [] }), true, day)], day, day, day)).toBe(
+      200,
+    );
   });
   test("a 200 overdue payment becomes zero debt after marking paid", () => {
     const s = student({ payDue: "2026-06-01", payAmount: 200 });
@@ -87,6 +126,14 @@ describe("Financial regression rules", () => {
     expect(rangeIncome([student()], date("2026-06-01"), date("2026-06-30"))).toBe(1000);
   });
   test("a week chart has exactly seven daily bars", () => {
-    expect(buildPoints([student()], date("2026-06-01"), date("2026-06-07"), new Set(), date("2026-06-01"))).toHaveLength(7);
+    expect(
+      buildPoints(
+        [student()],
+        date("2026-06-01"),
+        date("2026-06-07"),
+        new Set(),
+        date("2026-06-01"),
+      ),
+    ).toHaveLength(7);
   });
 });

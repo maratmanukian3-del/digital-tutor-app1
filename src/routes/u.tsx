@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BookOpen, Clock, Eye, TrendingUp, UserRound, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
+import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
 import { decodePublicProfile, type PublicProfileData } from "@/lib/public-profile";
 
 export const Route = createFileRoute("/u")({
@@ -52,11 +52,11 @@ function Stat({
   );
 }
 
-const DAY_KEYS = ["week_d1", "week_d2", "week_d3", "week_d4", "week_d5", "week_d6", "week_d7"];
-const DAY_FALLBACK = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+const DAY_KEYS = ["wd_s1", "wd_s2", "wd_s3", "wd_s4", "wd_s5", "wd_s6", "wd_s0"];
 
 function PublicProfilePage() {
-  const { t } = useSettings();
+  const { t, settings } = useSettings();
+  const locale = LOCALES[settings.language];
   const [data, setData] = useState<PublicProfileData | null>(null);
   const [ready, setReady] = useState(false);
   const [views, setViews] = useState(0);
@@ -84,13 +84,16 @@ function PublicProfilePage() {
     if (Number.isNaN(start.getTime())) return "";
     const months = Math.max(
       0,
-      (new Date().getFullYear() - start.getFullYear()) * 12 + (new Date().getMonth() - start.getMonth()),
+      (new Date().getFullYear() - start.getFullYear()) * 12 +
+        (new Date().getMonth() - start.getMonth()),
     );
     const y = Math.floor(months / 12);
     const m = months % 12;
-    return [y ? `${y} ${t("pub_years")}` : "", m ? `${m} ${t("pub_months")}` : ""]
-      .filter(Boolean)
-      .join(" ") || `0 ${t("pub_months")}`;
+    return (
+      [y ? `${y} ${t("pub_years")}` : "", m ? `${m} ${t("pub_months")}` : ""]
+        .filter(Boolean)
+        .join(" ") || `0 ${t("pub_months")}`
+    );
   }, [data, t]);
 
   const week = data?.week ?? null;
@@ -109,7 +112,11 @@ function PublicProfilePage() {
             <section className="animate-rise flex flex-col items-center text-center">
               <div className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-accent/10 ring-1 ring-border">
                 {data.a ? (
-                  <img src={data.a} alt={data.n || t("pub_title")} className="size-full object-cover" />
+                  <img
+                    src={data.a}
+                    alt={data.n || t("pub_title")}
+                    className="size-full object-cover"
+                  />
                 ) : (
                   <UserRound className="size-10 text-accent" />
                 )}
@@ -148,7 +155,7 @@ function PublicProfilePage() {
               <Stat
                 icon={TrendingUp}
                 label={t("pub_income")}
-                value={`${(data.i ?? 0).toLocaleString("uk-UA")} ${cur}`}
+                value={`${(data.i ?? 0).toLocaleString(locale)} ${cur}`}
                 hidden={data.i == null}
                 hiddenText={hiddenText}
               />
@@ -180,9 +187,7 @@ function PublicProfilePage() {
                         className={`w-full rounded-t-md ${v ? "bg-accent/70" : "bg-border/60"}`}
                         style={{ height: `${Math.max(4, Math.round((v / maxWeek) * 90))}px` }}
                       />
-                      <span className="text-[10px] text-muted-foreground">
-                        {t(DAY_KEYS[i]) === DAY_KEYS[i] ? DAY_FALLBACK[i] : t(DAY_KEYS[i])}
-                      </span>
+                      <span className="text-[10px] text-muted-foreground">{t(DAY_KEYS[i])}</span>
                     </div>
                   ))}
                 </div>

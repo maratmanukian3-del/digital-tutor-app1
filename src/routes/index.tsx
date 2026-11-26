@@ -23,7 +23,10 @@ export const Route = createFileRoute("/")({
         content:
           "Приложение для репетиторов любого предмета: расписание уроков, карточки учеников, домашние задания и автоматический подсчёт дохода. До 3 учеников бесплатно.",
       },
-      { property: "og:title", content: "Digital Tutor — приложение для репетиторов любого предмета" },
+      {
+        property: "og:title",
+        content: "Digital Tutor — приложение для репетиторов любого предмета",
+      },
       {
         property: "og:description",
         content:
@@ -36,76 +39,85 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const features: { icon: LucideIcon; title: string; text: string; delay: string }[] = [
+const featureConfigs: {
+  id: string;
+  icon: LucideIcon;
+  titleKey: string;
+  textKey: string;
+  delay: string;
+}[] = [
   {
+    id: "f1",
     icon: CalendarClock,
-    title: "Сегодняшние уроки",
-    text: "Расписание дня, напоминания о ближайших занятиях и быстрый доступ к материалам.",
+    titleKey: "landing_feat_1_title",
+    textKey: "landing_feat_1_text",
     delay: "0.3s",
   },
   {
+    id: "f2",
     icon: GraduationCap,
-    title: "Карточки учеников",
-    text: "Возраст, предмет и уровень, цена урока, история занятий и личные заметки.",
+    titleKey: "landing_feat_2_title",
+    textKey: "landing_feat_2_text",
     delay: "0.4s",
   },
   {
+    id: "f3",
     icon: BookOpenCheck,
-    title: "Домашние задания",
-    text: "Текст, фото или PDF, отметка о выполнении и архив сданных работ.",
+    titleKey: "landing_feat_3_title",
+    textKey: "landing_feat_3_text",
     delay: "0.5s",
   },
   {
+    id: "f4",
     icon: TrendingUp,
-    title: "Доход",
-    text: "Заработок за день, неделю и месяц считается автоматически после урока.",
+    titleKey: "landing_feat_4_title",
+    textKey: "landing_feat_4_text",
     delay: "0.6s",
   },
 ];
 
-const subjects = [
-  "Английский",
-  "Математика",
-  "Украинский",
-  "Физика",
-  "Химия",
-  "Программирование",
-  "Музыка",
-  "История",
-  "Подготовка к экзаменам",
-  "Любой предмет",
+const subjectKeys = [
+  "landing_subj_1",
+  "landing_subj_2",
+  "landing_subj_3",
+  "landing_subj_4",
+  "landing_subj_5",
+  "landing_subj_6",
+  "landing_subj_7",
+  "landing_subj_8",
+  "landing_subj_9",
+  "landing_subj_10",
 ];
 
-const steps = [
-  {
-    title: "Добавьте учеников",
-    text: "Имя, предмет, цена урока, время и дни недели — всё в одной карточке.",
-  },
-  {
-    title: "Ведите уроки",
-    text: "Расписание строится автоматически, проведённые уроки отмечаются в один тап.",
-  },
-  {
-    title: "Смотрите доход",
-    text: "День, неделя, месяц и аналитика по дням считаются без калькулятора и таблиц.",
-  },
+const stepConfigs = [
+  { id: "s1", titleKey: "landing_step_1_title", textKey: "landing_step_1_text" },
+  { id: "s2", titleKey: "landing_step_2_title", textKey: "landing_step_2_text" },
+  { id: "s3", titleKey: "landing_step_3_title", textKey: "landing_step_3_text" },
 ];
 
-const highlights = [
-  { value: "0 ₴", label: "Старт бесплатно, без карты" },
-  { value: "1 мин", label: "Настройка первого ученика" },
-  { value: "24/7", label: "Данные всегда под рукой" },
+const highlightConfigs = [
+  { id: "h1", valueKey: "landing_hl_1_val", labelKey: "landing_hl_1_lbl" },
+  { id: "h2", valueKey: "landing_hl_2_val", labelKey: "landing_hl_2_lbl" },
+  { id: "h3", valueKey: "landing_hl_3_val", labelKey: "landing_hl_3_lbl" },
 ];
 
 function Index() {
-  const { settings, update } = useSettings();
+  const { settings, update, t } = useSettings();
   const { copy: pricing, plans } = planContent(settings.language);
   const [authOpen, setAuthOpen] = useState(false);
   const { account, ready, unlocked } = useAccount();
   const navigate = useNavigate();
   const [returning, setReturning] = useState<boolean | null>(null);
-  useEffect(() => { setReturning(localStorage.getItem(RETURNING_ACCOUNT_KEY) === "true"); }, []);
-  const entry = entryState({ ready: ready && returning !== null, returning: returning === true, signedIn: Boolean(account), askPassword: settings.askPassword, unlocked });
+  useEffect(() => {
+    setReturning(localStorage.getItem(RETURNING_ACCOUNT_KEY) === "true");
+  }, []);
+  const entry = entryState({
+    ready: ready && returning !== null,
+    returning: returning === true,
+    signedIn: Boolean(account),
+    askPassword: settings.askPassword,
+    unlocked,
+  });
   const needsOnboarding = Boolean(account && !account.onboarded);
 
   useEffect(() => {
@@ -117,7 +129,10 @@ function Index() {
   if (needsOnboarding) {
     return (
       <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-surface blur-2xl" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-surface blur-2xl"
+        />
         <div className="relative px-6 py-6 font-display text-xl font-bold">Digital Tutor</div>
         <AuthDialog onClose={() => {}} />
       </div>
@@ -127,7 +142,10 @@ function Index() {
   if (entry !== "landing") {
     return (
       <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-surface blur-2xl" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-surface blur-2xl"
+        />
         <div className="relative px-6 py-6 font-display text-xl font-bold">Digital Tutor</div>
         {entry === "signin" || authOpen ? (
           <AuthDialog
@@ -142,22 +160,24 @@ function Index() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <nav className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-md">
-        <div className="mx-auto grid h-16 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 sm:flex sm:justify-between">
-          <div className="truncate font-display text-xl font-bold tracking-tight">Digital Tutor</div>
+        <div className="mx-auto grid h-16 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 sm:flex sm:justify-between sm:gap-4 sm:px-6">
+          <div className="truncate font-display text-xl font-bold tracking-tight">
+            Digital Tutor
+          </div>
           <div className="hidden gap-8 text-sm font-medium text-muted-foreground md:flex">
             <a href="#features" className="transition-colors hover:text-accent">
-              Возможности
+              {t("landing_nav_features")}
             </a>
             <a href="#premium" className="transition-colors hover:text-accent">
-              Тарифы
+              {t("landing_nav_plans")}
             </a>
           </div>
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
             <select
               aria-label="Language"
               value={settings.language}
               onChange={(e) => update({ language: e.target.value as typeof settings.language })}
-              className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold outline-none"
+              className="rounded-full border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold outline-none sm:px-3"
             >
               {LANGUAGES.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -169,124 +189,124 @@ function Index() {
               onClick={() => setAuthOpen(true)}
               className="text-sm font-semibold text-accent transition-colors hover:text-foreground"
             >
-              Войти
+              {t("landing_nav_signin")}
             </button>
           </div>
         </div>
       </nav>
 
-      <main className="mx-auto max-w-6xl px-6 py-20 md:py-32">
-        <section className="relative mb-28 flex flex-col items-center text-center md:mb-32">
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-20 md:py-32">
+        <section className="relative mb-16 flex flex-col items-center text-center sm:mb-28 md:mb-32">
           <div className="animate-hero-glow pointer-events-none absolute -top-24 left-1/2 -z-10 h-64 w-96 -translate-x-1/2 rounded-full bg-accent/20" />
 
           <h1
-            className="animate-rise max-w-4xl text-balance font-display text-4xl font-extrabold tracking-tight sm:text-5xl md:text-7xl"
+            className="animate-rise max-w-4xl text-balance font-display text-3xl font-extrabold tracking-tight sm:text-5xl md:text-7xl"
             style={{ animationDuration: "0.8s" }}
           >
-            Профессиональный учёт для преподавателей
+            {t("landing_hero_title")}
           </h1>
 
           <p
-            className="animate-rise mt-8 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground"
+            className="animate-rise mt-5 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:mt-8 sm:text-lg"
             style={{ animationDelay: "0.1s", animationDuration: "0.8s" }}
           >
-            Система учёта для репетиторов любого предмета — математика, языки, музыка,
-            подготовка к экзаменам. Забудьте о таблицах и заметках.
+            {t("landing_hero_sub")}
           </p>
 
           <div
-            className="animate-rise mt-12 flex flex-col items-center gap-4"
+            className="animate-rise mt-8 flex w-full flex-col items-center gap-3 sm:mt-12 sm:w-auto sm:gap-4"
             style={{ animationDelay: "0.2s", animationDuration: "0.8s" }}
           >
             <button
               onClick={() => setAuthOpen(true)}
-              className="group relative inline-flex items-center justify-center overflow-hidden rounded-xl bg-accent px-10 py-4 text-sm font-bold tracking-wide text-accent-foreground transition-transform active:scale-95"
+              className="group relative inline-flex w-full max-w-xs items-center justify-center overflow-hidden rounded-xl bg-accent px-8 py-4 text-sm font-bold tracking-wide text-accent-foreground transition-transform active:scale-95 sm:w-auto sm:px-10"
             >
-              <span className="relative z-10">Начать бесплатно</span>
+              <span className="relative z-10">{t("landing_hero_cta")}</span>
               <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-foreground/10 to-transparent transition-transform duration-500 group-hover:translate-x-full" />
             </button>
             <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">
-              До 3 учеников — бесплатно
+              {t("landing_hero_free_note")}
             </span>
           </div>
         </section>
 
-        <section id="features" className="mb-28 md:mb-40">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map(({ icon: Icon, title, text, delay }) => (
+        <section id="features" className="mb-16 sm:mb-28 md:mb-40">
+          <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            {featureConfigs.map(({ id, icon: Icon, titleKey, textKey, delay }) => (
               <div
-                key={title}
-                className="animate-rise rounded-2xl bg-surface p-8 ring-1 ring-border transition-all hover:-translate-y-1 hover:ring-accent/40"
+                key={id}
+                className="animate-rise rounded-2xl bg-surface p-5 ring-1 ring-border transition-all hover:-translate-y-1 hover:ring-accent/40 sm:p-8"
                 style={{ animationDelay: delay }}
               >
                 <div className="mb-6 flex size-10 items-center justify-center rounded-lg bg-accent/10">
                   <Icon className="size-5 text-accent" strokeWidth={2} />
                 </div>
-                <h3 className="font-display text-lg font-bold">{title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{text}</p>
+                <h3 className="font-display text-lg font-bold">{t(titleKey)}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t(textKey)}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="mb-28 md:mb-40">
-          <div className="mb-10 text-center">
-            <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Для репетиторов любого предмета
+        <section className="mb-16 sm:mb-28 md:mb-40">
+          <div className="mb-8 text-center sm:mb-10">
+            <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
+              {t("landing_subjects_title")}
             </h2>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Вы сами задаёте предмет, уровень и цену — приложение подстраивается под вас.
-            </p>
+            <p className="mt-3 text-sm text-muted-foreground">{t("landing_subjects_sub")}</p>
           </div>
           <div className="flex flex-wrap justify-center gap-2">
-            {subjects.map((s) => (
+            {subjectKeys.map((key) => (
               <span
-                key={s}
-                className="rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+                key={key}
+                className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground sm:px-4 sm:py-2"
               >
-                {s}
+                {t(key)}
               </span>
             ))}
           </div>
 
-          <div className="mt-14 grid gap-4 md:grid-cols-3">
-            {steps.map((step, i) => (
-              <div key={step.title} className="rounded-2xl bg-surface p-8 ring-1 ring-border">
-                <div className="font-display text-4xl font-extrabold text-accent/30">
+          <div className="mt-10 grid gap-3.5 sm:mt-14 sm:gap-4 md:grid-cols-3">
+            {stepConfigs.map((step, i) => (
+              <div key={step.id} className="rounded-2xl bg-surface p-5 ring-1 ring-border sm:p-8">
+                <div className="font-display text-3xl font-extrabold text-accent/30 sm:text-4xl">
                   0{i + 1}
                 </div>
-                <h3 className="mt-4 font-display text-lg font-bold">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+                <h3 className="mt-3 font-display text-lg font-bold sm:mt-4">{t(step.titleKey)}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {t(step.textKey)}
+                </p>
               </div>
             ))}
           </div>
 
-          <div className="mt-6 grid gap-4 rounded-3xl bg-surface p-8 ring-1 ring-border sm:grid-cols-3">
-            {highlights.map((h) => (
-              <div key={h.label} className="text-center">
-                <div className="font-display text-3xl font-extrabold">{h.value}</div>
-                <div className="mt-1 text-xs text-muted-foreground">{h.label}</div>
+          <div className="mt-5 grid grid-cols-3 gap-2 rounded-3xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:gap-4 sm:p-8">
+            {highlightConfigs.map((h) => (
+              <div key={h.id} className="text-center">
+                <div className="font-display text-xl font-extrabold sm:text-3xl">
+                  {t(h.valueKey)}
+                </div>
+                <div className="mt-1 text-[11px] text-muted-foreground sm:text-xs">
+                  {t(h.labelKey)}
+                </div>
               </div>
             ))}
           </div>
         </section>
 
-
         <section id="premium">
-          <div className="mb-10 text-center">
-            <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+          <div className="mb-8 text-center sm:mb-10">
+            <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
               {pricing.title}
             </h2>
-            <p className="mt-3 text-sm text-muted-foreground">
-              {pricing.subtitle}
-            </p>
+            <p className="mt-3 text-sm text-muted-foreground">{pricing.subtitle}</p>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
             {plans.map((plan, i) => (
               <div
                 key={plan.name}
-                className={`animate-rise relative flex flex-col rounded-3xl bg-surface p-8 ring-1 transition-all hover:-translate-y-1 ${
+                className={`animate-rise relative flex flex-col rounded-3xl bg-surface p-6 ring-1 transition-all hover:-translate-y-1 sm:p-8 ${
                   plan.highlight ? "ring-accent/60" : "ring-border hover:ring-accent/40"
                 }`}
                 style={{ animationDelay: `${0.6 + i * 0.1}s` }}
@@ -299,7 +319,9 @@ function Index() {
                 <h3 className="font-display text-xl font-bold">{plan.name}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{plan.tagline}</p>
                 <div className="mt-6 flex items-end gap-2">
-                  <span className="font-display text-3xl font-extrabold">{plan.month.toLocaleString()} ₴</span>
+                  <span className="font-display text-3xl font-extrabold">
+                    {plan.month.toLocaleString()} ₴
+                  </span>
                   <span className="pb-1 text-xs font-semibold uppercase tracking-wider text-accent">
                     {pricing.perMonth}
                   </span>
@@ -332,9 +354,7 @@ function Index() {
             ))}
           </div>
 
-          <p className="mt-8 text-center text-xs text-muted-foreground">
-            {pricing.note}
-          </p>
+          <p className="mt-8 text-center text-xs text-muted-foreground">{pricing.note}</p>
         </section>
       </main>
 
@@ -345,10 +365,10 @@ function Index() {
           </div>
           <div className="flex gap-6 text-xs font-medium text-muted-foreground/60">
             <a href="#" className="transition-colors hover:text-foreground">
-              Условия использования
+              {t("landing_footer_terms")}
             </a>
             <a href="#" className="transition-colors hover:text-foreground">
-              Конфиденциальность
+              {t("landing_footer_privacy")}
             </a>
           </div>
         </div>

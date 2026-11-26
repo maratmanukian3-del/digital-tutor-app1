@@ -53,33 +53,163 @@ const copy = {
     checking: "Checking link…",
     invalid: "The link has expired or is invalid. Request a new email.",
   },
-  zh: {"forgot": "忘记密码？", "title": "重置密码", "sub": "输入邮箱，我们会发送重置密码链接。", "send": "发送邮件", "sent": "如果此邮箱已注册，我们已发送邮件。请打开邮件中的链接。", "back": "返回登录", "newTitle": "新密码", "newPh": "新密码（至少6个字符）", "save": "保存密码", "done": "密码已修改，请使用新密码登录。", "confirm": "重复密码", "mismatch": "两次密码不一致", "verify": "请通过邮件中的链接确认邮箱，然后登录。", "failed": "请求失败，请重试。", "checking": "正在验证链接…", "invalid": "链接已失效，请重新申请邮件。"},
-  fr: {"forgot": "Mot de passe oublié ?", "title": "Réinitialiser le mot de passe", "sub": "Saisissez votre email pour recevoir un lien de réinitialisation.", "send": "Envoyer", "sent": "Si cet email est enregistré, un lien a été envoyé. Ouvrez le lien du message.", "back": "Retour à la connexion", "newTitle": "Nouveau mot de passe", "newPh": "Nouveau mot de passe (6 caractères minimum)", "save": "Enregistrer", "done": "Mot de passe modifié. Connectez-vous avec le nouveau mot de passe.", "confirm": "Confirmer le mot de passe", "mismatch": "Les mots de passe ne correspondent pas", "verify": "Confirmez votre email avec le lien reçu, puis connectez-vous.", "failed": "La demande a échoué. Réessayez.", "checking": "Vérification du lien…", "invalid": "Lien expiré ou invalide. Demandez un nouvel email."},
-  es: {"forgot": "¿Olvidaste tu contraseña?", "title": "Restablecer contraseña", "sub": "Introduce tu email para recibir un enlace de recuperación.", "send": "Enviar correo", "sent": "Si este email está registrado, hemos enviado un enlace. Abre el enlace del correo.", "back": "Volver al inicio de sesión", "newTitle": "Nueva contraseña", "newPh": "Nueva contraseña (mínimo 6 caracteres)", "save": "Guardar", "done": "Contraseña cambiada. Inicia sesión con la nueva contraseña.", "confirm": "Repetir contraseña", "mismatch": "Las contraseñas no coinciden", "verify": "Confirma tu email con el enlace del correo y luego inicia sesión.", "failed": "No se pudo completar la solicitud. Inténtalo de nuevo.", "checking": "Comprobando enlace…", "invalid": "El enlace ha caducado o no es válido. Solicita otro correo."},
-  de: {"forgot": "Passwort vergessen?", "title": "Passwort zurücksetzen", "sub": "Gib deine E-Mail für einen Link zum Zurücksetzen ein.", "send": "E-Mail senden", "sent": "Wenn diese E-Mail registriert ist, wurde ein Link gesendet. Öffne den Link in der E-Mail.", "back": "Zurück zur Anmeldung", "newTitle": "Neues Passwort", "newPh": "Neues Passwort (mindestens 6 Zeichen)", "save": "Speichern", "done": "Passwort geändert. Melde dich mit dem neuen Passwort an.", "confirm": "Passwort wiederholen", "mismatch": "Die Passwörter stimmen nicht überein", "verify": "Bestätige deine E-Mail über den Link und melde dich dann an.", "failed": "Anfrage fehlgeschlagen. Bitte erneut versuchen.", "checking": "Link wird geprüft…", "invalid": "Der Link ist abgelaufen oder ungültig. Fordere eine neue E-Mail an."},
+  zh: {
+    forgot: "忘记密码？",
+    title: "重置密码",
+    sub: "输入邮箱，我们会发送重置密码链接。",
+    send: "发送邮件",
+    sent: "如果此邮箱已注册，我们已发送邮件。请打开邮件中的链接。",
+    back: "返回登录",
+    newTitle: "新密码",
+    newPh: "新密码（至少6个字符）",
+    save: "保存密码",
+    done: "密码已修改，请使用新密码登录。",
+    confirm: "重复密码",
+    mismatch: "两次密码不一致",
+    verify: "请通过邮件中的链接确认邮箱，然后登录。",
+    failed: "请求失败，请重试。",
+    checking: "正在验证链接…",
+    invalid: "链接已失效，请重新申请邮件。",
+  },
+  fr: {
+    forgot: "Mot de passe oublié ?",
+    title: "Réinitialiser le mot de passe",
+    sub: "Saisissez votre email pour recevoir un lien de réinitialisation.",
+    send: "Envoyer",
+    sent: "Si cet email est enregistré, un lien a été envoyé. Ouvrez le lien du message.",
+    back: "Retour à la connexion",
+    newTitle: "Nouveau mot de passe",
+    newPh: "Nouveau mot de passe (6 caractères minimum)",
+    save: "Enregistrer",
+    done: "Mot de passe modifié. Connectez-vous avec le nouveau mot de passe.",
+    confirm: "Confirmer le mot de passe",
+    mismatch: "Les mots de passe ne correspondent pas",
+    verify: "Confirmez votre email avec le lien reçu, puis connectez-vous.",
+    failed: "La demande a échoué. Réessayez.",
+    checking: "Vérification du lien…",
+    invalid: "Lien expiré ou invalide. Demandez un nouvel email.",
+  },
+  es: {
+    forgot: "¿Olvidaste tu contraseña?",
+    title: "Restablecer contraseña",
+    sub: "Introduce tu email para recibir un enlace de recuperación.",
+    send: "Enviar correo",
+    sent: "Si este email está registrado, hemos enviado un enlace. Abre el enlace del correo.",
+    back: "Volver al inicio de sesión",
+    newTitle: "Nueva contraseña",
+    newPh: "Nueva contraseña (mínimo 6 caracteres)",
+    save: "Guardar",
+    done: "Contraseña cambiada. Inicia sesión con la nueva contraseña.",
+    confirm: "Repetir contraseña",
+    mismatch: "Las contraseñas no coinciden",
+    verify: "Confirma tu email con el enlace del correo y luego inicia sesión.",
+    failed: "No se pudo completar la solicitud. Inténtalo de nuevo.",
+    checking: "Comprobando enlace…",
+    invalid: "El enlace ha caducado o no es válido. Solicita otro correo.",
+  },
+  de: {
+    forgot: "Passwort vergessen?",
+    title: "Passwort zurücksetzen",
+    sub: "Gib deine E-Mail für einen Link zum Zurücksetzen ein.",
+    send: "E-Mail senden",
+    sent: "Wenn diese E-Mail registriert ist, wurde ein Link gesendet. Öffne den Link in der E-Mail.",
+    back: "Zurück zur Anmeldung",
+    newTitle: "Neues Passwort",
+    newPh: "Neues Passwort (mindestens 6 Zeichen)",
+    save: "Speichern",
+    done: "Passwort geändert. Melde dich mit dem neuen Passwort an.",
+    confirm: "Passwort wiederholen",
+    mismatch: "Die Passwörter stimmen nicht überein",
+    verify: "Bestätige deine E-Mail über den Link und melde dich dann an.",
+    failed: "Anfrage fehlgeschlagen. Bitte erneut versuchen.",
+    checking: "Link wird geprüft…",
+    invalid: "Der Link ist abgelaufen oder ungültig. Fordere eine neue E-Mail an.",
+  },
 };
 
 const errors = {
-  ru: { weak: "Этот пароль слишком простой или уже встречался в утечках. Придумайте другой.", credentials: "Неверный email или пароль. Старый локальный аккаунт не переносится автоматически — зарегистрируйтесь в облаке.", rateLimit: "Слишком много попыток. Подождите немного и повторите запрос." },
-  uk: { weak: "Цей пароль надто простий або був у витоках. Виберіть інший.", credentials: "Невірний email або пароль. Старий локальний акаунт не переноситься автоматично — зареєструйтеся в хмарі.", rateLimit: "Забагато спроб. Зачекайте й повторіть запит." },
-  en: { weak: "This password is too weak or has appeared in a data breach. Choose another.", credentials: "Incorrect email or password. Old local accounts are not transferred automatically — sign up for a cloud account.", rateLimit: "Too many attempts. Wait a little and try again." },
-  zh: { weak: "密码太弱或曾泄露，请选择其他密码。", credentials: "邮箱或密码错误。旧本地账户不会自动迁移，请注册云账户。", rateLimit: "尝试次数过多，请稍后重试。" },
-  fr: { weak: "Ce mot de passe est trop faible ou compromis. Choisissez-en un autre.", credentials: "Email ou mot de passe incorrect. Les anciens comptes locaux ne sont pas transférés automatiquement : créez un compte cloud.", rateLimit: "Trop de tentatives. Patientez puis réessayez." },
-  es: { weak: "La contraseña es débil o se ha filtrado. Elige otra.", credentials: "Email o contraseña incorrectos. Las cuentas locales no se transfieren automáticamente: crea una cuenta en la nube.", rateLimit: "Demasiados intentos. Espera y vuelve a intentarlo." },
-  de: { weak: "Dieses Passwort ist zu schwach oder wurde kompromittiert. Wähle ein anderes.", credentials: "E-Mail oder Passwort falsch. Alte lokale Konten werden nicht automatisch übertragen: Erstelle ein Cloud-Konto.", rateLimit: "Zu viele Versuche. Warte kurz und versuche es erneut." },
+  ru: {
+    weak: "Этот пароль слишком простой или уже встречался в утечках. Придумайте другой.",
+    credentials:
+      "Неверный email или пароль. Старый локальный аккаунт не переносится автоматически — зарегистрируйтесь в облаке.",
+    rateLimit: "Слишком много попыток. Подождите немного и повторите запрос.",
+  },
+  uk: {
+    weak: "Цей пароль надто простий або був у витоках. Виберіть інший.",
+    credentials:
+      "Невірний email або пароль. Старий локальний акаунт не переноситься автоматично — зареєструйтеся в хмарі.",
+    rateLimit: "Забагато спроб. Зачекайте й повторіть запит.",
+  },
+  en: {
+    weak: "This password is too weak or has appeared in a data breach. Choose another.",
+    credentials:
+      "Incorrect email or password. Old local accounts are not transferred automatically — sign up for a cloud account.",
+    rateLimit: "Too many attempts. Wait a little and try again.",
+  },
+  zh: {
+    weak: "密码太弱或曾泄露，请选择其他密码。",
+    credentials: "邮箱或密码错误。旧本地账户不会自动迁移，请注册云账户。",
+    rateLimit: "尝试次数过多，请稍后重试。",
+  },
+  fr: {
+    weak: "Ce mot de passe est trop faible ou compromis. Choisissez-en un autre.",
+    credentials:
+      "Email ou mot de passe incorrect. Les anciens comptes locaux ne sont pas transférés automatiquement : créez un compte cloud.",
+    rateLimit: "Trop de tentatives. Patientez puis réessayez.",
+  },
+  es: {
+    weak: "La contraseña es débil o se ha filtrado. Elige otra.",
+    credentials:
+      "Email o contraseña incorrectos. Las cuentas locales no se transfieren automáticamente: crea una cuenta en la nube.",
+    rateLimit: "Demasiados intentos. Espera y vuelve a intentarlo.",
+  },
+  de: {
+    weak: "Dieses Passwort ist zu schwach oder wurde kompromittiert. Wähle ein anderes.",
+    credentials:
+      "E-Mail oder Passwort falsch. Alte lokale Konten werden nicht automatisch übertragen: Erstelle ein Cloud-Konto.",
+    rateLimit: "Zu viele Versuche. Warte kurz und versuche es erneut.",
+  },
 };
 
 const entryCopy = {
-  ru: { showPassword: "Показать пароль", hidePassword: "Скрыть пароль", exists: "Этот email уже зарегистрирован. Нажмите «Войти» или «Забыли пароль?»." },
-  uk: { showPassword: "Показати пароль", hidePassword: "Приховати пароль", exists: "Цей email уже зареєстрований. Натисніть «Увійти» або «Забули пароль?»." },
-  en: { showPassword: "Show password", hidePassword: "Hide password", exists: "This email is already registered. Sign in or reset your password." },
-  zh: { showPassword: "显示密码", hidePassword: "隐藏密码", exists: "此邮箱已注册。请登录或重置密码。" },
-  fr: { showPassword: "Afficher le mot de passe", hidePassword: "Masquer le mot de passe", exists: "Cet email est déjà enregistré. Connectez-vous ou réinitialisez votre mot de passe." },
-  es: { showPassword: "Mostrar contraseña", hidePassword: "Ocultar contraseña", exists: "Este email ya está registrado. Inicia sesión o restablece tu contraseña." },
-  de: { showPassword: "Passwort anzeigen", hidePassword: "Passwort verbergen", exists: "Diese E-Mail ist bereits registriert. Melde dich an oder setze dein Passwort zurück." },
+  ru: {
+    showPassword: "Показать пароль",
+    hidePassword: "Скрыть пароль",
+    exists: "Этот email уже зарегистрирован. Нажмите «Войти» или «Забыли пароль?».",
+  },
+  uk: {
+    showPassword: "Показати пароль",
+    hidePassword: "Приховати пароль",
+    exists: "Цей email уже зареєстрований. Натисніть «Увійти» або «Забули пароль?».",
+  },
+  en: {
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    exists: "This email is already registered. Sign in or reset your password.",
+  },
+  zh: {
+    showPassword: "显示密码",
+    hidePassword: "隐藏密码",
+    exists: "此邮箱已注册。请登录或重置密码。",
+  },
+  fr: {
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
+    exists: "Cet email est déjà enregistré. Connectez-vous ou réinitialisez votre mot de passe.",
+  },
+  es: {
+    showPassword: "Mostrar contraseña",
+    hidePassword: "Ocultar contraseña",
+    exists: "Este email ya está registrado. Inicia sesión o restablece tu contraseña.",
+  },
+  de: {
+    showPassword: "Passwort anzeigen",
+    hidePassword: "Passwort verbergen",
+    exists: "Diese E-Mail ist bereits registriert. Melde dich an oder setze dein Passwort zurück.",
+  },
 };
 
 export function resetCopy(lang: string) {
-  const locale = lang in copy ? lang as keyof typeof copy : "en";
+  const locale = lang in copy ? (lang as keyof typeof copy) : "en";
   return { ...copy[locale], ...errors[locale], ...entryCopy[locale] };
 }

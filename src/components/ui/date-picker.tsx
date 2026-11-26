@@ -1,10 +1,21 @@
 import * as React from "react";
 import { CalendarIcon, X } from "lucide-react";
-import { ru } from "date-fns/locale";
+import { de, enGB, es, fr, ru, uk, zhCN, type Locale } from "date-fns/locale";
 
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { type Language, useSettings } from "@/lib/app-settings";
 import { cn } from "@/lib/utils";
+
+const DATE_FNS_LOCALES: Record<Language, Locale> = {
+  ru,
+  uk,
+  en: enGB,
+  zh: zhCN,
+  fr,
+  es,
+  de,
+};
 
 export interface DatePickerProps {
   value?: string; // ISO: YYYY-MM-DD
@@ -81,12 +92,14 @@ export function parseDateInput(raw: string): string | undefined {
 export function DatePickerField({
   value,
   onChange,
-  placeholder = "ДД.ММ.ГГГГ",
+  placeholder,
   className,
   ariaLabel,
 }: DatePickerProps) {
+  const { settings, t } = useSettings();
   const [open, setOpen] = React.useState(false);
   const [text, setText] = React.useState(() => formatIsoToDisplay(value));
+  const resolvedPlaceholder = placeholder ?? t("dp_placeholder");
 
   // Sync display text when value changes externally
   React.useEffect(() => {
@@ -127,7 +140,7 @@ export function DatePickerField({
         type="text"
         value={text}
         aria-label={ariaLabel}
-        placeholder={placeholder}
+        placeholder={resolvedPlaceholder}
         onChange={(e) => setText(e.target.value)}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
@@ -143,7 +156,7 @@ export function DatePickerField({
               setText("");
             }}
             tabIndex={-1}
-            title="Очистить"
+            title={t("dp_clear")}
             className="flex size-5 items-center justify-center rounded text-muted-foreground/70 transition-colors hover:text-foreground"
           >
             <X className="size-3.5" />
@@ -155,8 +168,8 @@ export function DatePickerField({
             <button
               type="button"
               tabIndex={-1}
-              title="Открыть календарь"
-              aria-label="Открыть календарь"
+              title={t("dp_open")}
+              aria-label={t("dp_open")}
               className="flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:text-accent focus:outline-none"
             >
               <CalendarIcon className="size-4" />
@@ -181,7 +194,7 @@ export function DatePickerField({
                 }
                 setOpen(false);
               }}
-              locale={ru}
+              locale={DATE_FNS_LOCALES[settings.language]}
               className="bg-transparent"
               initialFocus
             />
@@ -196,7 +209,7 @@ export function DatePickerField({
                 }}
                 className="rounded px-2 py-1 font-medium text-accent transition-colors hover:bg-accent/10"
               >
-                Сегодня
+                {t("dp_today")}
               </button>
               {value ? (
                 <button
@@ -208,7 +221,7 @@ export function DatePickerField({
                   }}
                   className="rounded px-2 py-1 font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                 >
-                  Очистить
+                  {t("dp_clear")}
                 </button>
               ) : null}
             </div>

@@ -1,13 +1,8 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { useAuth } from "./auth";
+import { accountCacheKey } from "./cloud-state-values";
 import { useCloudState } from "./cloud-store";
+import { allLangStrings } from "./i18n-all";
 import { extraLangStrings } from "./i18n-extra";
 
 export type Theme = "dark" | "light";
@@ -72,7 +67,6 @@ const DEFAULTS: Settings = {
   showClock: true,
   askPassword: false,
 };
-
 
 const STORAGE_KEY = "tutorflow.settings";
 
@@ -460,7 +454,6 @@ const moreStrings: Partial<Record<Language, Dict>> = {
     range_month: "Месяц",
     range_quarter: "Квартал",
     schedule_period_total: "Всего за период",
-
   },
   uk: {
     nav_schedule: "Розклад",
@@ -511,7 +504,6 @@ const moreStrings: Partial<Record<Language, Dict>> = {
     range_month: "Місяць",
     range_quarter: "Квартал",
     schedule_period_total: "Разом за період",
-
   },
   en: {
     nav_schedule: "Schedule",
@@ -562,7 +554,6 @@ const moreStrings: Partial<Record<Language, Dict>> = {
     range_month: "Month",
     range_quarter: "Quarter",
     schedule_period_total: "Period total",
-
   },
 };
 
@@ -597,6 +588,22 @@ const uiStrings: Partial<Record<Language, Dict>> = {
     p_phone: "Телефон",
     p_bio: "О себе",
     profile_saved: "Изменения сохраняются автоматически",
+    nav_admin: "Админка",
+    profile_id_label: "ID профиля",
+    profile_id_hint:
+      "Уникальный ID вашего аккаунта. По нему администратор может найти вас в базе, выдать тариф или управлять доступом.",
+    profile_id_copy: "Скопировать ID",
+    profile_id_copied: "ID скопирован",
+    admin_badge: "Администратор",
+    admin_open: "Открыть админ-панель",
+    sub_granted_admin: "Выдано администратором",
+    sub_lifetime: "Бессрочно",
+    sub_locked_admin: "Тариф управляется администратором — самостоятельная смена тарифа отключена.",
+    sub_locked_btn: "Управляется админом",
+    export_csv: "Экспорт CSV",
+    banned_title: "Аккаунт заблокирован",
+    banned_sub: "Доступ к личному кабинету ограничен администратором.",
+    banned_reason_label: "Причина",
     settings_nav: "Вид меню",
     settings_nav_hint: "Как переключать страницы",
     navstyle_bottom: "Панель снизу",
@@ -620,15 +627,20 @@ const uiStrings: Partial<Record<Language, Dict>> = {
     period_today: "Сегодня",
     faq_title: "Частые вопросы",
     faq_q1: "Как добавить ученика?",
-    faq_a1: "Откройте вкладку «Ученики» и нажмите «Добавить ученика». Затем в редактировании укажите имя, цену, время и дни недели урока.",
+    faq_a1:
+      "Откройте вкладку «Ученики» и нажмите «Добавить ученика». Затем в редактировании укажите имя, цену, время и дни недели урока.",
     faq_q2: "Почему доход считается неверно?",
-    faq_a2: "Доход считается по реальным дням уроков. За день учитываются только проведённые уроки, за неделю и месяц — все уроки по выбранным дням недели.",
+    faq_a2:
+      "Доход считается по реальным дням уроков. За день учитываются только проведённые уроки, за неделю и месяц — все уроки по выбранным дням недели.",
     faq_q3: "Как посмотреть прошлые периоды?",
-    faq_a3: "На странице «Расписание» используйте стрелки назад и вперёд — можно посмотреть любую неделю, месяц или квартал прошлых и будущих лет.",
+    faq_a3:
+      "На странице «Расписание» используйте стрелки назад и вперёд — можно посмотреть любую неделю, месяц или квартал прошлых и будущих лет.",
     faq_q4: "Что даёт Premium Pro?",
-    faq_a4: "Безлимит учеников, история оплат, подробная аналитика по дням и уведомления об уроках и оплате.",
+    faq_a4:
+      "Безлимит учеников, история оплат, подробная аналитика по дням и уведомления об уроках и оплате.",
     faq_q5: "Где хранятся мои данные?",
-    faq_a5: "Данные сохраняются локально в вашем браузере на этом устройстве. Очистка данных браузера удалит их.",
+    faq_a5:
+      "Данные сохраняются локально в вашем браузере на этом устройстве. Очистка данных браузера удалит их.",
     support_title: "Поддержка",
     support_hint: "Не нашли ответ? Напишите нам",
     support_btn: "Написать в поддержку",
@@ -683,6 +695,22 @@ const uiStrings: Partial<Record<Language, Dict>> = {
     p_phone: "Телефон",
     p_bio: "Про себе",
     profile_saved: "Зміни зберігаються автоматично",
+    nav_admin: "Адмінка",
+    profile_id_label: "ID профілю",
+    profile_id_hint:
+      "Унікальний ID вашого акаунту. За ним адміністратор може знайти вас у базі, видати тариф або керувати доступом.",
+    profile_id_copy: "Скопіювати ID",
+    profile_id_copied: "ID скопійовано",
+    admin_badge: "Адміністратор",
+    admin_open: "Відкрити адмін-панель",
+    sub_granted_admin: "Видано адміністратором",
+    sub_lifetime: "Безстроково",
+    sub_locked_admin: "Тариф керується адміністратором — самостійна зміна тарифу вимкнена.",
+    sub_locked_btn: "Керується адміном",
+    export_csv: "Експорт CSV",
+    banned_title: "Акаунт заблоковано",
+    banned_sub: "Доступ до особистого кабінету обмежено адміністратором.",
+    banned_reason_label: "Причина",
     settings_nav: "Вигляд меню",
     settings_nav_hint: "Як перемикати сторінки",
     navstyle_bottom: "Панель знизу",
@@ -706,13 +734,17 @@ const uiStrings: Partial<Record<Language, Dict>> = {
     period_today: "Сьогодні",
     faq_title: "Часті запитання",
     faq_q1: "Як додати учня?",
-    faq_a1: "Відкрийте вкладку «Учні» та натисніть «Додати учня». Потім у редагуванні вкажіть ім'я, ціну, час і дні тижня уроку.",
+    faq_a1:
+      "Відкрийте вкладку «Учні» та натисніть «Додати учня». Потім у редагуванні вкажіть ім'я, ціну, час і дні тижня уроку.",
     faq_q2: "Чому дохід рахується неправильно?",
-    faq_a2: "Дохід рахується за реальними днями уроків. За день враховуються лише проведені уроки, за тиждень і місяць — усі уроки за обраними днями тижня.",
+    faq_a2:
+      "Дохід рахується за реальними днями уроків. За день враховуються лише проведені уроки, за тиждень і місяць — усі уроки за обраними днями тижня.",
     faq_q3: "Як подивитися минулі періоди?",
-    faq_a3: "На сторінці «Розклад» використовуйте стрілки назад і вперед — можна переглянути будь-який тиждень, місяць чи квартал минулих і майбутніх років.",
+    faq_a3:
+      "На сторінці «Розклад» використовуйте стрілки назад і вперед — можна переглянути будь-який тиждень, місяць чи квартал минулих і майбутніх років.",
     faq_q4: "Що дає Premium Pro?",
-    faq_a4: "Безліміт учнів, історія оплат, детальна аналітика по днях та сповіщення про уроки й оплату.",
+    faq_a4:
+      "Безліміт учнів, історія оплат, детальна аналітика по днях та сповіщення про уроки й оплату.",
     faq_q5: "Де зберігаються мої дані?",
     faq_a5: "Дані зберігаються локально у вашому браузері на цьому пристрої.",
     support_title: "Підтримка",
@@ -769,6 +801,22 @@ const uiStrings: Partial<Record<Language, Dict>> = {
     p_phone: "Phone",
     p_bio: "About me",
     profile_saved: "Changes are saved automatically",
+    nav_admin: "Admin",
+    profile_id_label: "Profile ID",
+    profile_id_hint:
+      "Your unique account ID. Admins can look you up by this ID to grant plans or manage access.",
+    profile_id_copy: "Copy ID",
+    profile_id_copied: "ID copied",
+    admin_badge: "Administrator",
+    admin_open: "Open admin panel",
+    sub_granted_admin: "Granted by admin",
+    sub_lifetime: "Lifetime",
+    sub_locked_admin: "Managed by administrator — switching plans is disabled while active.",
+    sub_locked_btn: "Managed by admin",
+    export_csv: "Export CSV",
+    banned_title: "Account suspended",
+    banned_sub: "Access to your dashboard has been restricted by an administrator.",
+    banned_reason_label: "Reason",
     settings_nav: "Menu style",
     settings_nav_hint: "How to switch pages",
     navstyle_bottom: "Bottom bar",
@@ -792,13 +840,17 @@ const uiStrings: Partial<Record<Language, Dict>> = {
     period_today: "Today",
     faq_title: "FAQ",
     faq_q1: "How do I add a student?",
-    faq_a1: "Open the Students tab and click Add student, then set name, price, time and weekdays in edit mode.",
+    faq_a1:
+      "Open the Students tab and click Add student, then set name, price, time and weekdays in edit mode.",
     faq_q2: "Why does income look wrong?",
-    faq_a2: "Income is based on real lesson dates. The day total counts completed lessons only; week and month totals count all lessons on the selected weekdays.",
+    faq_a2:
+      "Income is based on real lesson dates. The day total counts completed lessons only; week and month totals count all lessons on the selected weekdays.",
     faq_q3: "How do I view past periods?",
-    faq_a3: "On the Schedule page use the back and forward arrows to browse any week, month or quarter of past and future years.",
+    faq_a3:
+      "On the Schedule page use the back and forward arrows to browse any week, month or quarter of past and future years.",
     faq_q4: "What does Premium Pro give me?",
-    faq_a4: "Unlimited students, payment history, detailed daily analytics and lesson/payment reminders.",
+    faq_a4:
+      "Unlimited students, payment history, detailed daily analytics and lesson/payment reminders.",
     faq_q5: "Where is my data stored?",
     faq_a5: "Data is stored locally in your browser on this device.",
     support_title: "Support",
@@ -878,7 +930,6 @@ const v3Strings: Partial<Record<Language, Dict>> = {
     settings_signout: "Выйти из аккаунта",
     settings_signout_hint: "Потребуется снова ввести пароль",
     settings_signedin: "Вы вошли как",
-
   },
   uk: {
     settings_clock: "Дата і час",
@@ -1136,8 +1187,6 @@ export const LANGUAGES: { id: Language; label: string; short: string }[] = [
   { id: "de", label: "Deutsch", short: "DE" },
 ];
 
-
-
 type Ctx = {
   settings: Settings;
   update: (patch: Partial<Settings>) => void;
@@ -1147,8 +1196,49 @@ type Ctx = {
 
 const SettingsContext = createContext<Ctx | null>(null);
 
+export function translate(lang: Language, key: string): string {
+  const all = allLangStrings[lang]?.[key];
+  if (all) return all;
+  const packs = [strings, extraStrings, moreStrings, uiStrings, v3Strings];
+  for (const pack of packs) {
+    const v = pack[lang]?.[key];
+    if (v) return v;
+  }
+  const ex = extraLangStrings[lang]?.[key];
+  if (ex) return ex;
+  const fb: Language[] =
+    lang === "uk" ? ["uk", "ru", "en"] : lang === "ru" ? ["ru", "en"] : ["en", "ru"];
+  for (const l of fb) {
+    const fbAll = allLangStrings[l]?.[key];
+    if (fbAll) return fbAll;
+    for (const pack of packs) {
+      const v = pack[l]?.[key];
+      if (v) return v;
+    }
+  }
+  return key;
+}
+
+const DEVICE_LANGUAGE_KEY = "digital-tutor.preferred-lang";
+const VALID_LANGUAGES = new Set<Language>(["ru", "uk", "en", "zh", "fr", "es", "de"]);
+
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const { value: settings, save } = useCloudState(STORAGE_KEY, DEFAULTS);
+  const { user } = useAuth();
+  const { value: settings, save, loaded } = useCloudState(STORAGE_KEY, DEFAULTS);
+
+  useEffect(() => {
+    if (!loaded || typeof window === "undefined") return;
+    try {
+      const cacheKey = accountCacheKey(STORAGE_KEY, user?.id ?? null);
+      if (window.localStorage.getItem(cacheKey)) return;
+      const preferred = window.localStorage.getItem(DEVICE_LANGUAGE_KEY) as Language | null;
+      if (preferred && VALID_LANGUAGES.has(preferred) && preferred !== settings.language) {
+        save((prev) => ({ ...prev, language: preferred }));
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [loaded, user?.id, settings.language, save]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -1158,32 +1248,29 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     root.setAttribute("data-palette", settings.palette);
   }, [settings.theme, settings.language, settings.palette]);
 
-  const update = useCallback((patch: Partial<Settings>) => { save(prev => ({ ...prev, ...patch })); }, [save]);
-  const reset = useCallback(() => { save(DEFAULTS); }, [save]);
+  const update = useCallback(
+    (patch: Partial<Settings>) => {
+      if (patch.language && typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(DEVICE_LANGUAGE_KEY, patch.language);
+        } catch {
+          /* ignore */
+        }
+      }
+      save((prev) => ({ ...prev, ...patch }));
+    },
+    [save],
+  );
+  const reset = useCallback(() => {
+    save(DEFAULTS);
+  }, [save]);
 
   const value = useMemo<Ctx>(
     () => ({
       settings,
       update,
       reset,
-      t: (key: string) => {
-        const packs = [strings, extraStrings, moreStrings, uiStrings, v3Strings];
-        const lang = settings.language;
-        for (const pack of packs) {
-          const v = pack[lang]?.[key];
-          if (v) return v;
-        }
-        const ex = extraLangStrings[lang]?.[key];
-        if (ex) return ex;
-        const fb: Language[] = lang === "uk" ? ["uk", "ru", "en"] : lang === "ru" ? ["ru", "en"] : ["en", "ru"];
-        for (const l of fb) {
-          for (const pack of packs) {
-            const v = pack[l]?.[key];
-            if (v) return v;
-          }
-        }
-        return key;
-      },
+      t: (key: string) => translate(settings.language, key),
     }),
     [settings, update, reset],
   );

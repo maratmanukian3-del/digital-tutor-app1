@@ -1,6 +1,19 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3, Camera, Check, Copy, Eye, Link2, Shield, Trash2, UserRound } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  BarChart3,
+  Camera,
+  Check,
+  Copy,
+  Eye,
+  Hash,
+  Link2,
+  Shield,
+  ShieldCheck,
+  Trash2,
+  UserRound,
+} from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { useSettings } from "@/lib/app-settings";
 import { useAccount } from "@/lib/account";
@@ -103,6 +116,8 @@ function ProfilePage() {
   const { activeStudents: students, now } = useTutorData();
   const fileRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
+  const profileId = account?.profileId || profile.profileId;
 
   const onFile = (file?: File) => {
     if (!file) return;
@@ -149,50 +164,110 @@ function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
+      <main className="mx-auto max-w-3xl px-3.5 py-6 sm:px-6 sm:py-12">
+        <div className="animate-rise flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
+              {t("profile_title")}
+            </h1>
+            <p className="mt-1.5 text-sm text-muted-foreground sm:mt-2">{t("profile_sub")}</p>
+          </div>
+          {account?.isAdmin ? (
+            <Link
+              to="/admin"
+              className="inline-flex min-h-9 items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-bold text-accent-foreground transition-opacity hover:opacity-90 sm:min-h-0"
+            >
+              <ShieldCheck className="size-4" />
+              {t("admin_open")}
+            </Link>
+          ) : null}
+        </div>
 
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
-        <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-          {t("profile_title")}
-        </h1>
-        <p className="animate-rise mt-2 text-sm text-muted-foreground">{t("profile_sub")}</p>
-
-        <section className="animate-rise mt-8 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8">
-          <div className="flex flex-wrap items-center gap-5">
-            <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent/10 ring-1 ring-border">
-              {profile.avatar ? (
-                <img
-                  src={profile.avatar}
-                  alt={profile.fullName || t("p_avatar")}
-                  className="size-full object-cover"
+        <section className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-5">
+              <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent/10 ring-1 ring-border">
+                {profile.avatar ? (
+                  <img
+                    src={profile.avatar}
+                    alt={profile.fullName || t("p_avatar")}
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <UserRound className="size-10 text-accent" />
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => onFile(e.target.files?.[0])}
                 />
-              ) : (
-                <UserRound className="size-10 text-accent" />
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => onFile(e.target.files?.[0])}
-              />
-              <button
-                onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground"
-              >
-                <Camera className="size-3.5" />
-                {t("p_gallery")}
-              </button>
-              {profile.avatar ? (
                 <button
-                  onClick={() => update({ avatar: "" })}
-                  className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                  onClick={() => fileRef.current?.click()}
+                  className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground"
                 >
-                  <Trash2 className="size-3.5" />
-                  {t("p_remove")}
+                  <Camera className="size-3.5" />
+                  {t("p_gallery")}
                 </button>
-              ) : null}
+                {profile.avatar ? (
+                  <button
+                    onClick={() => update({ avatar: "" })}
+                    className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                  >
+                    <Trash2 className="size-3.5" />
+                    {t("p_remove")}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/50 px-3.5 py-2.5 sm:w-auto sm:flex-nowrap">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <Hash className="size-3 text-accent" />
+                    {t("profile_id_label")}
+                  </span>
+                  {account?.isAdmin ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent">
+                      <ShieldCheck className="size-2.5" />
+                      {t("admin_badge")}
+                    </span>
+                  ) : null}
+                </div>
+                <div
+                  data-testid="profile-id-value"
+                  className="mt-0.5 font-mono text-lg font-extrabold tracking-widest text-foreground"
+                >
+                  {profileId || "—"}
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label={t("profile_id_copy")}
+                onClick={async () => {
+                  if (!profileId) return;
+                  try {
+                    await navigator.clipboard.writeText(profileId);
+                  } catch {
+                    /* clipboard fallback */
+                  }
+                  setCopiedId(true);
+                  toast.success(`${t("profile_id_copied")}: ${profileId}`);
+                  setTimeout(() => setCopiedId(false), 2000);
+                }}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+              >
+                {copiedId ? (
+                  <Check className="size-3.5 text-accent" />
+                ) : (
+                  <Copy className="size-3.5" />
+                )}
+                {copiedId ? t("profile_id_copied") : t("profile_id_copy")}
+              </button>
             </div>
           </div>
 
@@ -260,7 +335,7 @@ function ProfilePage() {
         </section>
 
         <section
-          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8"
           style={{ animationDelay: "0.15s" }}
         >
           <h2 className="flex items-center gap-2 font-display text-lg font-bold">

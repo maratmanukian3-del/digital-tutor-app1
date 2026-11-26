@@ -34,12 +34,13 @@ export function Clock() {
   });
 
   return (
-    <div className="shrink-0 rounded-full border border-border/70 bg-surface/80 px-3 py-1.5 text-right leading-tight">
-      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+    <div className="shrink-0 rounded-full border border-border/70 bg-surface/80 px-2.5 py-1.5 text-right leading-tight sm:px-3">
+      <div className="hidden text-[10px] uppercase tracking-wider text-muted-foreground sm:block">
         {t("clock_label")}
       </div>
-      <div className="text-xs font-semibold">
-        {time} · <span className="text-muted-foreground">{date}</span>
+      <div className="text-xs font-semibold tabular-nums">
+        {time}
+        <span className="hidden text-muted-foreground sm:inline"> · {date}</span>
       </div>
     </div>
   );

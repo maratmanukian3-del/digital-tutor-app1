@@ -104,29 +104,45 @@ function SchedulePage() {
 
   const days = useMemo(() => eachDay(from, to), [from, to]);
 
-  const occurrences = (id: string, d: number) => days.filter((x) => x.getDay() === d && lessonsOnDate(students, x).some((s) => s.id === id)).length;
-  const lessonsCount = (d: number) => days.filter((x) => x.getDay() === d).reduce((sum, x) => sum + lessonsOnDate(students, x).length, 0);
-  const incomeOf = (d: number) => sumMoney(days.filter((x) => x.getDay() === d).flatMap((x) => lessonsOnDate(students, x).map((s) => s.price)));
-  const activeList = open == null ? [] : students.filter((s) => occurrences(s.id, open) > 0).sort((a, b) => a.time.localeCompare(b.time));
+  const occurrences = (id: string, d: number) =>
+    days.filter((x) => x.getDay() === d && lessonsOnDate(students, x).some((s) => s.id === id))
+      .length;
+  const lessonsCount = (d: number) =>
+    days
+      .filter((x) => x.getDay() === d)
+      .reduce((sum, x) => sum + lessonsOnDate(students, x).length, 0);
+  const incomeOf = (d: number) =>
+    sumMoney(
+      days
+        .filter((x) => x.getDay() === d)
+        .flatMap((x) => lessonsOnDate(students, x).map((s) => s.price)),
+    );
+  const activeList =
+    open == null
+      ? []
+      : students
+          .filter((s) => occurrences(s.id, open) > 0)
+          .sort((a, b) => a.time.localeCompare(b.time));
 
   const dayTotal = open == null ? 0 : incomeOf(open);
   const periodTotal = sumMoney(order.map(incomeOf));
-  const fmt = (n: number) => `${n.toLocaleString("uk-UA")} ${cur}`;
+  const fmt = (n: number) => `${n.toLocaleString(locale)} ${cur}`;
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
-
-      <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-12">
-        <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+      <main className="mx-auto max-w-4xl px-3.5 py-6 sm:px-6 sm:py-12">
+        <h1 className="animate-rise font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
           {t("schedule_title")}
         </h1>
-        <p className="animate-rise mt-2 text-sm text-muted-foreground">{t("schedule_sub")}</p>
+        <p className="animate-rise mt-1.5 text-sm text-muted-foreground sm:mt-2">
+          {t("schedule_sub")}
+        </p>
 
         <section
-          className="animate-rise mt-8 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-8 sm:p-8"
           style={{ animationDelay: "0.1s" }}
         >
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5">
             <div className="flex items-center gap-3">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
                 <CalendarRange className="size-4 text-accent" />
@@ -150,7 +166,7 @@ function SchedulePage() {
             </div>
           </div>
 
-          <div className="mb-5 flex items-center justify-between gap-2 rounded-full bg-background/60 p-1 ring-1 ring-border">
+          <div className="mb-4 flex items-center justify-between gap-2 rounded-full bg-background/60 p-1 ring-1 ring-border sm:mb-5">
             <button
               onClick={() => step(-1)}
               aria-label={t("period_prev")}
@@ -174,7 +190,36 @@ function SchedulePage() {
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+          {/* Mobile compact 7-day horizontal strip */}
+          <div className="grid grid-cols-7 gap-1 sm:hidden">
+            {order.map((d) => {
+              const on = open === d;
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setOpen(on ? null : d)}
+                  className={`flex min-h-[54px] flex-col items-center justify-center rounded-xl border py-1.5 transition-colors ${
+                    on
+                      ? "border-accent bg-accent text-accent-foreground"
+                      : "border-border/70 bg-background/40 text-foreground hover:border-accent/40"
+                  }`}
+                >
+                  <span
+                    className={`text-[10px] font-semibold ${on ? "text-accent-foreground/85" : "text-muted-foreground"}`}
+                  >
+                    {t(`wd_s${d}`)}
+                  </span>
+                  <span className="mt-0.5 font-display text-base font-bold tabular-nums">
+                    {lessonsCount(d)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Tablet & Desktop 7-day cards (preserved) */}
+          <div className="hidden gap-2 sm:grid sm:grid-cols-4 lg:grid-cols-7">
             {order.map((d) => {
               const on = open === d;
               return (
@@ -199,7 +244,7 @@ function SchedulePage() {
           </div>
 
           {open != null ? (
-            <div className="mt-6 rounded-xl border border-border/60 bg-background/40 p-4">
+            <div className="mt-4 rounded-xl border border-border/60 bg-background/40 p-4 sm:mt-6">
               <div className="mb-3 font-display text-sm font-bold">{t(`wd_${open}`)}</div>
               {activeList.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t("schedule_empty")}</p>

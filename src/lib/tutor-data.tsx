@@ -57,7 +57,8 @@ function daysInMonth(y: number, m: number): number {
 
 /** Дни недели ученика с поддержкой старого одиночного поля */
 export function studentWeekdays(s: Student): number[] {
-  if (Array.isArray(s.weekdays)) return [...new Set(s.weekdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
+  if (Array.isArray(s.weekdays))
+    return [...new Set(s.weekdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
   return s.weekday != null && s.weekday >= 0 && s.weekday <= 6 ? [s.weekday] : [];
 }
 
@@ -82,10 +83,18 @@ export function currentDueDate(s: Student, now = new Date()): string | null {
   if (!Number.isFinite(base.getTime()) || iso(base) !== s.payDue) return null;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (base > today) return iso(base);
-  let cur = new Date(today.getFullYear(), today.getMonth(), Math.min(base.getDate(), daysInMonth(today.getFullYear(), today.getMonth())));
+  let cur = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    Math.min(base.getDate(), daysInMonth(today.getFullYear(), today.getMonth())),
+  );
   if (cur > today) {
     const previous = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-    cur = new Date(previous.getFullYear(), previous.getMonth(), Math.min(base.getDate(), daysInMonth(previous.getFullYear(), previous.getMonth())));
+    cur = new Date(
+      previous.getFullYear(),
+      previous.getMonth(),
+      Math.min(base.getDate(), daysInMonth(previous.getFullYear(), previous.getMonth())),
+    );
   }
   return iso(cur);
 }
@@ -250,7 +259,15 @@ export function recordLesson(s: Student, done: boolean, now = new Date()): Stude
 }
 
 export function earnedIncome(students: Student[], from: Date, to: Date, now = new Date()): number {
-  return sumMoney(buildPoints(students, from, to, new Set(students.filter((s) => s.done && s.doneDate === iso(now)).map((s) => s.id)), now).map((p) => p.income));
+  return sumMoney(
+    buildPoints(
+      students,
+      from,
+      to,
+      new Set(students.filter((s) => s.done && s.doneDate === iso(now)).map((s) => s.id)),
+      now,
+    ).map((p) => p.income),
+  );
 }
 
 /** Столбики графика: по одному на каждый день периода */
@@ -265,9 +282,17 @@ export function buildPoints(
   return eachDay(from, to).map((d) => {
     const key = iso(d);
     const scheduled = lessonsOnDate(students, d);
-    const list = [...scheduled, ...students.filter((s) => !scheduled.some((l) => l.id === s.id) && (s.completedLessons?.[key] != null || (key === today && doneIds.has(s.id))))];
+    const list = [
+      ...scheduled,
+      ...students.filter(
+        (s) =>
+          !scheduled.some((l) => l.id === s.id) &&
+          (s.completedLessons?.[key] != null || (key === today && doneIds.has(s.id))),
+      ),
+    ];
     const entries: SeriesEntry[] = list.map((l) => {
-      const attended = key <= today && (l.completedLessons?.[key] != null || (key === today && doneIds.has(l.id)));
+      const attended =
+        key <= today && (l.completedLessons?.[key] != null || (key === today && doneIds.has(l.id)));
       return {
         id: l.id,
         name: l.name,
@@ -322,7 +347,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
         const parsed = JSON.parse(raw) as Student[];
         if (Array.isArray(parsed)) {
           const today = iso(new Date());
-          const migrated = parsed.map((s) => s.done && !s.doneDate ? recordLesson(s, true) : s);
+          const migrated = parsed.map((s) => (s.done && !s.doneDate ? recordLesson(s, true) : s));
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
           setStudents(migrated.map((s) => ({ ...s, done: s.completedLessons?.[today] != null })));
         }
@@ -343,11 +368,15 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
 
   const updateStudent = useCallback(
     (id: string, patch: Partial<Student>) => {
-      setStudents((prev) => persist(prev.map((s) => {
-        if (s.id !== id) return s;
-        const next = { ...s, ...patch, price: money(patch.price ?? s.price) };
-        return patch.done != null ? recordLesson(next, patch.done) : next;
-      })));
+      setStudents((prev) =>
+        persist(
+          prev.map((s) => {
+            if (s.id !== id) return s;
+            const next = { ...s, ...patch, price: money(patch.price ?? s.price) };
+            return patch.done != null ? recordLesson(next, patch.done) : next;
+          }),
+        ),
+      );
     },
     [persist],
   );
@@ -384,7 +413,9 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<Ctx>(() => {
-    const activeStudents = students.slice(0, studentLimit).map((s) => ({ ...s, done: s.completedLessons?.[iso(now)] != null }));
+    const activeStudents = students
+      .slice(0, studentLimit)
+      .map((s) => ({ ...s, done: s.completedLessons?.[iso(now)] != null }));
     const lessons = lessonsToday(activeStudents, now);
     const doneToday = lessons.filter((l) => l.done);
     const day = sumMoney(doneToday.map((l) => l.completedLessons?.[iso(now)] ?? l.price));

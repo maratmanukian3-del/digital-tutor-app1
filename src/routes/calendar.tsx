@@ -12,8 +12,7 @@ export const Route = createFileRoute("/calendar")({
       { title: "Календарь заметок репетитора — Digital Tutor" },
       {
         name: "description",
-        content:
-          "Календарь на год: заметки к любому дню, планы уроков и напоминания репетитора.",
+        content: "Календарь на год: заметки к любому дню, планы уроков и напоминания репетитора.",
       },
       { property: "og:title", content: "Календарь заметок — Digital Tutor" },
       { property: "og:description", content: "Заметки на каждый день учебного года." },
@@ -38,7 +37,9 @@ function CalendarPage() {
 
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
-  const [selected, setSelected] = useState(key(today.getFullYear(), today.getMonth(), today.getDate()));
+  const [selected, setSelected] = useState(
+    key(today.getFullYear(), today.getMonth(), today.getDate()),
+  );
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState("");
 
@@ -94,17 +95,16 @@ function CalendarPage() {
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
-
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-        <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+      <main className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-12">
+        <h1 className="animate-rise font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
           {t("calendar_title")}
         </h1>
-        <p className="animate-rise mt-2 text-sm text-muted-foreground">
+        <p className="animate-rise mt-1.5 text-sm text-muted-foreground sm:mt-2">
           {t("calendar_sub")} · {year}: {yearNotes}
         </p>
 
-        <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <section className="animate-rise rounded-2xl bg-surface p-5 ring-1 ring-border sm:p-6">
+        <div className="mt-5 grid gap-5 sm:mt-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <section className="animate-rise rounded-2xl bg-surface p-4 ring-1 ring-border sm:p-6">
             <div className="mb-5 flex items-center justify-between gap-3">
               <button
                 onClick={() => shiftMonth(-1)}
@@ -114,7 +114,9 @@ function CalendarPage() {
                 <ChevronLeft className="size-4" />
               </button>
               <div className="text-center">
-                <div className="font-display text-lg font-bold capitalize">{labels.months[month]}</div>
+                <div className="font-display text-lg font-bold capitalize">
+                  {labels.months[month]}
+                </div>
                 <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
                   <button onClick={() => setYear(year - 1)} className="hover:text-foreground">
                     ‹

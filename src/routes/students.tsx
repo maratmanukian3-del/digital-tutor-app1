@@ -1,20 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   BookOpenCheck,
-  Check,
   Search,
   Lock,
   GraduationCap,
   Pencil,
   Trash2,
-  Wallet,
   Download,
   FileText,
   UploadCloud,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
-import { CURRENCY_SYMBOL, useSettings } from "@/lib/app-settings";
+import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useSubscription } from "@/lib/subscription";
 import { Link } from "@tanstack/react-router";
@@ -26,9 +24,6 @@ import {
   type StudentFile,
 } from "@/lib/file-storage";
 import {
-  currentDueDate,
-  isPaymentOverdue,
-  isPaymentPaid,
   paymentAmount,
   studentDebt,
   studentWeekdays,
@@ -55,13 +50,7 @@ export const Route = createFileRoute("/students")({
   component: StudentsPage,
 });
 
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -75,18 +64,13 @@ function Field({
 const inputClass =
   "w-full rounded-xl border border-border bg-background px-4 py-2 text-sm outline-none transition-colors focus:border-accent";
 
-function EditCard({
-  student,
-  onClose,
-}: {
-  student: Student;
-  onClose: () => void;
-}) {
+function EditCard({ student, onClose }: { student: Student; onClose: () => void }) {
   const { t, settings } = useSettings();
   const { updateStudent, removeStudent } = useTutorData();
   const [draft, setDraft] = useState(student);
   const days = studentWeekdays(draft);
   const cur = CURRENCY_SYMBOL[settings.currency];
+  const locale = LOCALES[settings.language];
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -133,7 +117,6 @@ function EditCard({
     }));
   };
 
-
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -156,7 +139,10 @@ function EditCard({
           />
           {draft.price > 0 ? (
             <span className="mt-1 block text-[11px] text-accent font-medium">
-              ≈ {((studentWeekdays(draft).length || 1) * 4 * draft.price).toLocaleString("uk-UA")} {cur}/мес ({studentWeekdays(draft).length || 1} ур./нед. × 4)
+              ≈ {((studentWeekdays(draft).length || 1) * 4 * draft.price).toLocaleString(locale)}{" "}
+              {cur}
+              {t("st_per_mo_short")} ({studentWeekdays(draft).length || 1}{" "}
+              {t("st_lessons_wk_short")} × 4)
             </span>
           ) : null}
         </Field>
@@ -200,7 +186,7 @@ function EditCard({
 
         <div className="sm:col-span-2">
           <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Электронные книги, учебники и файлы
+            {t("st_ebooks")}
           </label>
           <div
             onDrop={handleDrop}
@@ -225,12 +211,8 @@ function EditCard({
                 <UploadCloud className="size-5" />
               </div>
               <div>
-                <p className="text-sm font-semibold">
-                  Перетащите электронные книги и файлы сюда
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  или нажмите для выбора с устройства (PDF, EPUB, DOCX, аудио, сканы)
-                </p>
+                <p className="text-sm font-semibold">{t("st_drop_title")}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{t("st_drop_sub")}</p>
               </div>
             </div>
           </div>
@@ -238,10 +220,7 @@ function EditCard({
           {(draft.files || []).length > 0 ? (
             <ul className="mt-3 divide-y divide-border/60 rounded-xl border border-border/70 bg-background/40">
               {(draft.files || []).map((file) => (
-                <li
-                  key={file.id}
-                  className="flex items-center justify-between gap-3 p-3 text-xs"
-                >
+                <li key={file.id} className="flex items-center justify-between gap-3 p-3 text-xs">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <FileText className="size-4 shrink-0 text-accent" />
                     <div className="truncate">
@@ -259,7 +238,7 @@ function EditCard({
                         downloadStudentFile(file);
                       }}
                       className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent/10 hover:text-accent"
-                      title="Скачать / открыть файл"
+                      title={t("st_dl_file")}
                     >
                       <Download className="size-4" />
                     </button>
@@ -270,7 +249,7 @@ function EditCard({
                         handleRemoveFile(file.id);
                       }}
                       className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                      title="Удалить файл"
+                      title={t("st_del_file")}
                     >
                       <Trash2 className="size-4" />
                     </button>
@@ -313,7 +292,6 @@ function EditCard({
           <p className="mt-1 text-[11px] text-muted-foreground">{t("weekdays_hint")}</p>
         </div>
         <div className="sm:col-span-2">
-
           <Field label={t("f_note")}>
             <input
               className={inputClass}
@@ -356,7 +334,7 @@ function EditCard({
 }
 
 function StudentsPage() {
-  const { t, settings, update } = useSettings();
+  const { t, settings } = useSettings();
   const { students: allStudents, addStudent, updateStudent } = useTutorData();
   const { studentLimit } = useSubscription();
   const [query, setQuery] = useState("");
@@ -366,35 +344,61 @@ function StudentsPage() {
   const lockedIds = new Set(allStudents.slice(studentLimit).map((s) => s.id));
   const activeStudents = students.filter((s) => !lockedIds.has(s.id));
   const [editing, setEditing] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<"students" | "homework">("students");
   const editingStudent = allStudents.find((s) => s.id === editing);
   const cur = CURRENCY_SYMBOL[settings.currency];
-
-
-
+  const locale = LOCALES[settings.language];
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
-
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-        <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+      <main className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-12">
+        <h1 className="animate-rise font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
           {t("students_title")}
         </h1>
-        <p className="animate-rise mt-2 text-sm text-muted-foreground">{t("students_sub")}</p>
-        <div className="animate-rise relative mt-6 max-w-md">
+        <p className="animate-rise mt-1.5 text-sm text-muted-foreground sm:mt-2">
+          {t("students_sub")}
+        </p>
+        <div className="animate-rise relative mt-4 max-w-md sm:mt-6">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Поиск ученика по имени…"
+            placeholder={t("st_search_ph")}
             className="w-full rounded-full border border-border bg-surface py-2.5 pl-10 pr-4 text-sm outline-none focus:border-accent"
           />
         </div>
 
+        {/* Mobile segmented tabs between Students & Homework */}
+        <div className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1 ring-1 ring-border sm:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileTab("students")}
+            className={`min-h-10 rounded-xl px-3 text-xs font-bold transition-colors ${
+              mobileTab === "students"
+                ? "bg-accent text-accent-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {t("mob_tab_students")} ({students.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab("homework")}
+            className={`min-h-10 rounded-xl px-3 text-xs font-bold transition-colors ${
+              mobileTab === "homework"
+                ? "bg-accent text-accent-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {t("mob_tab_hw")} ({activeStudents.length})
+          </button>
+        </div>
+
         <section
-          className="animate-rise mt-8 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          className={`${mobileTab === "students" ? "block" : "hidden sm:block"} animate-rise mt-4 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-8 sm:p-8`}
           style={{ animationDelay: "0.15s" }}
         >
-          <div className="mb-6 flex items-center gap-3">
+          <div className="mb-4 flex items-center gap-3 sm:mb-6">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
               <GraduationCap className="size-4 text-accent" />
             </div>
@@ -415,7 +419,8 @@ function StudentsPage() {
                       </span>
                     </div>
                     <p className="mt-2 text-xs text-muted-foreground">
-                      {s.age} {t("years")} · {s.price.toLocaleString("uk-UA")} {cur} {t("per_lesson")} · {s.time}
+                      {s.age} {t("years")} · {s.price.toLocaleString(locale)} {cur}{" "}
+                      {t("per_lesson")} · {s.time}
                     </p>
                   </div>
                   <Link
@@ -423,9 +428,11 @@ function StudentsPage() {
                     className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-background/60 text-center"
                   >
                     <Lock className="size-5 text-accent" />
-                    <span className="text-xs font-semibold">Доступно на следующем тарифе</span>
+                    <span className="text-xs font-semibold">{t("st_next_plan")}</span>
                     <span className="text-[11px] text-muted-foreground">
-                      {studentLimit === Infinity ? "Безлимит учеников" : `Лимит: ${studentLimit} учеников`}
+                      {studentLimit === Infinity
+                        ? t("st_unlimited")
+                        : t("st_limit_count").replace("{n}", String(studentLimit))}
                     </span>
                   </Link>
                 </div>
@@ -441,8 +448,9 @@ function StudentsPage() {
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {s.age} {t("years")} · {s.price.toLocaleString("uk-UA")} {cur} {t("per_lesson")} (~{paymentAmount(s).toLocaleString("uk-UA")} {cur}/мес) ·{" "}
-                    {s.time}
+                    {s.age} {t("years")} · {s.price.toLocaleString(locale)} {cur} {t("per_lesson")}{" "}
+                    (~{paymentAmount(s).toLocaleString(locale)} {cur}
+                    {t("st_per_mo_short")}) · {s.time}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {studentWeekdays(s).length
@@ -453,7 +461,7 @@ function StudentsPage() {
 
                     {" · "}
                     <span className={studentDebt(s) > 0 ? "font-semibold text-destructive" : ""}>
-                      {t("f_debt")}: {studentDebt(s).toLocaleString("uk-UA")} {cur}
+                      {t("f_debt")}: {studentDebt(s).toLocaleString(locale)} {cur}
                     </span>
                   </p>
                   <p className="mt-3 text-sm">{s.note}</p>
@@ -461,7 +469,7 @@ function StudentsPage() {
                   {s.files && s.files.length > 0 ? (
                     <div className="mt-3 border-t border-border/60 pt-2.5">
                       <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        📚 Книги и материалы ({s.files.length}):
+                        {t("st_books_count").replace("{n}", String(s.files.length))}
                       </span>
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {s.files.map((file) => (
@@ -470,7 +478,7 @@ function StudentsPage() {
                             type="button"
                             onClick={() => downloadStudentFile(file)}
                             className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent hover:text-accent"
-                            title={`Скачать ${file.name} (${formatFileSize(file.size)})`}
+                            title={`${t("st_dl_named").replace("{name}", file.name)} (${formatFileSize(file.size)})`}
                           >
                             <FileText className="size-3 text-accent" />
                             <span className="max-w-[130px] truncate">{file.name}</span>
@@ -483,7 +491,7 @@ function StudentsPage() {
 
                   <button
                     onClick={() => setEditing(s.id)}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
+                    className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent sm:min-h-0 sm:px-3"
                   >
                     <Pencil className="size-3.5" />
                     {t("edit")}
@@ -505,19 +513,21 @@ function StudentsPage() {
               >
                 <Lock className="size-4" />
                 <span className="font-semibold">
-                  {studentLimit === Infinity ? "Безлимитный тариф" : `Лимит тарифа: ${studentLimit} учеников`}
+                  {studentLimit === Infinity
+                    ? t("st_unlimited_plan")
+                    : t("st_plan_limit_count").replace("{n}", String(studentLimit))}
                 </span>
-                <span className="text-xs">Повысьте тариф, чтобы добавить больше</span>
+                <span className="text-xs">{t("st_upgrade_hint")}</span>
               </Link>
             )}
           </div>
         </section>
 
         <section
-          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          className={`${mobileTab === "homework" ? "block" : "hidden sm:block"} animate-rise mt-4 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8`}
           style={{ animationDelay: "0.25s" }}
         >
-          <div className="mb-6 flex items-center gap-3">
+          <div className="mb-4 flex items-center gap-3 sm:mb-6">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
               <BookOpenCheck className="size-4 text-accent" />
             </div>
@@ -571,9 +581,7 @@ function StudentsPage() {
               </li>
             ))}
           </ul>
-
         </section>
-
       </main>
       <Dialog open={!!editingStudent} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent

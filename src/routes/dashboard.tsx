@@ -1,5 +1,13 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { BarChart3, CalendarClock, Check, ChevronLeft, ChevronRight, Lock, TrendingUp } from "lucide-react";
+import {
+  BarChart3,
+  CalendarClock,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  TrendingUp,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
@@ -11,6 +19,7 @@ import {
   useTutorData,
   type Point,
 } from "@/lib/tutor-data";
+import { SubscriptionNoticeBanner } from "@/components/SubscriptionNoticeBanner";
 import { useSubscription } from "@/lib/subscription";
 
 export const Route = createFileRoute("/dashboard")({
@@ -43,6 +52,8 @@ function Analytics({
   t: (k: string) => string;
   dense: boolean;
 }) {
+  const { settings } = useSettings();
+  const locale = LOCALES[settings.language];
   const [active, setActive] = useState<string | null>(null);
   const max = Math.max(1, ...data.map((d) => d.income));
   const total = data.reduce((s, d) => s + d.income, 0);
@@ -50,26 +61,33 @@ function Analytics({
   const avg = withLessons.length ? Math.round(total / withLessons.length) : 0;
   const best = data.reduce((a, b) => (b.income > a.income ? b : a), data[0]);
   const point = data.find((d) => d.date === active) ?? null;
-  const fmt = (n: number) => `${n.toLocaleString("uk-UA")} ${cur}`;
+  const fmt = (n: number) => `${n.toLocaleString(locale)} ${cur}`;
 
   return (
     <div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {[
           { label: t("an_total"), value: fmt(total) },
           { label: t("an_avg"), value: fmt(avg) },
-          { label: t("an_best"), value: best && best.income ? `${best.label} · ${fmt(best.income)}` : "—" },
+          {
+            label: t("an_best"),
+            value: best && best.income ? `${best.label} · ${fmt(best.income)}` : "—",
+          },
         ].map((s) => (
-          <div key={s.label} className="rounded-xl border border-border/60 p-4">
-            <div className="text-xs text-muted-foreground">{s.label}</div>
-            <div className="mt-1 font-display text-lg font-bold">{s.value}</div>
+          <div key={s.label} className="min-w-0 rounded-xl border border-border/60 p-2.5 sm:p-4">
+            <div className="truncate text-[11px] text-muted-foreground sm:text-xs">{s.label}</div>
+            <div className="mt-1 truncate font-display text-sm font-bold tabular-nums sm:text-lg">
+              {s.value}
+            </div>
           </div>
         ))}
       </div>
 
       <p className="mt-5 text-xs text-muted-foreground">{t("an_hint")}</p>
 
-      <div className={`mt-3 flex items-end overflow-x-auto ${dense ? "h-40 gap-0.5" : "h-48 gap-2"}`}>
+      <div
+        className={`mt-3 flex items-end overflow-x-auto ${dense ? "h-40 gap-0.5" : "h-48 gap-2"}`}
+      >
         {data.map((d) => {
           const on = d.date === active;
           return (
@@ -82,13 +100,15 @@ function Analytics({
               }`}
             >
               {!dense ? (
-                <span className="text-[10px] font-semibold">{d.income.toLocaleString("uk-UA")}</span>
+                <span className="text-[10px] font-semibold">{d.income.toLocaleString(locale)}</span>
               ) : null}
               <div
                 className={`w-full min-h-1 flex-none rounded-t-md transition-all ${
                   on ? "bg-accent" : d.income ? "bg-accent/60" : "bg-border/60"
                 }`}
-                style={{ height: `${Math.max(4, Math.round((d.income / max) * (dense ? 100 : 110)))}px` }}
+                style={{
+                  height: `${Math.max(4, Math.round((d.income / max) * (dense ? 100 : 110)))}px`,
+                }}
               />
               {!dense ? (
                 <span className="text-[10px] text-muted-foreground">{d.attendance}%</span>
@@ -134,9 +154,7 @@ function Analytics({
                     <span className="flex shrink-0 items-center gap-2">
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          e.attended
-                            ? "bg-accent/15 text-accent"
-                            : "bg-muted text-muted-foreground"
+                          e.attended ? "bg-accent/15 text-accent" : "bg-muted text-muted-foreground"
                         }`}
                       >
                         {e.attended ? t("an_attended") : t("pending")}
@@ -190,7 +208,13 @@ function Dashboard() {
       const to = addDays(from, 6);
       const month = to.toLocaleDateString(locale, { month: "long" });
       return {
-        points: buildPoints(students, from, to, new Set(students.filter((s) => s.done).map((s) => s.id)), now),
+        points: buildPoints(
+          students,
+          from,
+          to,
+          new Set(students.filter((s) => s.done).map((s) => s.id)),
+          now,
+        ),
         periodLabel: `${from.getDate()}–${to.getDate()} ${month} ${to.getFullYear()}`,
       };
     }
@@ -198,7 +222,13 @@ function Dashboard() {
     const to = new Date(now.getFullYear(), now.getMonth() + offset + 1, 0);
     const month = from.toLocaleDateString(locale, { month: "long" });
     return {
-      points: buildPoints(students, from, to, new Set(students.filter((s) => s.done).map((s) => s.id)), now),
+      points: buildPoints(
+        students,
+        from,
+        to,
+        new Set(students.filter((s) => s.done).map((s) => s.id)),
+        now,
+      ),
       periodLabel: `1–${to.getDate()} ${month} ${from.getFullYear()}`,
     };
   }, [students, now, range, offset, settings.weekStart, locale]);
@@ -211,41 +241,52 @@ function Dashboard() {
 
   const statsClass =
     settings.cardLayout === "list"
-      ? "mt-8 grid gap-4"
+      ? "mt-6 grid gap-3 sm:mt-8 sm:gap-4"
       : settings.cardLayout === "compact"
-        ? "mt-8 grid grid-cols-3 gap-2"
-        : "mt-8 grid gap-4 sm:grid-cols-3";
-  const cardPad = settings.cardLayout === "compact" ? "p-4" : "p-6";
-  const valueSize = settings.cardLayout === "compact" ? "text-xl" : "text-3xl";
+        ? "mt-6 grid grid-cols-3 gap-2 sm:mt-8"
+        : "mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:gap-4";
+  const cardPad =
+    settings.cardLayout === "compact"
+      ? "p-3 sm:p-4"
+      : settings.cardLayout === "list"
+        ? "p-4 sm:p-6"
+        : "p-3 sm:p-6";
+  const valueSize =
+    settings.cardLayout === "compact"
+      ? "text-base sm:text-xl"
+      : settings.cardLayout === "list"
+        ? "text-2xl sm:text-3xl"
+        : "text-base sm:text-3xl";
 
   const doneCount = lessons.filter((l) => l.done).length;
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
-
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-        <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+      <main className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-12">
+        <SubscriptionNoticeBanner />
+        <h1 className="animate-rise font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
           {t("dashboard_title")}
         </h1>
-        <p className="animate-rise mt-2 text-sm text-muted-foreground">
-          {lessons.length} · {t("lessons_title").toLowerCase()} · {doneCount} {t("done").toLowerCase()}
+        <p className="animate-rise mt-1.5 text-sm text-muted-foreground sm:mt-2">
+          {lessons.length} · {t("lessons_title").toLowerCase()} · {doneCount}{" "}
+          {t("done").toLowerCase()}
         </p>
 
         <section className={statsClass}>
           {stats.map((s, i) => (
             <div
               key={s.label}
-              className={`animate-rise rounded-2xl bg-surface ${cardPad} ring-1 ring-border`}
-              style={{ animationDelay: `${0.1 * (i + 1)}s` }}
+              className={`animate-rise min-w-0 rounded-2xl bg-surface ${cardPad} ring-1 ring-border`}
+              style={{ animationDelay: `${0.04 * (i + 1)}s` }}
             >
-              <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                <TrendingUp className="size-3.5 shrink-0 text-accent" />
-                {s.label}
+              <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:gap-2 sm:text-[11px]">
+                <TrendingUp className="size-3 shrink-0 text-accent sm:size-3.5" />
+                <span className="line-clamp-2 leading-tight sm:truncate">{s.label}</span>
               </div>
-              <div className={`mt-3 font-display font-bold ${valueSize}`}>
-                {s.value.toLocaleString("uk-UA")} {cur}
+              <div className={`mt-1.5 font-display font-bold tabular-nums sm:mt-3 ${valueSize}`}>
+                {s.value.toLocaleString(locale)} {cur}
               </div>
-              <div className="mt-1 text-xs text-muted-foreground">
+              <div className="mt-0.5 truncate text-[11px] text-muted-foreground sm:mt-1 sm:text-xs">
                 {s.hint} · {t("lessons_title").toLowerCase()}
               </div>
             </div>
@@ -253,8 +294,8 @@ function Dashboard() {
         </section>
 
         <section
-          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
-          style={{ animationDelay: "0.35s" }}
+          className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8"
+          style={{ animationDelay: "0.14s" }}
         >
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -327,10 +368,10 @@ function Dashboard() {
         </section>
 
         <section
-          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
-          style={{ animationDelay: "0.45s" }}
+          className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8"
+          style={{ animationDelay: "0.18s" }}
         >
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
             <div className="flex items-center gap-3">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
                 <CalendarClock className="size-4 text-accent" />
@@ -359,26 +400,28 @@ function Dashboard() {
             {lessons.map((l) => (
               <li
                 key={l.id}
-                className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 ${pad} first:pt-0 last:pb-0`}
+                className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 sm:gap-4 ${pad} first:pt-0 last:pb-0`}
               >
-                <span className="shrink-0 font-display text-sm font-bold text-accent">{l.time}</span>
+                <span className="shrink-0 font-display text-sm font-bold text-accent">
+                  {l.time}
+                </span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold">{l.name}</span>
                   <span className="text-xs text-muted-foreground">
-                    {t("level")} {l.level} · {l.price.toLocaleString("uk-UA")} {cur}
+                    {t("level")} {l.level} · {l.price.toLocaleString(locale)} {cur}
                   </span>
                 </span>
                 {l.done ? (
                   <button
                     onClick={() => updateStudent(l.id, { done: false })}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent sm:min-h-0 sm:py-1"
                   >
                     <Check className="size-3" /> {t("done")}
                   </button>
                 ) : (
                   <button
                     onClick={() => updateStudent(l.id, { done: true })}
-                    className="shrink-0 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-semibold transition-colors hover:bg-accent hover:text-accent-foreground"
+                    className="min-h-9 shrink-0 rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-accent hover:text-accent-foreground sm:min-h-0 sm:py-1"
                   >
                     {t("mark")}
                   </button>

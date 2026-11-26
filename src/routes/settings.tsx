@@ -47,12 +47,12 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+    <div className="flex flex-col items-start gap-2.5 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <div className="min-w-0">
         <div className="text-sm font-semibold">{title}</div>
         {hint ? <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div> : null}
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="max-w-full shrink-0">{children}</div>
     </div>
   );
 }
@@ -86,7 +86,7 @@ function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex rounded-full bg-background/60 p-1 ring-1 ring-border">
+    <div className="inline-flex max-w-full flex-wrap rounded-2xl bg-background/60 p-1 ring-1 ring-border sm:rounded-full">
       {options.map((o) => (
         <button
           key={o.id}
@@ -116,7 +116,7 @@ function NotificationsSection() {
 
   return (
     <section
-      className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+      className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8"
       style={{ animationDelay: "0.25s" }}
     >
       <h2 className="mb-1 flex items-center gap-2 font-display text-lg font-bold">
@@ -188,18 +188,18 @@ function SettingsPage() {
   const { settings, update, reset, t } = useSettings();
   const { account, signOut } = useAccount();
 
-
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
-
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
-        <h1 className="animate-rise font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+      <main className="mx-auto max-w-3xl px-3.5 py-6 sm:px-6 sm:py-12">
+        <h1 className="animate-rise font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
           {t("settings_title")}
         </h1>
-        <p className="animate-rise mt-2 text-sm text-muted-foreground">{t("settings_sub")}</p>
+        <p className="animate-rise mt-1.5 text-sm text-muted-foreground sm:mt-2">
+          {t("settings_sub")}
+        </p>
 
         <section
-          className="animate-rise mt-8 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-8 sm:p-8"
           style={{ animationDelay: "0.1s" }}
         >
           <h2 className="mb-4 font-display text-lg font-bold">{t("settings_appearance")}</h2>
@@ -253,7 +253,7 @@ function SettingsPage() {
         </section>
 
         <section
-          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8"
           style={{ animationDelay: "0.2s" }}
         >
           <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-bold">
@@ -278,7 +278,7 @@ function SettingsPage() {
         </section>
 
         <section
-          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8"
           style={{ animationDelay: "0.3s" }}
         >
           <h2 className="mb-4 font-display text-lg font-bold">{t("settings_general")}</h2>
@@ -311,7 +311,10 @@ function SettingsPage() {
               <Toggle on={settings.askPassword} onChange={(v) => update({ askPassword: v })} />
             </Row>
             {account ? (
-              <Row title={t("settings_signout")} hint={`${t("settings_signedin")} ${account.email}`}>
+              <Row
+                title={t("settings_signout")}
+                hint={`${t("settings_signedin")} ${account.email}`}
+              >
                 <button
                   onClick={signOut}
                   className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
@@ -336,7 +339,7 @@ function SettingsPage() {
         </section>
 
         <section
-          className="animate-rise mt-6 rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8"
+          className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8"
           style={{ animationDelay: "0.35s" }}
         >
           <h2 className="font-display text-lg font-bold">{t("faq_title")}</h2>
@@ -371,14 +374,21 @@ function SettingsPage() {
               <div className="text-sm font-semibold">{t("support_title")}</div>
               <div className="text-xs text-muted-foreground">{t("support_hint")}</div>
             </div>
-            <Button asChild size="sm" className="rounded-full bg-accent text-xs text-accent-foreground hover:bg-accent/90">
-              <a href="https://t.me/Digital_tutorl_support_bot" target="_blank" rel="noopener noreferrer">
+            <Button
+              asChild
+              size="sm"
+              className="rounded-full bg-accent text-xs text-accent-foreground hover:bg-accent/90"
+            >
+              <a
+                href="https://t.me/Digital_tutorl_support_bot"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {t("support_btn")}
               </a>
             </Button>
           </div>
         </section>
-
 
         <NotificationsSection />
 

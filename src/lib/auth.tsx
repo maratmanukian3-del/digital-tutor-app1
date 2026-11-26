@@ -1,13 +1,5 @@
-
 import "./dev-refresh.js";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -46,10 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             localStorage.setItem("digital-tutor.returning-account", "true");
           }
           setRecovery(
-            Boolean(
-              data.user &&
-              sessionStorage.getItem("digital-tutor.recovery") === data.user.id
-            )
+            Boolean(data.user && sessionStorage.getItem("digital-tutor.recovery") === data.user.id),
           );
         }
       } catch (error) {
@@ -63,36 +52,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    const { data: { subscription } } =
-      supabase.auth.onAuthStateChange((event, session) => {
-        if (!active) return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
 
-        if (event === "PASSWORD_RECOVERY" && session) {
-          sessionStorage.setItem(
-            "digital-tutor.recovery",
-            session.user.id
-          );
-          setRecovery(true);
-        }
+      if (event === "PASSWORD_RECOVERY" && session) {
+        sessionStorage.setItem("digital-tutor.recovery", session.user.id);
+        setRecovery(true);
+      }
 
-        if (event === "SIGNED_OUT") {
-          sessionStorage.removeItem("digital-tutor.recovery");
-          setUser(null);
-          setRecovery(false);
-          setLoading(false);
-          return;
-        }
+      if (event === "SIGNED_OUT") {
+        sessionStorage.removeItem("digital-tutor.recovery");
+        setUser(null);
+        setRecovery(false);
+        setLoading(false);
+        return;
+      }
 
-        if (event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION" ||
-            event === "SIGNED_IN" || event === "USER_UPDATED") {
-          setUser(session?.user ?? null);
-          setLoading(false);
-          if (session?.user) {
-            sessionStorage.setItem("tutorflow.unlocked", session.user.id);
-            localStorage.setItem("digital-tutor.returning-account", "true");
-          }
+      if (
+        event === "TOKEN_REFRESHED" ||
+        event === "INITIAL_SESSION" ||
+        event === "SIGNED_IN" ||
+        event === "USER_UPDATED"
+      ) {
+        setUser(session?.user ?? null);
+        setLoading(false);
+        if (session?.user) {
+          sessionStorage.setItem("tutorflow.unlocked", session.user.id);
+          localStorage.setItem("digital-tutor.returning-account", "true");
         }
-      });
+      }
+    });
 
     void loadUser();
 
@@ -116,14 +107,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       },
     }),
-    [user, loading, recovery]
+    [user, loading, recovery],
   );
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
