@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { HourlyWorkloadChart } from "@/components/HourlyWorkloadChart";
+import { formatIsoToDisplay } from "@/components/ui/date-picker";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
 import { eachDay, lessonsOnDate, money, sumMoney, useTutorData } from "@/lib/tutor-data";
 
@@ -104,9 +106,6 @@ function SchedulePage() {
 
   const days = useMemo(() => eachDay(from, to), [from, to]);
 
-  const occurrences = (id: string, d: number) =>
-    days.filter((x) => x.getDay() === d && lessonsOnDate(students, x).some((s) => s.id === id))
-      .length;
   const lessonsCount = (d: number) =>
     days
       .filter((x) => x.getDay() === d)
@@ -117,12 +116,45 @@ function SchedulePage() {
         .filter((x) => x.getDay() === d)
         .flatMap((x) => lessonsOnDate(students, x).map((s) => s.price)),
     );
-  const activeList =
-    open == null
-      ? []
-      : students
-          .filter((s) => occurrences(s.id, open) > 0)
-          .sort((a, b) => a.time.localeCompare(b.time));
+
+  const activeList = useMemo(() => {
+    if (open == null) return [];
+    const grouped = new Map<
+      string,
+      {
+        key: string;
+        name: string;
+        time: string;
+        level: string;
+        homework: string;
+        price: number;
+        count: number;
+        rescheduledFrom?: string;
+      }
+    >();
+    for (const dayDate of days) {
+      if (dayDate.getDay() !== open) continue;
+      for (const l of lessonsOnDate(students, dayDate)) {
+        const entryKey = `${l.id}::${l.time}::${l.rescheduledFrom ?? ""}`;
+        const existing = grouped.get(entryKey);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          grouped.set(entryKey, {
+            key: entryKey,
+            name: l.name,
+            time: l.time,
+            level: l.level,
+            homework: l.homework,
+            price: l.price,
+            count: 1,
+            rescheduledFrom: l.rescheduledFrom,
+          });
+        }
+      }
+    }
+    return [...grouped.values()].sort((a, b) => a.time.localeCompare(b.time));
+  }, [days, open, students]);
 
   const dayTotal = open == null ? 0 : incomeOf(open);
   const periodTotal = sumMoney(order.map(incomeOf));
@@ -251,32 +283,39 @@ function SchedulePage() {
               ) : (
                 <>
                   <ul className="divide-y divide-border/60">
-                    {activeList.map((s) => {
-                      const times = occurrences(s.id, open);
-                      return (
-                        <li
-                          key={s.id}
-                          className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 ${
-                            settings.compact ? "py-2" : "py-3"
-                          } first:pt-0 last:pb-0`}
-                        >
-                          <span className="shrink-0 font-display text-sm font-bold text-accent">
-                            {s.time}
-                          </span>
-                          <span className="truncate text-sm font-semibold">
+                    {activeList.map((s) => (
+                      <li
+                        key={s.key}
+                        className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 ${
+                          settings.compact ? "py-2" : "py-3"
+                        } first:pt-0 last:pb-0`}
+                      >
+                        <span className="shrink-0 font-display text-sm font-bold tabular-nums text-accent">
+                          {s.time}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-semibold">
                             {s.name}
-                            {times > 1 ? (
-                              <span className="ml-2 text-xs font-normal text-muted-foreground">
-                                ×{times}
+                            {s.count > 1 ? (
+                              <span className="ml-2 text-xs font-normal tabular-nums text-muted-foreground">
+                                ×{s.count}
                               </span>
                             ) : null}
                           </span>
-                          <span className="shrink-0 text-sm font-semibold">
-                            {fmt(money(s.price) * times)}
-                          </span>
-                        </li>
-                      );
-                    })}
+                          {s.rescheduledFrom ? (
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {t("lesson_rescheduled_from").replace(
+                                "{date}",
+                                formatIsoToDisplay(s.rescheduledFrom),
+                              )}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums">
+                          {fmt(money(s.price) * s.count)}
+                        </span>
+                      </li>
+                    ))}
                   </ul>
                   <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-sm font-bold">
                     <span>{t("schedule_total")}</span>
@@ -286,6 +325,13 @@ function SchedulePage() {
               )}
             </div>
           ) : null}
+        </section>
+
+        <section
+          className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8"
+          style={{ animationDelay: "0.18s" }}
+        >
+          <HourlyWorkloadChart students={students} from={from} to={to} cur={cur} />
         </section>
       </main>
     </div>

@@ -13,6 +13,19 @@ import type { StudentFile } from "./file-storage";
 
 export type { StudentFile };
 
+export type RescheduledLesson = {
+  toDate: string;
+  toTime: string;
+};
+
+export type PaymentRecord = {
+  id: string;
+  date: string;
+  amount: number;
+  note?: string;
+  cycleDue?: string;
+};
+
 export type Student = {
   id: string;
   name: string;
@@ -26,11 +39,17 @@ export type Student = {
   homeworkDate?: string;
   /** Материалы: учебник, ссылки и т.д. */
   materials?: string;
+  /** Telegram username (@name) или номер телефона для напоминаний */
+  telegram?: string;
   submitted: boolean;
   done: boolean;
   doneDate?: string;
   /** Confirmed lesson amounts, keyed by local calendar date. */
   completedLessons?: Record<string, number>;
+  /** Per-date cancelled occurrences, keyed by local calendar date. */
+  cancelledDates?: Record<string, boolean>;
+  /** Per-date rescheduled occurrences, keyed by original local calendar date. */
+  rescheduledLessons?: Record<string, RescheduledLesson>;
   /** Устаревшее поле одиночного дня */
   weekday?: number;
   /** Дни недели урока — можно несколько */
@@ -45,10 +64,24 @@ export type Student = {
   paidUntil?: string;
   /** Дата следующей оплаты (может задаваться вручную репетитором, например при оплате за 2+ мес) */
   nextPayDue?: string;
+  /** История платежей (включая частичные оплаты) */
+  paymentHistory?: PaymentRecord[];
   /** ISO дата начала занятий */
   since?: string;
   /** Прикрепленные файлы учебников, электронных книг и методичек */
   files?: StudentFile[];
+};
+
+export type ScheduledStudent = Student & {
+  rescheduledFrom?: string;
+};
+
+export type LessonException = {
+  student: Student;
+  type: "cancelled" | "moved";
+  origTime: string;
+  toDate?: string;
+  toTime?: string;
 };
 
 function daysInMonth(y: number, m: number): number {
@@ -120,6 +153,29 @@ export function nextPaymentDate(s: Student, now = new Date()): string | null {
   return addMonthsToIso(due, 1);
 }
 
+/** Оплачено в текущем биллинговом цикле (учитывает частичные оплаты и отметку полной оплаты) */
+export function paidForCycle(s: Student, now = new Date()): number {
+  const expected = paymentAmount(s);
+  const due = currentDueDate(s, now);
+  const recorded = sumMoney(
+    (s.paymentHistory ?? []).filter((p) => (due ? p.cycleDue === due : false)).map((p) => p.amount),
+  );
+  if (s.nextPayDue && s.paidUntil && iso(now) <= s.nextPayDue) {
+    return Math.max(expected, recorded);
+  }
+  if (due && s.paidUntil === due) {
+    return Math.max(expected, recorded);
+  }
+  return recorded;
+}
+
+/** Остаток к оплате в текущем цикле */
+export function remainingPayment(s: Student, now = new Date()): number {
+  const expectedCents = Math.round(money(paymentAmount(s)) * 100);
+  const paidCents = Math.round(money(paidForCycle(s, now)) * 100);
+  return Math.max(0, expectedCents - paidCents) / 100;
+}
+
 /** Оплачен ли текущий месяц / период */
 export function isPaymentPaid(s: Student, now = new Date()): boolean {
   if (s.nextPayDue && s.paidUntil) {
@@ -127,7 +183,9 @@ export function isPaymentPaid(s: Student, now = new Date()): boolean {
     if (today <= s.nextPayDue) return true;
   }
   const due = currentDueDate(s, now);
-  return !!due && s.paidUntil === due;
+  if (due && s.paidUntil === due) return true;
+  const expected = paymentAmount(s);
+  return expected > 0 && paidForCycle(s, now) >= expected;
 }
 
 /** Дата оплаты прошла, а платежа нет */
@@ -142,9 +200,57 @@ export function isPaymentOverdue(s: Student, now = new Date()): boolean {
   return !isPaymentPaid(s, now) && due < iso(now);
 }
 
-/** Долг ученика: сумма просроченного платежа */
+/** Долг ученика: остаток просроченного платежа */
 export function studentDebt(s: Student, now = new Date()): number {
-  return isPaymentOverdue(s, now) ? paymentAmount(s) : 0;
+  return isPaymentOverdue(s, now) ? remainingPayment(s, now) : 0;
+}
+
+export function recordPayment(
+  s: Student,
+  amount: number,
+  dateStr?: string,
+  note?: string,
+  now = new Date(),
+): Student {
+  const amt = money(amount);
+  if (amt <= 0) return s;
+  const payDate = dateStr?.slice(0, 10) || iso(now);
+  const payDue = s.payDue || payDate;
+  const nextPayDue = s.nextPayDue || addMonthsToIso(payDue, 1);
+  const baseStudent: Student = { ...s, payDue, nextPayDue };
+  const cycleDue = currentDueDate(baseStudent, now) ?? payDue;
+  const entry: PaymentRecord = {
+    id: `p${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    date: payDate,
+    amount: amt,
+    note: note?.trim() || undefined,
+    cycleDue,
+  };
+  const paymentHistory = [entry, ...(s.paymentHistory ?? [])];
+  const updated: Student = { ...baseStudent, paymentHistory };
+  const cycleTotal = sumMoney(
+    paymentHistory.filter((p) => p.cycleDue === cycleDue).map((p) => p.amount),
+  );
+  const expected = paymentAmount(updated);
+  if (expected > 0 && cycleTotal >= expected) {
+    updated.paidUntil = cycleDue;
+  }
+  return updated;
+}
+
+export function removePaymentRecord(s: Student, paymentId: string, now = new Date()): Student {
+  const paymentHistory = (s.paymentHistory ?? []).filter((p) => p.id !== paymentId);
+  const due = currentDueDate(s, now);
+  const cycleTotal = sumMoney(
+    paymentHistory.filter((p) => (due ? p.cycleDue === due : false)).map((p) => p.amount),
+  );
+  const expected = paymentAmount(s);
+  const shouldClearPaidUntil = Boolean(due && s.paidUntil === due && cycleTotal < expected);
+  return {
+    ...s,
+    paymentHistory,
+    paidUntil: shouldClearPaidUntil ? undefined : s.paidUntil,
+  };
 }
 
 export const NEW_STUDENT_DAYS = 30;
@@ -179,6 +285,10 @@ export function iso(d: Date): string {
   ).padStart(2, "0")}`;
 }
 
+function toDateKey(date: Date | string): string {
+  return typeof date === "string" ? date.slice(0, 10) : iso(date);
+}
+
 export function startOfWeek(d: Date, weekStart: "mon" | "sun" = "mon"): Date {
   const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const shift = weekStart === "mon" ? (x.getDay() + 6) % 7 : x.getDay();
@@ -211,19 +321,85 @@ function startedBy(s: Student, date: Date): boolean {
   return s.since.slice(0, 10) <= iso(date);
 }
 
-/** Уроки, которые приходятся на конкретную дату */
-export function lessonsOnDate(students: Student[], date: Date): Student[] {
+/** Уроки, которые приходятся на конкретную дату с учётом переносов и отмен */
+export function lessonsOnDate(students: Student[], date: Date): ScheduledStudent[] {
+  const key = iso(date);
   const wd = date.getDay();
-  return students
-    .filter((s) => studentWeekdays(s).includes(wd) && startedBy(s, date))
-    .sort((a, b) => a.time.localeCompare(b.time));
+  const out: ScheduledStudent[] = [];
+
+  for (const s of students) {
+    if (s.cancelledDates?.[key]) continue;
+
+    const incoming = Object.entries(s.rescheduledLessons ?? {}).find(
+      ([, target]) => target.toDate === key,
+    );
+    if (incoming) {
+      const [fromDate, target] = incoming;
+      out.push({
+        ...s,
+        time: target.toTime || s.time,
+        rescheduledFrom: fromDate !== key ? fromDate : undefined,
+      });
+      continue;
+    }
+
+    if (studentWeekdays(s).includes(wd) && startedBy(s, date) && !s.rescheduledLessons?.[key]) {
+      out.push(s);
+    }
+  }
+
+  return out.sort((a, b) => a.time.localeCompare(b.time));
 }
 
 /** Уроки на сегодня; ученики без выбранных дней показываются как незапланированные */
-export function lessonsToday(students: Student[], date = new Date()): Student[] {
+export function lessonsToday(students: Student[], date = new Date()): ScheduledStudent[] {
+  const key = iso(date);
   const scheduled = lessonsOnDate(students, date);
-  const unscheduled = students.filter((s) => studentWeekdays(s).length === 0 && startedBy(s, date));
+  const unscheduled = students.filter(
+    (s) =>
+      studentWeekdays(s).length === 0 &&
+      startedBy(s, date) &&
+      !scheduled.some((l) => l.id === s.id) &&
+      !s.cancelledDates?.[key] &&
+      !s.rescheduledLessons?.[key],
+  );
   return [...scheduled, ...unscheduled].sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/** Отменённые или перенесённые с выбранной даты уроки */
+export function todayLessonExceptions(students: Student[], date = new Date()): LessonException[] {
+  const key = iso(date);
+  const wd = date.getDay();
+  const exceptions: LessonException[] = [];
+
+  for (const s of students) {
+    const moved = s.rescheduledLessons?.[key];
+    if (moved && moved.toDate !== key) {
+      exceptions.push({
+        student: s,
+        type: "moved",
+        origTime: s.time,
+        toDate: moved.toDate,
+        toTime: moved.toTime,
+      });
+      continue;
+    }
+
+    const hadRegularOrIncoming =
+      (studentWeekdays(s).includes(wd) && startedBy(s, date)) ||
+      (studentWeekdays(s).length === 0 && startedBy(s, date)) ||
+      Object.values(s.rescheduledLessons ?? {}).some((t) => t.toDate === key);
+
+    if (s.cancelledDates?.[key] && hadRegularOrIncoming) {
+      exceptions.push({
+        student: s,
+        type: "cancelled",
+        origTime: s.time,
+      });
+    }
+  }
+
+  return exceptions.sort((a, b) => a.origTime.localeCompare(b.origTime));
 }
 
 /** Прошло ли время урока сегодня */
@@ -258,6 +434,96 @@ export function recordLesson(s: Student, done: boolean, now = new Date()): Stude
   return { ...s, done, doneDate: key, completedLessons };
 }
 
+export function setLessonDateDone(
+  s: Student,
+  dateKey: string,
+  done: boolean,
+  now = new Date(),
+): Student {
+  const cleanKey = toDateKey(dateKey);
+  if (cleanKey === iso(now)) {
+    return recordLesson(s, done, now);
+  }
+  const completedLessons = { ...s.completedLessons };
+  if (done) completedLessons[cleanKey] ??= money(s.price);
+  else delete completedLessons[cleanKey];
+  return {
+    ...s,
+    done: s.doneDate === cleanKey ? done : s.done,
+    completedLessons,
+  };
+}
+
+export function cancelLesson(s: Student, date: Date | string = new Date()): Student {
+  const key = toDateKey(date);
+  const completedLessons = { ...s.completedLessons };
+  delete completedLessons[key];
+  const cancelledDates = { ...s.cancelledDates, [key]: true };
+  return {
+    ...s,
+    done: s.doneDate === key ? false : s.done,
+    completedLessons,
+    cancelledDates,
+  };
+}
+
+export function rescheduleLesson(
+  s: Student,
+  fromDate: Date | string,
+  toDate: string,
+  toTime: string,
+): Student {
+  const fromKey = toDateKey(fromDate);
+  const nextTime = toTime.trim() || s.time;
+  const completedLessons = { ...s.completedLessons };
+  if (fromKey !== toDate) {
+    delete completedLessons[fromKey];
+  }
+
+  const cancelledDates = { ...s.cancelledDates };
+  delete cancelledDates[toDate];
+
+  const rescheduledLessons = { ...s.rescheduledLessons };
+  const incoming = Object.entries(rescheduledLessons).find(
+    ([, target]) => target.toDate === fromKey,
+  );
+  if (incoming) {
+    const [origFrom] = incoming;
+    if (origFrom === toDate && nextTime === s.time) {
+      delete rescheduledLessons[origFrom];
+    } else {
+      rescheduledLessons[origFrom] = { toDate, toTime: nextTime };
+    }
+  } else if (fromKey === toDate && nextTime === s.time) {
+    delete rescheduledLessons[fromKey];
+  } else {
+    rescheduledLessons[fromKey] = { toDate, toTime: nextTime };
+  }
+
+  return {
+    ...s,
+    done: fromKey !== toDate && s.doneDate === fromKey ? false : s.done,
+    completedLessons,
+    cancelledDates,
+    rescheduledLessons,
+  };
+}
+
+export function restoreLesson(s: Student, date: Date | string): Student {
+  const key = toDateKey(date);
+  const cancelledDates = { ...s.cancelledDates };
+  delete cancelledDates[key];
+
+  const rescheduledLessons = { ...s.rescheduledLessons };
+  delete rescheduledLessons[key];
+
+  return {
+    ...s,
+    cancelledDates,
+    rescheduledLessons,
+  };
+}
+
 export function earnedIncome(students: Student[], from: Date, to: Date, now = new Date()): number {
   return sumMoney(
     buildPoints(
@@ -287,6 +553,7 @@ export function buildPoints(
       ...students.filter(
         (s) =>
           !scheduled.some((l) => l.id === s.id) &&
+          !s.cancelledDates?.[key] &&
           (s.completedLessons?.[key] != null || (key === today && doneIds.has(s.id))),
       ),
     ];
@@ -314,15 +581,334 @@ export function buildPoints(
   });
 }
 
+export type HourlyWorkloadSlot = {
+  hour: number;
+  label: string;
+  count: number;
+  income: number;
+  students: { id: string; name: string; time: string; date: string }[];
+};
+
+export function buildHourlyWorkload(
+  students: Student[],
+  from: Date,
+  to: Date,
+): {
+  slots: HourlyWorkloadSlot[];
+  totalLessons: number;
+  peakHour: HourlyWorkloadSlot | null;
+  activeDays: number;
+} {
+  const byHour = new Map<
+    number,
+    {
+      count: number;
+      amounts: number[];
+      students: { id: string; name: string; time: string; date: string }[];
+    }
+  >();
+  let totalLessons = 0;
+  let activeDays = 0;
+  let minHour = 9;
+  let maxHour = 20;
+
+  for (const dayDate of eachDay(from, to)) {
+    const dayLessons = lessonsOnDate(students, dayDate);
+    if (dayLessons.length > 0) activeDays += 1;
+    const dateKey = iso(dayDate);
+    for (const l of dayLessons) {
+      const parsedHour = Number((l.time || "12:00").split(":")[0]);
+      const hour =
+        Number.isInteger(parsedHour) && parsedHour >= 0 && parsedHour <= 23 ? parsedHour : 12;
+      minHour = Math.min(minHour, hour);
+      maxHour = Math.max(maxHour, hour);
+      const bucket = byHour.get(hour) ?? { count: 0, amounts: [], students: [] };
+      bucket.count += 1;
+      bucket.amounts.push(l.price);
+      bucket.students.push({ id: l.id, name: l.name, time: l.time, date: dateKey });
+      byHour.set(hour, bucket);
+      totalLessons += 1;
+    }
+  }
+
+  const slots: HourlyWorkloadSlot[] = [];
+  for (let h = minHour; h <= maxHour; h += 1) {
+    const bucket = byHour.get(h);
+    slots.push({
+      hour: h,
+      label: `${String(h).padStart(2, "0")}:00`,
+      count: bucket?.count ?? 0,
+      income: bucket ? sumMoney(bucket.amounts) : 0,
+      students: bucket?.students ?? [],
+    });
+  }
+
+  let peakHour: HourlyWorkloadSlot | null = null;
+  for (const slot of slots) {
+    if (slot.count > 0 && (!peakHour || slot.count > peakHour.count)) {
+      peakHour = slot;
+    }
+  }
+
+  return { slots, totalLessons, peakHour, activeDays };
+}
+
+export type HourlyMatrixCell = {
+  weekday: number;
+  hour: number;
+  count: number;
+  income: number;
+  students: { id: string; name: string; time: string; date: string }[];
+};
+
+export function buildHourlyWorkloadMatrix(
+  students: Student[],
+  from: Date,
+  to: Date,
+  weekStart: "mon" | "sun" = "mon",
+): {
+  hours: number[];
+  weekdays: number[];
+  cells: Record<string, HourlyMatrixCell>;
+  totalLessons: number;
+  maxCount: number;
+} {
+  let minHour = 8;
+  let maxHour = 21;
+  let totalLessons = 0;
+  let maxCount = 0;
+  const cells: Record<string, HourlyMatrixCell> = {};
+
+  for (const dayDate of eachDay(from, to)) {
+    const wd = dayDate.getDay();
+    const dateKey = iso(dayDate);
+    for (const l of lessonsOnDate(students, dayDate)) {
+      const parsedHour = Number((l.time || "12:00").split(":")[0]);
+      const hour =
+        Number.isInteger(parsedHour) && parsedHour >= 0 && parsedHour <= 23 ? parsedHour : 12;
+      minHour = Math.min(minHour, hour);
+      maxHour = Math.max(maxHour, hour);
+      const cellKey = `${wd}-${hour}`;
+      const existing = cells[cellKey] ?? {
+        weekday: wd,
+        hour,
+        count: 0,
+        income: 0,
+        students: [],
+      };
+      existing.count += 1;
+      existing.income = sumMoney([existing.income, l.price]);
+      existing.students.push({ id: l.id, name: l.name, time: l.time, date: dateKey });
+      cells[cellKey] = existing;
+      maxCount = Math.max(maxCount, existing.count);
+      totalLessons += 1;
+    }
+  }
+
+  const hours: number[] = [];
+  for (let h = minHour; h <= maxHour; h += 1) hours.push(h);
+  const weekdays = weekStart === "sun" ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 0];
+
+  return { hours, weekdays, cells, totalLessons, maxCount: Math.max(1, maxCount) };
+}
+
+export type FinancialReportRow = {
+  id: string;
+  name: string;
+  lessonsCount: number;
+  lessonsIncome: number;
+  paymentsReceived: number;
+  debt: number;
+};
+
+export type FinancialReportPayment = PaymentRecord & {
+  studentId: string;
+  studentName: string;
+};
+
+export function buildFinancialReport(
+  students: Student[],
+  from: Date,
+  to: Date,
+  now = new Date(),
+): {
+  rows: FinancialReportRow[];
+  payments: FinancialReportPayment[];
+  totalLessons: number;
+  totalLessonsIncome: number;
+  totalPaymentsReceived: number;
+  totalDebt: number;
+} {
+  const fromKey = iso(from);
+  const toKey = iso(to);
+  const payments: FinancialReportPayment[] = [];
+
+  const rows: FinancialReportRow[] = students.map((s) => {
+    const completedEntries = Object.entries(s.completedLessons ?? {}).filter(
+      ([dateKey]) => dateKey >= fromKey && dateKey <= toKey,
+    );
+    const lessonsCount = completedEntries.length;
+    const lessonsIncome = sumMoney(completedEntries.map(([, amount]) => amount));
+
+    const periodPayments = (s.paymentHistory ?? []).filter(
+      (p) => p.date >= fromKey && p.date <= toKey,
+    );
+    periodPayments.forEach((p) => {
+      payments.push({ ...p, studentId: s.id, studentName: s.name });
+    });
+
+    const paymentsReceived = sumMoney(periodPayments.map((p) => p.amount));
+    const debt = studentDebt(s, now);
+
+    return {
+      id: s.id,
+      name: s.name,
+      lessonsCount,
+      lessonsIncome,
+      paymentsReceived,
+      debt,
+    };
+  });
+
+  payments.sort((a, b) => b.date.localeCompare(a.date));
+
+  return {
+    rows,
+    payments,
+    totalLessons: rows.reduce((sum, r) => sum + r.lessonsCount, 0),
+    totalLessonsIncome: sumMoney(rows.map((r) => r.lessonsIncome)),
+    totalPaymentsReceived: sumMoney(rows.map((r) => r.paymentsReceived)),
+    totalDebt: sumMoney(rows.map((r) => r.debt)),
+  };
+}
+
+export function createDemoStudents(now = new Date()): Student[] {
+  const todayKey = iso(now);
+  const yesterdayKey = iso(addDays(now, -1));
+  const weekAgoKey = iso(addDays(now, -7));
+  const twoWeeksAgoKey = iso(addDays(now, -14));
+  const td = now.getDay();
+
+  return [
+    {
+      id: "demo-1",
+      name: "Алина Коваль",
+      age: 15,
+      level: "English B2",
+      price: 550,
+      time: "11:00",
+      note: "Подготовка к IELTS Speaking, сильный словарный запас.",
+      homework: "Эссе на тему технологий (150 слов) + юнит 6",
+      homeworkDate: todayKey,
+      materials: "English File Upper-Intermediate",
+      telegram: "@alina_koval",
+      submitted: true,
+      done: false,
+      weekdays: [...new Set([td, (td + 2) % 7])].sort((a, b) => a - b),
+      completedLessons: { [yesterdayKey]: 550 },
+      doneDate: yesterdayKey,
+      payDue: yesterdayKey,
+      payAmount: 4400,
+      nextPayDue: addMonthsToIso(yesterdayKey, 1),
+      paymentHistory: [
+        {
+          id: "demo-p1",
+          date: yesterdayKey,
+          amount: 2200,
+          note: "Предоплата 50%",
+          cycleDue: yesterdayKey,
+        },
+      ],
+      since: twoWeeksAgoKey,
+    },
+    {
+      id: "demo-2",
+      name: "Максим Бойко",
+      age: 12,
+      level: "Математика · 6 кл.",
+      price: 450,
+      time: "16:30",
+      note: "Хорошо решает дроби, нужно подтянуть задачи на проценты.",
+      homework: "Задачи №14–18 со стр. 42",
+      homeworkDate: todayKey,
+      materials: "Сборник задач Мерзляк",
+      telegram: "+380671112233",
+      submitted: false,
+      done: false,
+      weekdays: [...new Set([td, (td + 3) % 7])].sort((a, b) => a - b),
+      completedLessons: { [yesterdayKey]: 450 },
+      doneDate: yesterdayKey,
+      payDue: twoWeeksAgoKey,
+      payAmount: 3600,
+      paidUntil: twoWeeksAgoKey,
+      nextPayDue: addMonthsToIso(twoWeeksAgoKey, 1),
+      paymentHistory: [
+        {
+          id: "demo-p2",
+          date: twoWeeksAgoKey,
+          amount: 3600,
+          note: "Оплата за месяц",
+          cycleDue: twoWeeksAgoKey,
+        },
+      ],
+      since: twoWeeksAgoKey,
+    },
+    {
+      id: "demo-3",
+      name: "София Мельник",
+      age: 17,
+      level: "Подготовка к экзамену",
+      price: 600,
+      time: "18:30",
+      note: "Интенсив 2 раза в неделю.",
+      homework: "Вариант №4 — разбор ошибок",
+      homeworkDate: yesterdayKey,
+      materials: "Авторский конспект и тесты",
+      telegram: "@sofia_prep",
+      submitted: false,
+      done: false,
+      weekdays: [...new Set([(td + 1) % 7, (td + 4) % 7])].sort((a, b) => a - b),
+      payDue: weekAgoKey,
+      payAmount: 4800,
+      nextPayDue: addMonthsToIso(weekAgoKey, 1),
+      paymentHistory: [],
+      since: twoWeeksAgoKey,
+    },
+  ];
+}
+
+export type QuickStudentDraft = {
+  name: string;
+  level: string;
+  price: number;
+  time: string;
+  weekdays: number[];
+};
+
 type Ctx = {
   students: Student[];
   activeStudents: Student[];
   now: Date;
   updateStudent: (id: string, patch: Partial<Student>) => void;
+  setLessonCompletedForDate: (id: string, dateKey: string, done: boolean) => void;
   addStudent: () => void;
+  addStudentWithDetails: (draft: QuickStudentDraft) => void;
   removeStudent: (id: string) => void;
+  cancelLessonForDate: (id: string, date?: Date | string) => void;
+  rescheduleLessonForDate: (
+    id: string,
+    fromDate: Date | string,
+    toDate: string,
+    toTime: string,
+  ) => void;
+  restoreLessonForDate: (id: string, date: Date | string) => void;
+  markPassedLessonsDone: (date?: Date) => number;
+  addPaymentForStudent: (id: string, amount: number, date?: string, note?: string) => void;
+  removePaymentForStudent: (id: string, paymentId: string) => void;
+  seedDemoStudents: () => void;
   /** Уроки на сегодня */
-  lessons: Student[];
+  lessons: ScheduledStudent[];
+  todayExceptions: LessonException[];
   income: { day: number; week: number; month: number };
   counts: { day: number; week: number; month: number };
   studentStats: { total: number; fresh: number; regular: number; newShare: number };
@@ -381,6 +967,16 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
     [persist],
   );
 
+  const setLessonCompletedForDate = useCallback(
+    (id: string, dateKey: string, done: boolean) => {
+      const refNow = new Date();
+      setStudents((prev) =>
+        persist(prev.map((s) => (s.id === id ? setLessonDateDone(s, dateKey, done, refNow) : s))),
+      );
+    },
+    [persist],
+  );
+
   const addStudent = useCallback(() => {
     setStudents((prev) =>
       persist([
@@ -405,6 +1001,36 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
     );
   }, [persist]);
 
+  const addStudentWithDetails = useCallback(
+    (draft: QuickStudentDraft) => {
+      const todayKey = iso(new Date());
+      setStudents((prev) =>
+        persist([
+          ...prev,
+          {
+            id: `s${Date.now()}`,
+            name: draft.name.trim() || "Новый ученик",
+            age: 12,
+            level: draft.level.trim(),
+            price: money(draft.price),
+            time: draft.time.trim() || "12:00",
+            note: "",
+            homework: "",
+            materials: "",
+            submitted: false,
+            done: false,
+            weekdays: [
+              ...new Set(draft.weekdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)),
+            ],
+            paid: 0,
+            since: todayKey,
+          },
+        ]),
+      );
+    },
+    [persist],
+  );
+
   const removeStudent = useCallback(
     (id: string) => {
       setStudents((prev) => persist(prev.filter((s) => s.id !== id)));
@@ -412,11 +1038,79 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
     [persist],
   );
 
+  const cancelLessonForDate = useCallback(
+    (id: string, date: Date | string = new Date()) => {
+      setStudents((prev) => persist(prev.map((s) => (s.id === id ? cancelLesson(s, date) : s))));
+    },
+    [persist],
+  );
+
+  const rescheduleLessonForDate = useCallback(
+    (id: string, fromDate: Date | string, toDate: string, toTime: string) => {
+      setStudents((prev) =>
+        persist(prev.map((s) => (s.id === id ? rescheduleLesson(s, fromDate, toDate, toTime) : s))),
+      );
+    },
+    [persist],
+  );
+
+  const restoreLessonForDate = useCallback(
+    (id: string, date: Date | string) => {
+      setStudents((prev) => persist(prev.map((s) => (s.id === id ? restoreLesson(s, date) : s))));
+    },
+    [persist],
+  );
+
+  const markPassedLessonsDone = useCallback(
+    (targetDate = new Date()) => {
+      const key = iso(targetDate);
+      const currentActive = students
+        .slice(0, studentLimit)
+        .map((s) => ({ ...s, done: s.completedLessons?.[key] != null }));
+      const eligibleIds = new Set(
+        lessonsToday(currentActive, targetDate)
+          .filter((l) => !l.done && lessonTimePassed(l.time, targetDate))
+          .map((l) => l.id),
+      );
+      if (eligibleIds.size === 0) return 0;
+      setStudents((prev) =>
+        persist(prev.map((s) => (eligibleIds.has(s.id) ? recordLesson(s, true, targetDate) : s))),
+      );
+      return eligibleIds.size;
+    },
+    [students, studentLimit, persist],
+  );
+
+  const addPaymentForStudent = useCallback(
+    (id: string, amount: number, date?: string, note?: string) => {
+      const refNow = new Date();
+      setStudents((prev) =>
+        persist(prev.map((s) => (s.id === id ? recordPayment(s, amount, date, note, refNow) : s))),
+      );
+    },
+    [persist],
+  );
+
+  const removePaymentForStudent = useCallback(
+    (id: string, paymentId: string) => {
+      const refNow = new Date();
+      setStudents((prev) =>
+        persist(prev.map((s) => (s.id === id ? removePaymentRecord(s, paymentId, refNow) : s))),
+      );
+    },
+    [persist],
+  );
+
+  const seedDemoStudents = useCallback(() => {
+    setStudents((prev) => (prev.length > 0 ? prev : persist(createDemoStudents(new Date()))));
+  }, [persist]);
+
   const value = useMemo<Ctx>(() => {
     const activeStudents = students
       .slice(0, studentLimit)
       .map((s) => ({ ...s, done: s.completedLessons?.[iso(now)] != null }));
     const lessons = lessonsToday(activeStudents, now);
+    const todayExceptions = todayLessonExceptions(activeStudents, now);
     const doneToday = lessons.filter((l) => l.done);
     const day = sumMoney(doneToday.map((l) => l.completedLessons?.[iso(now)] ?? l.price));
 
@@ -439,9 +1133,19 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
       activeStudents,
       now,
       updateStudent,
+      setLessonCompletedForDate,
       addStudent,
+      addStudentWithDetails,
       removeStudent,
+      cancelLessonForDate,
+      rescheduleLessonForDate,
+      restoreLessonForDate,
+      markPassedLessonsDone,
+      addPaymentForStudent,
+      removePaymentForStudent,
+      seedDemoStudents,
       lessons,
+      todayExceptions,
       income: {
         day,
         week: earned(weekFrom, weekTo),
@@ -459,7 +1163,24 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
         newShare: total ? Math.round((fresh / total) * 100) : 0,
       },
     };
-  }, [students, studentLimit, now, settings.weekStart, updateStudent, addStudent, removeStudent]);
+  }, [
+    students,
+    studentLimit,
+    now,
+    settings.weekStart,
+    updateStudent,
+    setLessonCompletedForDate,
+    addStudent,
+    addStudentWithDetails,
+    removeStudent,
+    cancelLessonForDate,
+    rescheduleLessonForDate,
+    restoreLessonForDate,
+    markPassedLessonsDone,
+    addPaymentForStudent,
+    removePaymentForStudent,
+    seedDemoStudents,
+  ]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

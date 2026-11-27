@@ -8,9 +8,12 @@ import {
   Trash2,
   Download,
   FileText,
+  Send,
+  Sparkles,
   UploadCloud,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -169,6 +172,15 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
             className={inputClass}
             value={draft.age === 0 ? "" : String(draft.age)}
             onChange={(e) => setDraft({ ...draft, age: Number(e.target.value) || 0 })}
+          />
+        </Field>
+        <Field label={t("f_telegram")}>
+          <input
+            type="text"
+            placeholder={t("f_telegram_ph")}
+            className={inputClass}
+            value={draft.telegram ?? ""}
+            onChange={(e) => setDraft({ ...draft, telegram: e.target.value })}
           />
         </Field>
         <div className="sm:col-span-2">
@@ -335,7 +347,7 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
 
 function StudentsPage() {
   const { t, settings } = useSettings();
-  const { students: allStudents, addStudent, updateStudent } = useTutorData();
+  const { students: allStudents, addStudent, updateStudent, seedDemoStudents } = useTutorData();
   const { studentLimit } = useSubscription();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
@@ -464,6 +476,12 @@ function StudentsPage() {
                       {t("f_debt")}: {studentDebt(s).toLocaleString(locale)} {cur}
                     </span>
                   </p>
+                  {s.telegram ? (
+                    <p className="mt-1.5 flex items-center gap-1.5 text-xs text-accent">
+                      <Send className="size-3 shrink-0" />
+                      <span className="truncate">{s.telegram}</span>
+                    </p>
+                  ) : null}
                   <p className="mt-3 text-sm">{s.note}</p>
 
                   {s.files && s.files.length > 0 ? (
@@ -506,7 +524,21 @@ function StudentsPage() {
               >
                 {t("add_student")}
               </button>
-            ) : (
+            ) : null}
+            {allStudents.length === 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  seedDemoStudents();
+                  toast.success(t("st_demo_loaded"));
+                }}
+                className="flex min-h-32 items-center justify-center gap-2 rounded-xl border border-dashed border-accent/50 bg-accent/5 px-4 text-sm font-semibold text-accent transition-colors hover:bg-accent/10"
+              >
+                <Sparkles className="size-4" />
+                {t("st_load_demo")}
+              </button>
+            ) : null}
+            {!canAdd ? (
               <Link
                 to="/premium"
                 className="flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
@@ -519,7 +551,7 @@ function StudentsPage() {
                 </span>
                 <span className="text-xs">{t("st_upgrade_hint")}</span>
               </Link>
-            )}
+            ) : null}
           </div>
         </section>
 

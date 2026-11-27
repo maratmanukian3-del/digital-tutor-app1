@@ -1,0 +1,190 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { BookOpen, CalendarDays, Check } from "lucide-react";
+
+import { DatePickerField } from "@/components/ui/date-picker";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useSettings } from "@/lib/app-settings";
+import { addDays, iso, type ScheduledStudent, type Student } from "@/lib/tutor-data";
+
+export function QuickHomeworkDialog({
+  student,
+  onOpenChange,
+  onSave,
+}: {
+  student: Student | null;
+  onOpenChange: (open: boolean) => void;
+  onSave: (id: string, homework: string, submitted: boolean) => void;
+}) {
+  const { t } = useSettings();
+  const [homework, setHomework] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (student) {
+      setHomework(student.homework ?? "");
+      setSubmitted(Boolean(student.submitted));
+    }
+  }, [student]);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!student) return;
+    onSave(student.id, homework.trim(), submitted);
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={!!student} onOpenChange={onOpenChange}>
+      <DialogContent
+        aria-describedby={undefined}
+        className="w-[calc(100vw-1.5rem)] max-w-md rounded-2xl border border-border bg-surface p-5 text-foreground sm:p-6"
+      >
+        <DialogHeader className="text-left">
+          <DialogTitle className="flex items-center gap-2 font-display text-lg font-bold">
+            <BookOpen className="size-4 text-accent" />
+            <span>{student?.name}</span>
+          </DialogTitle>
+          {student?.level ? (
+            <p className="text-xs text-muted-foreground">
+              {t("level")} {student.level}
+            </p>
+          ) : null}
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="grid gap-3 pt-1">
+          <textarea
+            value={homework}
+            onChange={(e) => setHomework(e.target.value)}
+            rows={4}
+            autoFocus
+            placeholder={t("hw_placeholder")}
+            className="w-full resize-none rounded-xl border border-border bg-background/60 p-3 text-sm text-foreground outline-none focus:border-accent"
+          />
+
+          <button
+            type="button"
+            onClick={() => setSubmitted((v) => !v)}
+            aria-pressed={submitted}
+            className={`inline-flex min-h-10 w-fit items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              submitted
+                ? "border-accent bg-accent/15 text-accent"
+                : "border-border bg-background/50 text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Check className="size-3.5" />
+            <span>{t("hw_submitted")}</span>
+          </button>
+
+          <div className="mt-1 flex flex-wrap-reverse justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="min-h-11 rounded-full border border-border px-4 py-2 text-xs font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground sm:min-h-10"
+            >
+              {t("mob_close")}
+            </button>
+            <button
+              type="submit"
+              className="min-h-11 rounded-full bg-accent px-5 py-2 text-xs font-semibold whitespace-nowrap text-accent-foreground transition-opacity hover:opacity-90 sm:min-h-10"
+            >
+              {t("save")}
+            </button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function RescheduleLessonDialog({
+  lesson,
+  now,
+  onOpenChange,
+  onReschedule,
+}: {
+  lesson: ScheduledStudent | null;
+  now: Date;
+  onOpenChange: (open: boolean) => void;
+  onReschedule: (studentId: string, toDate: string, toTime: string) => void;
+}) {
+  const { t } = useSettings();
+  const [toDate, setToDate] = useState<string | undefined>(() => iso(addDays(now, 1)));
+  const [toTime, setToTime] = useState("15:00");
+
+  useEffect(() => {
+    if (lesson) {
+      setToDate(iso(addDays(now, 1)));
+      setToTime(lesson.time || "15:00");
+    }
+  }, [lesson, now]);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!lesson || !toDate) return;
+    onReschedule(lesson.id, toDate, toTime || lesson.time);
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={!!lesson} onOpenChange={onOpenChange}>
+      <DialogContent
+        aria-describedby={undefined}
+        className="w-[calc(100vw-1.5rem)] max-w-md rounded-2xl border border-border bg-surface p-5 text-foreground sm:p-6"
+      >
+        <DialogHeader className="text-left">
+          <DialogTitle className="flex items-center gap-2 font-display text-lg font-bold">
+            <CalendarDays className="size-4 text-accent" />
+            <span>{t("lesson_reschedule")}</span>
+          </DialogTitle>
+          {lesson ? (
+            <p className="text-xs text-muted-foreground">
+              {lesson.name} · <span className="tabular-nums">{lesson.time}</span>
+            </p>
+          ) : null}
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="grid gap-3.5 pt-1">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <span className="text-xs font-semibold text-muted-foreground">
+                {t("lesson_new_date")}
+              </span>
+              <DatePickerField
+                value={toDate}
+                onChange={(val) => setToDate(val)}
+                ariaLabel={t("lesson_new_date")}
+              />
+            </div>
+
+            <label className="grid gap-1.5 text-xs font-semibold text-muted-foreground">
+              <span>{t("lesson_new_time")}</span>
+              <input
+                type="time"
+                value={toTime}
+                onChange={(e) => setToTime(e.target.value)}
+                className="min-h-[40px] rounded-lg border border-border bg-background/60 px-3 py-2 text-sm font-normal tabular-nums text-foreground outline-none focus:border-accent"
+              />
+            </label>
+          </div>
+
+          <div className="mt-1 flex flex-wrap-reverse justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="min-h-11 rounded-full border border-border px-4 py-2 text-xs font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground sm:min-h-10"
+            >
+              {t("mob_close")}
+            </button>
+            <button
+              type="submit"
+              disabled={!toDate}
+              className="min-h-11 rounded-full bg-accent px-5 py-2 text-xs font-semibold whitespace-nowrap text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-50 sm:min-h-10"
+            >
+              {t("lesson_reschedule_save")}
+            </button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

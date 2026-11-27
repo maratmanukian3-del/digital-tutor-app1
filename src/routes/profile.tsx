@@ -40,6 +40,40 @@ function weekLoad(students: Student[]): number[] {
   return out;
 }
 
+async function compressAvatar(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = String(reader.result || "");
+      const img = new Image();
+      img.onload = () => {
+        const size = 160;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(raw);
+          return;
+        }
+        const side = Math.min(img.width, img.height);
+        const sx = Math.max(0, (img.width - side) / 2);
+        const sy = Math.max(0, (img.height - side) / 2);
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        try {
+          resolve(canvas.toDataURL("image/jpeg", 0.72));
+        } catch {
+          resolve(raw);
+        }
+      };
+      img.onerror = () => resolve(raw);
+      img.src = raw;
+    };
+    reader.onerror = () => resolve("");
+    reader.readAsDataURL(file);
+  });
+}
+
 export const Route = createFileRoute("/profile")({
   ssr: false,
   head: () => ({
@@ -119,11 +153,10 @@ function ProfilePage() {
   const [copiedId, setCopiedId] = useState(false);
   const profileId = account?.profileId || profile.profileId;
 
-  const onFile = (file?: File) => {
+  const onFile = async (file?: File) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => update({ avatar: String(reader.result || "") });
-    reader.readAsDataURL(file);
+    const avatar = await compressAvatar(file);
+    if (avatar) update({ avatar });
   };
 
   const link = useMemo(() => {
@@ -139,7 +172,7 @@ function ProfilePage() {
       n: profile.fullName || profile.nickname,
       c: profile.city,
       b: profile.bio,
-      a: profile.avatar && profile.avatar.length < 60000 ? profile.avatar : "",
+      a: profile.avatar && profile.avatar.length < 8000 ? profile.avatar : "",
       pub: profile.publicProfile,
       cur: settings.currency,
       s: profile.showStudents ? students.length : null,
@@ -361,7 +394,7 @@ function ProfilePage() {
             <a
               href={link}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
             >
               {t("share_open")}

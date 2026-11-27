@@ -1,9 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CalendarDays, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { formatIsoToDisplay } from "@/components/ui/date-picker";
 import { useSettings } from "@/lib/app-settings";
 import { calendarLabels } from "@/lib/calendar-labels";
+import {
+  CALENDAR_NOTES_UPDATED_EVENT,
+  loadCalendarNotes,
+  saveCalendarNote,
+} from "@/lib/calendar-notes";
+import { lessonsOnDate, todayLessonExceptions, useTutorData } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/calendar")({
   ssr: false,
@@ -24,13 +31,12 @@ export const Route = createFileRoute("/calendar")({
   component: CalendarPage,
 });
 
-const STORAGE_KEY = "tutorflow.calendar";
-
 const key = (y: number, m: number, d: number) =>
   `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
 function CalendarPage() {
   const { t, settings } = useSettings();
+  const { activeStudents } = useTutorData();
   const lang = settings.language;
   const labels = useMemo(() => calendarLabels(lang), [lang]);
   const today = new Date();
@@ -44,12 +50,14 @@ function CalendarPage() {
   const [draft, setDraft] = useState("");
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setNotes(JSON.parse(raw) as Record<string, string>);
-    } catch {
-      /* ignore */
-    }
+    const sync = () => setNotes(loadCalendarNotes());
+    sync();
+    window.addEventListener(CALENDAR_NOTES_UPDATED_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(CALENDAR_NOTES_UPDATED_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
 
   useEffect(() => {
@@ -57,18 +65,58 @@ function CalendarPage() {
   }, [selected, notes]);
 
   const save = (text: string) => {
-    setNotes((prev) => {
-      const next = { ...prev };
-      if (text.trim()) next[selected] = text.trim();
-      else delete next[selected];
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
+    setNotes(saveCalendarNote(selected, text));
   };
+
+  const jumpToIso = (isoDate: string) => {
+    const parsed = new Date(`${isoDate}T12:00:00`);
+    if (Number.isFinite(parsed.getTime())) {
+      setYear(parsed.getFullYear());
+      setMonth(parsed.getMonth());
+    }
+    setSelected(isoDate);
+  };
+
+  const { rescheduledTargetDates, rescheduledEntries } = useMemo(() => {
+    const dates = new Set<string>();
+    const list: {
+      id: string;
+      studentName: string;
+      level: string;
+      fromDate: string;
+      toDate: string;
+      toTime: string;
+    }[] = [];
+
+    for (const s of activeStudents) {
+      for (const [fromDate, target] of Object.entries(s.rescheduledLessons ?? {})) {
+        if (!target?.toDate) continue;
+        dates.add(target.toDate);
+        list.push({
+          id: `${s.id}-${fromDate}-${target.toDate}`,
+          studentName: s.name,
+          level: s.level,
+          fromDate,
+          toDate: target.toDate,
+          toTime: target.toTime || s.time,
+        });
+      }
+    }
+
+    list.sort((a, b) => a.toDate.localeCompare(b.toDate) || a.toTime.localeCompare(b.toTime));
+    return { rescheduledTargetDates: dates, rescheduledEntries: list };
+  }, [activeStudents]);
+
+  const { dayLessons, dayExceptions } = useMemo(() => {
+    const d = new Date(`${selected}T12:00:00`);
+    if (!Number.isFinite(d.getTime())) {
+      return { dayLessons: [], dayExceptions: [] };
+    }
+    return {
+      dayLessons: lessonsOnDate(activeStudents, d),
+      dayExceptions: todayLessonExceptions(activeStudents, d),
+    };
+  }, [activeStudents, selected]);
 
   const weekStartsMon = settings.weekStart === "mon";
   const cells = useMemo(() => {
@@ -149,6 +197,8 @@ function CalendarPage() {
                 const k = key(year, month, day);
                 const isToday = k === key(today.getFullYear(), today.getMonth(), today.getDate());
                 const isSelected = k === selected;
+                const hasNote = Boolean(notes[k]);
+                const hasRescheduled = rescheduledTargetDates.has(k);
                 return (
                   <button
                     key={k}
@@ -158,16 +208,29 @@ function CalendarPage() {
                         ? "bg-accent text-accent-foreground"
                         : isToday
                           ? "bg-accent/15 text-accent"
-                          : "hover:bg-accent/10"
+                          : hasRescheduled
+                            ? "ring-1 ring-amber-400/40 hover:bg-accent/10"
+                            : "hover:bg-accent/10"
                     }`}
                   >
                     {day}
-                    {notes[k] ? (
-                      <span
-                        className={`absolute inset-x-0 bottom-1.5 mx-auto size-1.5 rounded-full ${
-                          isSelected ? "bg-accent-foreground" : "bg-accent"
-                        }`}
-                      />
+                    {hasNote || hasRescheduled ? (
+                      <span className="absolute inset-x-0 bottom-1.5 flex justify-center gap-1">
+                        {hasNote ? (
+                          <span
+                            className={`size-1.5 rounded-full ${
+                              isSelected ? "bg-accent-foreground" : "bg-accent"
+                            }`}
+                          />
+                        ) : null}
+                        {hasRescheduled ? (
+                          <span
+                            className={`size-1.5 rounded-full ${
+                              isSelected ? "bg-accent-foreground" : "bg-amber-400"
+                            }`}
+                          />
+                        ) : null}
+                      </span>
                     ) : null}
                   </button>
                 );
@@ -183,13 +246,80 @@ function CalendarPage() {
               <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
                 <CalendarDays className="size-4 text-accent" />
               </div>
-              <h2 className="font-display text-lg font-bold">{selected}</h2>
+              <h2 className="font-display text-lg font-bold">{formatIsoToDisplay(selected)}</h2>
+            </div>
+
+            <div className="mb-5 rounded-xl border border-border/60 bg-background/40 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("cal_day_lessons")}
+                </h3>
+                <span className="text-xs font-semibold tabular-nums text-accent">
+                  {dayLessons.length}
+                </span>
+              </div>
+              {dayLessons.length === 0 && dayExceptions.length === 0 ? (
+                <p className="mt-2 text-xs text-muted-foreground">{t("cal_no_lessons")}</p>
+              ) : (
+                <ul className="mt-2.5 grid gap-2">
+                  {dayLessons.map((l) => (
+                    <li
+                      key={`${l.id}-${l.time}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/50 bg-surface/60 px-3 py-2 text-sm"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold tabular-nums text-accent">{l.time}</span>
+                          <span className="truncate font-semibold">{l.name}</span>
+                        </div>
+                        {l.level ? (
+                          <div className="truncate text-xs text-muted-foreground">{l.level}</div>
+                        ) : null}
+                      </div>
+                      {l.rescheduledFrom ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                          <CalendarClock className="size-3" />
+                          {t("lesson_rescheduled_from").replace(
+                            "{date}",
+                            formatIsoToDisplay(l.rescheduledFrom),
+                          )}
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                  {dayExceptions.map((ex) => (
+                    <li
+                      key={`ex-${ex.student.id}-${ex.type}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border/60 px-3 py-2 text-xs text-muted-foreground"
+                    >
+                      <span>
+                        <span className="tabular-nums">{ex.origTime}</span> · {ex.student.name}
+                      </span>
+                      {ex.type === "moved" && ex.toDate ? (
+                        <button
+                          type="button"
+                          onClick={() => jumpToIso(ex.toDate!)}
+                          className="font-semibold text-accent hover:underline"
+                        >
+                          {t("lesson_moved_to")
+                            .replace("{date}", formatIsoToDisplay(ex.toDate))
+                            .replace("{time}", ex.toTime || ex.origTime)}
+                        </button>
+                      ) : (
+                        <span className="font-semibold text-destructive">
+                          {t("lesson_cancelled_tag")}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              rows={7}
+              rows={5}
               placeholder={t("calendar_placeholder")}
               className="w-full resize-none rounded-xl border border-border bg-background/60 p-3 text-sm outline-none focus:border-accent"
             />
@@ -213,7 +343,36 @@ function CalendarPage() {
               ) : null}
             </div>
 
-            <h3 className="mt-7 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {rescheduledEntries.length > 0 ? (
+              <>
+                <h3 className="mt-6 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("cal_reschedules_list")}
+                </h3>
+                <ul className="mt-2.5 grid gap-2">
+                  {rescheduledEntries.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => jumpToIso(item.toDate)}
+                        className="flex w-full items-center justify-between gap-2 rounded-lg border border-border/60 px-3 py-2 text-left text-xs transition-colors hover:border-accent/60"
+                      >
+                        <span className="min-w-0 truncate">
+                          <span className="font-semibold text-amber-300 tabular-nums">
+                            {formatIsoToDisplay(item.toDate)} · {item.toTime}
+                          </span>{" "}
+                          <span className="font-semibold text-foreground">{item.studentName}</span>
+                        </span>
+                        <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                          {formatIsoToDisplay(item.fromDate)} → {formatIsoToDisplay(item.toDate)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+
+            <h3 className="mt-6 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {t("calendar_recent")}
             </h3>
             <ul className="mt-3 grid gap-2">
@@ -223,10 +382,12 @@ function CalendarPage() {
                 .map(([k, v]) => (
                   <li key={k}>
                     <button
-                      onClick={() => setSelected(k)}
+                      onClick={() => jumpToIso(k)}
                       className="w-full rounded-lg border border-border/60 px-3 py-2 text-left text-sm transition-colors hover:border-accent/60"
                     >
-                      <span className="mr-2 font-semibold text-accent">{k}</span>
+                      <span className="mr-2 font-semibold text-accent">
+                        {formatIsoToDisplay(k)}
+                      </span>
                       <span className="text-muted-foreground">{v.slice(0, 40)}</span>
                     </button>
                   </li>

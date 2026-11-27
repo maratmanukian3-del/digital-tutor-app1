@@ -3,7 +3,12 @@ import { useEffect, useState } from "react";
 
 import { AuthDialog } from "@/components/AuthDialog";
 import { useAccount } from "@/lib/account";
-import { entryState, RETURNING_ACCOUNT_KEY } from "@/lib/entry-state";
+import {
+  canRevealLandingOnEntry,
+  entryState,
+  RETURNING_ACCOUNT_KEY,
+  shouldRenderLanding,
+} from "@/lib/entry-state";
 import { planContent } from "@/lib/plan-content";
 import { LANGUAGES, useSettings } from "@/lib/app-settings";
 import {
@@ -105,6 +110,8 @@ function Index() {
   const { settings, update, t } = useSettings();
   const { copy: pricing, plans } = planContent(settings.language);
   const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"in" | "up">("up");
+  const [showLanding, setShowLanding] = useState(false);
   const { account, ready, unlocked } = useAccount();
   const navigate = useNavigate();
   const [returning, setReturning] = useState<boolean | null>(null);
@@ -119,12 +126,23 @@ function Index() {
     unlocked,
   });
   const needsOnboarding = Boolean(account && !account.onboarded);
+  const canRevealLanding = canRevealLandingOnEntry({ entry, signedIn: Boolean(account) });
+  const renderLanding = shouldRenderLanding({
+    entry,
+    signedIn: Boolean(account),
+    showLanding,
+  });
 
   useEffect(() => {
     if (entry === "dashboard" && !authOpen && !needsOnboarding) {
       void navigate({ to: "/dashboard", replace: true });
     }
   }, [entry, authOpen, needsOnboarding, navigate]);
+
+  const openAuth = (mode: "in" | "up") => {
+    setAuthMode(mode);
+    setAuthOpen(true);
+  };
 
   if (needsOnboarding) {
     return (
@@ -139,7 +157,7 @@ function Index() {
     );
   }
 
-  if (entry !== "landing") {
+  if (!renderLanding) {
     return (
       <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
         <div
@@ -149,8 +167,11 @@ function Index() {
         <div className="relative px-6 py-6 font-display text-xl font-bold">Digital Tutor</div>
         {entry === "signin" || authOpen ? (
           <AuthDialog
-            initialMode={authOpen && !account ? "up" : "in"}
-            onClose={() => setAuthOpen(false)}
+            initialMode={authOpen && !account ? authMode : "in"}
+            onClose={() => {
+              setAuthOpen(false);
+              if (canRevealLanding) setShowLanding(true);
+            }}
           />
         ) : null}
       </div>
@@ -186,7 +207,7 @@ function Index() {
               ))}
             </select>
             <button
-              onClick={() => setAuthOpen(true)}
+              onClick={() => openAuth("in")}
               className="text-sm font-semibold text-accent transition-colors hover:text-foreground"
             >
               {t("landing_nav_signin")}
@@ -218,7 +239,7 @@ function Index() {
             style={{ animationDelay: "0.2s", animationDuration: "0.8s" }}
           >
             <button
-              onClick={() => setAuthOpen(true)}
+              onClick={() => openAuth("up")}
               className="group relative inline-flex w-full max-w-xs items-center justify-center overflow-hidden rounded-xl bg-accent px-8 py-4 text-sm font-bold tracking-wide text-accent-foreground transition-transform active:scale-95 sm:w-auto sm:px-10"
             >
               <span className="relative z-10">{t("landing_hero_cta")}</span>
@@ -339,7 +360,7 @@ function Index() {
                   onClick={(e) => {
                     if (plan.name === "Free") {
                       e.preventDefault();
-                      setAuthOpen(true);
+                      openAuth("up");
                     }
                   }}
                   className={`mt-auto block w-full rounded-xl py-4 text-center text-sm font-bold transition-all ${
@@ -373,7 +394,7 @@ function Index() {
           </div>
         </div>
       </footer>
-      {authOpen ? <AuthDialog onClose={() => setAuthOpen(false)} /> : null}
+      {authOpen ? <AuthDialog initialMode={authMode} onClose={() => setAuthOpen(false)} /> : null}
     </div>
   );
 }

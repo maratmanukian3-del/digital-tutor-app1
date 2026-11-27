@@ -1,6 +1,6 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AlertCircle, Eye, EyeOff } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, X } from "lucide-react";
 
 import { useSettings } from "@/lib/app-settings";
 import { useAccount } from "@/lib/account";
@@ -10,6 +10,7 @@ import { ForgotPassword } from "./ForgotPassword";
 import { resetCopy } from "@/lib/reset-copy";
 import { timeZoneForCity } from "@/lib/timezones";
 import { accountError } from "@/lib/account-errors";
+import { useTutorData } from "@/lib/tutor-data";
 
 const inputClass =
   "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-accent";
@@ -19,25 +20,47 @@ function Shell({
   onClose,
   canDismiss = true,
   maxWidth = "max-w-md",
+  closeLabel = "Close",
 }: {
   children: React.ReactNode;
   onClose: () => void;
   canDismiss?: boolean;
   maxWidth?: string;
+  closeLabel?: string;
 }) {
+  useEffect(() => {
+    if (!canDismiss) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [canDismiss, onClose]);
+
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4">
-      <button
-        type="button"
-        aria-label="close"
+      <div
+        aria-hidden="true"
         onClick={canDismiss ? onClose : undefined}
         className={`absolute inset-0 bg-background/80 backdrop-blur-sm ${
           canDismiss ? "cursor-pointer" : "cursor-default"
         }`}
       />
       <div
+        role="dialog"
+        aria-modal="true"
         className={`relative w-full ${maxWidth} rounded-3xl bg-surface p-6 sm:p-7 ring-1 ring-border shadow-2xl transition-all duration-150`}
       >
+        {canDismiss ? (
+          <button
+            type="button"
+            aria-label={closeLabel}
+            onClick={onClose}
+            className="absolute right-4 top-4 inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground"
+          >
+            <X className="size-4" />
+          </button>
+        ) : null}
         {children}
       </div>
     </div>
@@ -56,6 +79,7 @@ export function AuthDialog({
   const { account, signUp, signIn, resendVerification, markOnboarded } = useAccount();
 
   const { profile, update, loaded } = useProfile();
+  const { seedDemoStudents } = useTutorData();
   const navigate = useNavigate();
   const router = useRouter();
 
@@ -73,6 +97,7 @@ export function AuthDialog({
   const [email, setEmail] = useState(account?.email ?? "");
   const [password, setPassword] = useState("");
   const [policy, setPolicy] = useState(false);
+  const [withDemo, setWithDemo] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   // Automatically switch to onboarding step if an account is present but not onboarded yet
@@ -235,6 +260,9 @@ export function AuthDialog({
         console.warn("Could not sync profile to cloud immediately, saved locally:", profileErr);
       }
       void timeZoneForCity(form.city);
+      if (withDemo) {
+        seedDemoStudents();
+      }
       await markOnboarded();
       setError(null);
       await finish();
@@ -247,7 +275,7 @@ export function AuthDialog({
 
   if (forgot) {
     return (
-      <Shell onClose={onClose} canDismiss={true}>
+      <Shell onClose={onClose} canDismiss={!account} closeLabel={t("mob_close")}>
         <ForgotPassword email={email} onBack={() => setForgot(false)} />
       </Shell>
     );
@@ -352,6 +380,23 @@ export function AuthDialog({
             />
           </label>
 
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border/70 bg-background/50 p-3 sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={withDemo}
+              onChange={(e) => setWithDemo(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-current"
+            />
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold text-foreground">
+                {t("onb_demo_title")}
+              </span>
+              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                {t("onb_demo_sub")}
+              </span>
+            </span>
+          </label>
+
           {error ? (
             <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive sm:col-span-2">
               <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -372,8 +417,8 @@ export function AuthDialog({
   }
 
   return (
-    <Shell onClose={onClose} canDismiss={true}>
-      <h2 className="font-display text-2xl font-extrabold">
+    <Shell onClose={onClose} canDismiss={!account} closeLabel={t("mob_close")}>
+      <h2 className="pr-8 font-display text-2xl font-extrabold">
         {mode === "in" ? t("auth_signin_title") : t("auth_signup_title")}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">{t("auth_sub")}</p>

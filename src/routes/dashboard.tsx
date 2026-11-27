@@ -1,26 +1,36 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
   BarChart3,
+  BookOpen,
   CalendarClock,
+  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
   Lock,
+  RotateCcw,
   TrendingUp,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
+import { QuickHomeworkDialog, RescheduleLessonDialog } from "@/components/DashboardDialogs";
+import { SubscriptionNoticeBanner } from "@/components/SubscriptionNoticeBanner";
+import { formatIsoToDisplay } from "@/components/ui/date-picker";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
+import { useSubscription } from "@/lib/subscription";
 import {
   addDays,
   buildPoints,
+  iso,
   lessonTimePassed,
   startOfWeek,
   useTutorData,
   type Point,
+  type ScheduledStudent,
+  type Student,
 } from "@/lib/tutor-data";
-import { SubscriptionNoticeBanner } from "@/components/SubscriptionNoticeBanner";
-import { useSubscription } from "@/lib/subscription";
 
 export const Route = createFileRoute("/dashboard")({
   ssr: false,
@@ -46,16 +56,20 @@ function Analytics({
   cur,
   t,
   dense,
+  todayKey,
+  onToggleLesson,
 }: {
   data: Point[];
   cur: string;
   t: (k: string) => string;
   dense: boolean;
+  todayKey: string;
+  onToggleLesson: (id: string, dateKey: string, done: boolean) => void;
 }) {
   const { settings } = useSettings();
   const locale = LOCALES[settings.language];
   const [active, setActive] = useState<string | null>(null);
-  const max = Math.max(1, ...data.map((d) => d.income));
+  const maxLessons = Math.max(1, ...data.map((d) => d.entries.length));
   const total = data.reduce((s, d) => s + d.income, 0);
   const withLessons = data.filter((d) => d.entries.length);
   const avg = withLessons.length ? Math.round(total / withLessons.length) : 0;
@@ -86,40 +100,85 @@ function Analytics({
       <p className="mt-5 text-xs text-muted-foreground">{t("an_hint")}</p>
 
       <div
-        className={`mt-3 flex items-end overflow-x-auto ${dense ? "h-40 gap-0.5" : "h-48 gap-2"}`}
+        className={`mt-3 flex items-end overflow-x-auto ${dense ? "h-40 gap-0.5" : "h-52 gap-2"}`}
       >
         {data.map((d) => {
           const on = d.date === active;
+          const loadCount = d.entries.length;
+          const hasLessons = loadCount > 0;
+          const barMaxPx = dense ? 96 : 112;
+          const barHeight = hasLessons
+            ? Math.max(20, Math.round((loadCount / maxLessons) * barMaxPx))
+            : 4;
+          const wdDate = new Date(`${d.date}T12:00:00`);
+          const weekdayLabel = Number.isFinite(wdDate.getTime()) ? t(`wd_s${wdDate.getDay()}`) : "";
+
           return (
             <button
               key={d.date}
               onClick={() => setActive(on ? null : d.date)}
               aria-pressed={on}
+              aria-label={`${weekdayLabel ? `${weekdayLabel} ` : ""}${d.date} · ${loadCount} · ${d.attendance}%`}
               className={`flex h-full cursor-pointer flex-col items-center justify-end rounded-lg py-1 transition-colors hover:bg-accent/10 ${
-                dense ? "min-w-[14px] flex-1 gap-0.5 px-0" : "flex-1 gap-1.5 px-1"
+                dense ? "min-w-[14px] flex-1 gap-0.5 px-0" : "flex-1 gap-1 px-1"
               }`}
             >
               {!dense ? (
-                <span className="text-[10px] font-semibold">{d.income.toLocaleString(locale)}</span>
+                <span className="text-[10px] font-semibold tabular-nums">
+                  {d.income.toLocaleString(locale)}
+                </span>
               ) : null}
-              <div
-                className={`w-full min-h-1 flex-none rounded-t-md transition-all ${
-                  on ? "bg-accent" : d.income ? "bg-accent/60" : "bg-border/60"
-                }`}
-                style={{
-                  height: `${Math.max(4, Math.round((d.income / max) * (dense ? 100 : 110)))}px`,
-                }}
-              />
+              {hasLessons ? (
+                <div
+                  data-testid={`analytics-bar-${d.date}`}
+                  data-load={loadCount}
+                  data-attendance={d.attendance}
+                  className={`relative w-full flex-none overflow-hidden rounded-t-md transition-all ${
+                    on ? "bg-accent/35 ring-2 ring-accent/70" : "bg-accent/25"
+                  }`}
+                  style={{ height: `${barHeight}px` }}
+                >
+                  <div
+                    className={`absolute inset-x-0 bottom-0 transition-all ${
+                      on ? "bg-accent" : "bg-accent/85"
+                    }`}
+                    style={{ height: `${d.attendance}%` }}
+                  />
+                </div>
+              ) : (
+                <div
+                  data-testid={`analytics-bar-${d.date}`}
+                  data-load={0}
+                  data-attendance={0}
+                  className={`w-full min-h-1 flex-none rounded-t-md transition-all ${
+                    on ? "bg-accent/50" : "bg-border/60"
+                  }`}
+                  style={{ height: "4px" }}
+                />
+              )}
               {!dense ? (
-                <span className="text-[10px] text-muted-foreground">{d.attendance}%</span>
+                <span className="text-[10px] tabular-nums text-muted-foreground">
+                  {d.attendance}%
+                </span>
               ) : null}
-              <span
-                className={`${dense ? "text-[8px]" : "text-[11px]"} ${
-                  on ? "font-bold text-accent" : "text-muted-foreground"
-                }`}
-              >
-                {d.label}
-              </span>
+              {!dense && weekdayLabel ? (
+                <span
+                  className={`flex flex-col items-center leading-tight tabular-nums ${
+                    on ? "font-bold text-accent" : "text-muted-foreground"
+                  }`}
+                >
+                  <span className="text-[10px] font-semibold">{weekdayLabel}</span>
+                  <span className="text-[10px] opacity-80">{d.label}</span>
+                </span>
+              ) : (
+                <span
+                  className={`tabular-nums ${dense ? "text-[8px]" : "text-[11px]"} ${
+                    on ? "font-bold text-accent" : "text-muted-foreground"
+                  }`}
+                >
+                  {d.label}
+                </span>
+              )}
             </button>
           );
         })}
@@ -129,7 +188,7 @@ function Analytics({
         <div className="mt-5 rounded-xl border border-border/60 bg-background/40 p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div className="font-display text-sm font-bold">
-              {point.date} · {t("an_detail")}
+              {formatIsoToDisplay(point.date)} · {t("an_detail")}
             </div>
             <button
               onClick={() => setActive(null)}
@@ -148,25 +207,46 @@ function Analytics({
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold">{e.name}</span>
                       <span className="text-xs text-muted-foreground">
-                        {e.time} · {t("level")} {e.level}
+                        <span className="tabular-nums">{e.time}</span>
+                        {e.level ? ` · ${t("level")} ${e.level}` : ""}
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          e.attended ? "bg-accent/15 text-accent" : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {e.attended ? t("an_attended") : t("pending")}
-                      </span>
-                      <span className="text-sm font-semibold">{fmt(e.amount)}</span>
+                      {point.date <= todayKey ? (
+                        <button
+                          type="button"
+                          onClick={() => onToggleLesson(e.id, point.date, !e.attended)}
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+                            e.attended
+                              ? "bg-accent/15 text-accent"
+                              : "border border-accent/40 bg-accent/10 text-foreground hover:bg-accent hover:text-accent-foreground"
+                          }`}
+                        >
+                          {e.attended ? (
+                            <>
+                              <Check className="size-3" /> {t("an_attended")}
+                            </>
+                          ) : (
+                            t("mark")
+                          )}
+                        </button>
+                      ) : (
+                        <span
+                          className={`text-xs font-semibold ${
+                            e.attended ? "text-accent" : "text-muted-foreground"
+                          }`}
+                        >
+                          {e.attended ? t("an_attended") : t("pending")}
+                        </span>
+                      )}
+                      <span className="text-sm font-semibold tabular-nums">{fmt(e.amount)}</span>
                     </span>
                   </li>
                 ))}
               </ul>
               <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-sm font-bold">
                 <span>{t("an_sum")}</span>
-                <span>{fmt(point.income)}</span>
+                <span className="tabular-nums">{fmt(point.income)}</span>
               </div>
             </>
           )}
@@ -178,12 +258,28 @@ function Analytics({
 
 function Dashboard() {
   const { t, settings, update } = useSettings();
-  const { activeStudents: students, now, lessons, income, counts, updateStudent } = useTutorData();
+  const {
+    activeStudents: students,
+    now,
+    lessons,
+    todayExceptions,
+    income,
+    counts,
+    updateStudent,
+    setLessonCompletedForDate,
+    cancelLessonForDate,
+    rescheduleLessonForDate,
+    restoreLessonForDate,
+  } = useTutorData();
   const { isPro } = useSubscription();
 
   const [range, setRange] = useState<"week" | "month">("week");
-  /** сдвиг периода: 0 — текущий, -1 — предыдущий */
   const [offset, setOffset] = useState(0);
+
+  const [hwStudent, setHwStudent] = useState<Student | null>(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState<ScheduledStudent | null>(null);
+
+  const todayKey = iso(now);
 
   const cur = CURRENCY_SYMBOL[settings.currency];
   const pad = settings.compact ? "py-2.5" : "py-4";
@@ -241,10 +337,10 @@ function Dashboard() {
 
   const statsClass =
     settings.cardLayout === "list"
-      ? "mt-6 grid gap-3 sm:mt-8 sm:gap-4"
+      ? "mt-5 grid gap-3 sm:mt-6 sm:gap-4"
       : settings.cardLayout === "compact"
-        ? "mt-6 grid grid-cols-3 gap-2 sm:mt-8"
-        : "mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:gap-4";
+        ? "mt-5 grid grid-cols-3 gap-2 sm:mt-6"
+        : "mt-5 grid grid-cols-3 gap-2 sm:mt-6 sm:gap-4";
   const cardPad =
     settings.cardLayout === "compact"
       ? "p-3 sm:p-4"
@@ -264,13 +360,17 @@ function Dashboard() {
     <div className="min-h-screen bg-background pb-28 text-foreground">
       <main className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-12">
         <SubscriptionNoticeBanner />
-        <h1 className="animate-rise font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
-          {t("dashboard_title")}
-        </h1>
-        <p className="animate-rise mt-1.5 text-sm text-muted-foreground sm:mt-2">
-          {lessons.length} · {t("lessons_title").toLowerCase()} · {doneCount}{" "}
-          {t("done").toLowerCase()}
-        </p>
+
+        <div>
+          <h1 className="animate-rise font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
+            {t("dashboard_title")}
+          </h1>
+          <p className="animate-rise mt-1.5 text-sm text-muted-foreground sm:mt-2">
+            <span className="tabular-nums">{lessons.length}</span> ·{" "}
+            {t("lessons_title").toLowerCase()} · <span className="tabular-nums">{doneCount}</span>{" "}
+            {t("done").toLowerCase()}
+          </p>
+        </div>
 
         <section className={statsClass}>
           {stats.map((s, i) => (
@@ -287,7 +387,7 @@ function Dashboard() {
                 {s.value.toLocaleString(locale)} {cur}
               </div>
               <div className="mt-0.5 truncate text-[11px] text-muted-foreground sm:mt-1 sm:text-xs">
-                {s.hint} · {t("lessons_title").toLowerCase()}
+                <span className="tabular-nums">{s.hint}</span> · {t("lessons_title").toLowerCase()}
               </div>
             </div>
           ))}
@@ -351,7 +451,14 @@ function Dashboard() {
           </div>
 
           {isPro ? (
-            <Analytics data={points} cur={cur} t={t} dense={range === "month"} />
+            <Analytics
+              data={points}
+              cur={cur}
+              t={t}
+              dense={range === "month"}
+              todayKey={todayKey}
+              onToggleLesson={setLessonCompletedForDate}
+            />
           ) : (
             <div className="flex flex-col items-start gap-4 rounded-xl border border-dashed border-border p-6">
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -396,41 +503,183 @@ function Dashboard() {
               </button>
             </label>
           </div>
-          <ul className="divide-y divide-border/60">
-            {lessons.map((l) => (
-              <li
-                key={l.id}
-                className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 sm:gap-4 ${pad} first:pt-0 last:pb-0`}
-              >
-                <span className="shrink-0 font-display text-sm font-bold text-accent">
-                  {l.time}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{l.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {t("level")} {l.level} · {l.price.toLocaleString(locale)} {cur}
-                  </span>
-                </span>
-                {l.done ? (
-                  <button
-                    onClick={() => updateStudent(l.id, { done: false })}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent sm:min-h-0 sm:py-1"
+
+          {lessons.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border/80 px-4 py-5 text-sm text-muted-foreground">
+              {t("lesson_no_today")}
+            </p>
+          ) : (
+            <ul className="divide-y divide-border/60">
+              {lessons.map((l) => (
+                <li
+                  key={l.id}
+                  className={`flex flex-col gap-3 sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-4 ${pad} first:pt-0 last:pb-0`}
+                >
+                  <div className="flex min-w-0 items-start gap-3 sm:contents">
+                    <span className="shrink-0 pt-0.5 font-display text-sm font-bold tabular-nums text-accent sm:pt-0">
+                      {l.time}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{l.name}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {l.level ? `${t("level")} ${l.level} · ` : ""}
+                        <span className="tabular-nums">
+                          {l.price.toLocaleString(locale)} {cur}
+                        </span>
+                        {l.rescheduledFrom ? (
+                          <span className="text-accent">
+                            {" "}
+                            ·{" "}
+                            {t("lesson_rescheduled_from").replace(
+                              "{date}",
+                              formatIsoToDisplay(l.rescheduledFrom),
+                            )}
+                          </span>
+                        ) : null}
+                      </span>
+                      {l.homework ? (
+                        <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                          <BookOpen className="size-3 shrink-0 text-accent/80" />
+                          <span className="truncate">{l.homework}</span>
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setHwStudent(l)}
+                      aria-label={`${t("lesson_hw_quick")}: ${l.name}`}
+                      title={t("lesson_hw_quick")}
+                      className="inline-flex min-h-10 items-center justify-center gap-1 rounded-full border border-border px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground sm:min-h-8"
+                    >
+                      <BookOpen className="size-3.5" />
+                      <span className="hidden md:inline">{t("lesson_hw_quick")}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setRescheduleTarget(l)}
+                      aria-label={`${t("lesson_reschedule")}: ${l.name}`}
+                      title={t("lesson_reschedule")}
+                      className="inline-flex min-h-10 items-center justify-center gap-1 rounded-full border border-border px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground sm:min-h-8"
+                    >
+                      <CalendarDays className="size-3.5" />
+                      <span className="hidden md:inline">{t("lesson_reschedule")}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        cancelLessonForDate(l.id, todayKey);
+                        toast.success(t("lesson_cancelled_toast"));
+                      }}
+                      aria-label={`${t("lesson_cancel")}: ${l.name}`}
+                      title={t("lesson_cancel")}
+                      className="inline-flex min-h-10 items-center justify-center rounded-full border border-border px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive sm:min-h-8"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+
+                    {l.done ? (
+                      <button
+                        type="button"
+                        onClick={() => updateStudent(l.id, { done: false })}
+                        className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-accent/10 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-accent sm:min-h-8 sm:py-1"
+                      >
+                        <Check className="size-3" /> {t("done")}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => updateStudent(l.id, { done: true })}
+                        className="min-h-10 shrink-0 rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors hover:bg-accent hover:text-accent-foreground sm:min-h-8 sm:py-1"
+                      >
+                        {t("mark")}
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {todayExceptions.length > 0 ? (
+            <div className="mt-5 border-t border-border/60 pt-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("lesson_exceptions_title")}
+              </h3>
+              <ul className="mt-2.5 divide-y divide-border/40">
+                {todayExceptions.map((ex) => (
+                  <li
+                    key={`${ex.student.id}-${ex.type}`}
+                    className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                   >
-                    <Check className="size-3" /> {t("done")}
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => updateStudent(l.id, { done: true })}
-                    className="min-h-9 shrink-0 rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-accent hover:text-accent-foreground sm:min-h-0 sm:py-1"
-                  >
-                    {t("mark")}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
+                    <div className="flex min-w-0 items-baseline gap-3">
+                      <span className="shrink-0 font-display text-xs font-semibold tabular-nums text-muted-foreground line-through">
+                        {ex.origTime}
+                      </span>
+                      <div className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-muted-foreground">
+                          {ex.student.name}
+                        </span>
+                        <span
+                          className={`block truncate text-xs ${
+                            ex.type === "cancelled" ? "text-destructive" : "text-muted-foreground"
+                          }`}
+                        >
+                          {ex.type === "cancelled"
+                            ? t("lesson_cancelled_tag")
+                            : t("lesson_moved_to")
+                                .replace("{date}", formatIsoToDisplay(ex.toDate))
+                                .replace("{time}", ex.toTime || ex.origTime)}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        restoreLessonForDate(ex.student.id, todayKey);
+                        toast.success(t("lesson_restored_toast"));
+                      }}
+                      className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-semibold whitespace-nowrap text-foreground transition-colors hover:border-accent/60 hover:text-accent"
+                    >
+                      <RotateCcw className="size-3" />
+                      <span>{t("lesson_restore")}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </section>
       </main>
+
+      <QuickHomeworkDialog
+        student={hwStudent}
+        onOpenChange={(open) => !open && setHwStudent(null)}
+        onSave={(id, homework, submitted) => {
+          updateStudent(id, {
+            homework,
+            homeworkDate: homework ? todayKey : hwStudent?.homeworkDate,
+            submitted,
+          });
+          toast.success(t("qa_hw_saved"));
+        }}
+      />
+
+      <RescheduleLessonDialog
+        lesson={rescheduleTarget}
+        now={now}
+        onOpenChange={(open) => !open && setRescheduleTarget(null)}
+        onReschedule={(id, toDate, toTime) => {
+          rescheduleLessonForDate(id, todayKey, toDate, toTime);
+          toast.success(
+            t("lesson_rescheduled_toast").replace("{date}", formatIsoToDisplay(toDate)),
+          );
+        }}
+      />
     </div>
   );
 }

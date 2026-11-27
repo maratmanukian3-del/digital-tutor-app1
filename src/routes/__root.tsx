@@ -222,6 +222,24 @@ function RootContent() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({
+    select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname,
+  });
+
+  if (pathname === "/u") {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <SettingsProvider>
+            <main key={pathname}>
+              <Outlet />
+            </main>
+            <Toaster />
+          </SettingsProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>

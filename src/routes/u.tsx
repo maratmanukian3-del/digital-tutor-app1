@@ -57,24 +57,28 @@ const DAY_KEYS = ["wd_s1", "wd_s2", "wd_s3", "wd_s4", "wd_s5", "wd_s6", "wd_s0"]
 function PublicProfilePage() {
   const { t, settings } = useSettings();
   const locale = LOCALES[settings.language];
-  const [data, setData] = useState<PublicProfileData | null>(null);
-  const [ready, setReady] = useState(false);
+  const [data, setData] = useState<PublicProfileData | null>(() =>
+    typeof window === "undefined" ? null : decodePublicProfile(window.location.hash),
+  );
   const [views, setViews] = useState(0);
 
   useEffect(() => {
-    const parsed = decodePublicProfile(window.location.hash);
-    setData(parsed);
-    setReady(true);
-    if (!parsed) return;
+    const onHash = () => setData(decodePublicProfile(window.location.hash));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    if (!data) return;
     try {
-      const key = `tutorflow.pubviews.${parsed.uid ?? "anon"}`;
+      const key = `tutorflow.pubviews.${data.uid ?? "anon"}`;
       const next = (Number(window.localStorage.getItem(key)) || 0) + 1;
       window.localStorage.setItem(key, String(next));
       setViews(next);
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [data]);
 
   const cur = data ? (CURRENCY_SYMBOL[data.cur as "UAH"] ?? "") : "";
 
@@ -103,7 +107,7 @@ function PublicProfilePage() {
   return (
     <div className="min-h-screen bg-background px-4 py-16 text-foreground sm:px-6">
       <main className="mx-auto max-w-2xl">
-        {!ready ? null : !data ? (
+        {!data ? (
           <p className="text-center text-sm text-muted-foreground">{t("pub_empty")}</p>
         ) : !data.pub ? (
           <p className="text-center text-sm text-muted-foreground">{t("pub_private")}</p>
