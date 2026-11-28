@@ -3,19 +3,23 @@ import {
   Check,
   ChevronDown,
   CircleDollarSign,
+  Clock,
   Download,
   FileSpreadsheet,
   FileText,
+  HelpCircle,
+  History,
   Lock,
+  Plus,
   Search,
   Send,
-  Wallet,
   WalletCards,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { PaymentHistoryDialog } from "@/components/PaymentHistoryDialog";
+import { StudentPaymentHistoryDialog } from "@/components/StudentPaymentHistoryDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField, formatIsoToDisplay } from "@/components/ui/date-picker";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
@@ -27,14 +31,16 @@ import {
   addDays,
   addMonthsToIso,
   buildFinancialReport,
+  buildPayAmountPatch,
+  buildPayDuePatch,
   currentDueDate,
   defaultMonthlyAmount,
   isPaymentOverdue,
-  isPaymentPaid,
   iso,
+  money,
   paidForCycle,
   paymentAmount,
-  remainingPayment,
+  paymentCycleSummary,
   startOfWeek,
   studentDebt,
   studentWeekdays,
@@ -82,7 +88,7 @@ function FinancesPage() {
     addPaymentForStudent,
     removePaymentForStudent,
   } = useTutorData();
-  const { studentLimit, isPremium } = useSubscription();
+  const { studentLimit, isPremium, isPro } = useSubscription();
   const search = Route.useSearch();
   const [activeTab, setActiveTab] = useState<"payments" | "report">(
     search.tab === "report" ? "report" : "payments",
@@ -90,8 +96,14 @@ function FinancesPage() {
   useEffect(() => {
     if (search.tab === "report") setActiveTab("report");
   }, [search.tab]);
+
   const [query, setQuery] = useState("");
-  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [showHowItWorks, setShowHowItWorks] = useState(false);
+  const [openDetailsIds, setOpenDetailsIds] = useState<Record<string, boolean>>({});
+  const [composerId, setComposerId] = useState<string | null>(null);
+  const [draftAmount, setDraftAmount] = useState("");
+  const [draftDate, setDraftDate] = useState(() => iso(now));
+  const [draftNote, setDraftNote] = useState("");
   const [historyStudentId, setHistoryStudentId] = useState<string | null>(null);
 
   const [reportPreset, setReportPreset] = useState<"month" | "week" | "custom">("month");
@@ -102,11 +114,10 @@ function FinancesPage() {
 
   const q = query.trim().toLowerCase();
   const visibleStudents = q
-    ? activeStudents.filter((student) => student.name.toLowerCase().startsWith(q))
+    ? activeStudents.filter((student) => student.name.toLowerCase().includes(q))
     : activeStudents;
   const cur = CURRENCY_SYMBOL[settings.currency];
   const locale = LOCALES[settings.language];
-  const historyStudent = activeStudents.find((s) => s.id === historyStudentId) ?? null;
 
   useEffect(() => {
     if (!settings.autoPaid) return;
@@ -129,6 +140,11 @@ function FinancesPage() {
       debt: sumMoney(activeStudents.map((student) => studentDebt(student, now))),
     };
   }, [activeStudents, now]);
+
+  const historyStudent = useMemo(
+    () => activeStudents.find((student) => student.id === historyStudentId) ?? null,
+    [activeStudents, historyStudentId],
+  );
 
   const { reportFrom, reportTo, reportPeriodLabel } = useMemo(() => {
     if (reportPreset === "week") {
@@ -179,6 +195,38 @@ function FinancesPage() {
       danger: summary.debt > 0,
     },
   ];
+
+  const toggleDetails = (studentId: string) => {
+    setOpenDetailsIds((prev) => ({ ...prev, [studentId]: !prev[studentId] }));
+  };
+
+  const openComposer = (student: Student) => {
+    if (composerId === student.id) {
+      setComposerId(null);
+      return;
+    }
+    const cycle = paymentCycleSummary(student, now);
+    const suggested = cycle.remaining > 0 ? cycle.remaining : cycle.expected;
+    setComposerId(student.id);
+    setDraftAmount(suggested > 0 ? String(suggested) : "");
+    setDraftDate(iso(now));
+    setDraftNote("");
+  };
+
+  const handleSavePayment = (e: React.FormEvent, student: Student) => {
+    e.preventDefault();
+    const amt = money(Number(draftAmount));
+    if (amt <= 0) return;
+    addPaymentForStudent(student.id, amt, draftDate || iso(now), draftNote);
+    toast.success(t("pay_added_toast"));
+    setComposerId(null);
+    setDraftAmount("");
+    setDraftNote("");
+  };
+
+  const handleClearStudentHistory = (studentId: string) => {
+    updateStudent(studentId, { paymentHistory: [], paidUntil: undefined });
+  };
 
   const handleExportCsv = () => {
     const headers = [
@@ -305,10 +353,22 @@ function FinancesPage() {
 
             <section className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8">
               <div className="flex flex-wrap items-center gap-3">
-                <div>
-                  <h2 className="font-display text-lg font-bold">{t("pay_title")}</h2>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-lg font-bold">{t("pay_title")}</h2>
+                    <button
+                      type="button"
+                      onClick={() => setShowHowItWorks((v) => !v)}
+                      aria-expanded={showHowItWorks}
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-background/60 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+                    >
+                      <HelpCircle className="size-3.5 text-accent" />
+                      <span>{t("pay_how_btn")}</span>
+                    </button>
+                  </div>
                   <p className="mt-1 text-xs text-muted-foreground">{t("finance_payments_hint")}</p>
                 </div>
+
                 <div className="ml-auto flex items-center gap-2">
                   <label className="flex items-center gap-2 text-xs text-muted-foreground">
                     {!isPremium ? <Lock className="size-3.5 text-accent" /> : null}
@@ -337,6 +397,14 @@ function FinancesPage() {
                 </div>
               </div>
 
+              {showHowItWorks ? (
+                <div className="mt-4 space-y-1.5 rounded-xl border border-accent/30 bg-background/60 p-3.5 text-xs text-muted-foreground">
+                  <p className="text-foreground">{t("pay_how_step1")}</p>
+                  <p>{t("pay_how_step2")}</p>
+                  <p>{t("pay_how_step3")}</p>
+                </div>
+              ) : null}
+
               <div className="relative mt-5 max-w-md">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
@@ -347,227 +415,507 @@ function FinancesPage() {
                 />
               </div>
 
-              <ul className="mt-6 divide-y divide-border/60">
+              <ul className="mt-5 space-y-3">
                 {visibleStudents.map((student) => {
-                  const due = currentDueDate(student, now);
-                  const paid = isPaymentPaid(student, now);
-                  const overdue = isPaymentOverdue(student, now);
-                  const amount = paymentAmount(student);
-                  const paidAmt = paidForCycle(student, now);
-                  const remaining = remainingPayment(student, now);
-                  const isPartial = !paid && paidAmt > 0;
-                  const historyCount = student.paymentHistory?.length ?? 0;
-
+                  const cycle = paymentCycleSummary(student, now);
+                  const history = student.paymentHistory ?? [];
+                  const hasCycleRecords = Boolean(
+                    cycle.dueDate && history.some((p) => p.cycleDue === cycle.dueDate),
+                  );
                   const defaultAmt = defaultMonthlyAmount(student);
                   const daysCount = studentWeekdays(student).length;
                   const lessonsPerWeek = daysCount > 0 ? daysCount : 1;
-                  const effectiveNext =
-                    student.nextPayDue || (student.payDue ? addMonthsToIso(student.payDue, 1) : "");
+                  const effectiveNext = cycle.nextDate ?? "";
 
-                  const statusLabel = !due
-                    ? `${t("pay_none")} · ${amount.toLocaleString(locale)} ${cur}${t("st_per_mo_short")}`
-                    : paid
-                      ? `${t("pay_paid")} · ${amount.toLocaleString(locale)} ${cur}`
-                      : isPartial
-                        ? `${t("pay_partial")} · ${paidAmt.toLocaleString(locale)} / ${amount.toLocaleString(locale)} ${cur} · ${t("pay_remaining")}: ${remaining.toLocaleString(locale)} ${cur}`
-                        : `${overdue ? t("pay_overdue") : t("pay_wait")} · ${amount.toLocaleString(locale)} ${cur}`;
+                  const paidDisplay = `${cycle.paidInCycle.toLocaleString(locale)} ${cur}`;
+                  const expectedDisplay = `${cycle.expected.toLocaleString(locale)} ${cur}`;
+                  const totalPaidDisplay = `${Math.max(cycle.totalPaidAllTime, cycle.paidInCycle).toLocaleString(locale)} ${cur}`;
 
-                  const reminderAmt = remaining > 0 ? remaining : amount;
+                  const reminderAmt = cycle.remaining > 0 ? cycle.remaining : cycle.expected;
                   const reminderText = formatReminderTemplate(t("tg_pay_msg"), {
                     name: student.name,
                     amount: reminderAmt.toLocaleString(locale),
                     cur,
                   });
                   const telegramHref = buildTelegramUrl(reminderText, student.telegram);
+                  const isDetailsOpen = Boolean(openDetailsIds[student.id]);
+                  const isComposerOpen = composerId === student.id;
 
-                  const isExpanded = Boolean(expandedIds[student.id]);
+                  const statusExplanation = (() => {
+                    if (cycle.paid && cycle.nextDate) {
+                      return t("pay_explain_paid").replace(
+                        "{date}",
+                        formatIsoToDisplay(cycle.nextDate),
+                      );
+                    }
+                    if (cycle.debt > 0 && cycle.dueDate) {
+                      return t("pay_explain_overdue")
+                        .replace("{date}", formatIsoToDisplay(cycle.dueDate))
+                        .replace("{amount}", `${cycle.debt.toLocaleString(locale)} ${cur}`);
+                    }
+                    if (cycle.status === "due_today" && cycle.dueDate) {
+                      return t("pay_explain_today")
+                        .replace("{date}", formatIsoToDisplay(cycle.dueDate))
+                        .replace("{amount}", `${cycle.remaining.toLocaleString(locale)} ${cur}`);
+                    }
+                    if (cycle.dueDate && cycle.remaining > 0) {
+                      return t("pay_explain_upcoming")
+                        .replace("{date}", formatIsoToDisplay(cycle.dueDate))
+                        .replace("{amount}", `${cycle.remaining.toLocaleString(locale)} ${cur}`);
+                    }
+                    if (!cycle.dueDate) {
+                      return t("pay_explain_unset");
+                    }
+                    return null;
+                  })();
+
+                  const countdownChip = (() => {
+                    if (cycle.paid && cycle.daysUntilNext != null) {
+                      return {
+                        label: t("pay_days_left").replace(
+                          "{n}",
+                          String(Math.max(0, cycle.daysUntilNext)),
+                        ),
+                        tone:
+                          cycle.daysUntilNext <= 3
+                            ? "border-amber-500/35 bg-amber-500/15 text-amber-300"
+                            : "border-emerald-500/30 bg-emerald-500/15 text-emerald-400",
+                      };
+                    }
+                    if (cycle.overdue && cycle.daysOverdue > 0) {
+                      return {
+                        label: t("pay_days_overdue").replace("{n}", String(cycle.daysOverdue)),
+                        tone: "border-destructive/30 bg-destructive/15 text-destructive",
+                      };
+                    }
+                    if (cycle.status === "due_today") {
+                      return {
+                        label: t("pay_due_today_label"),
+                        tone: "border-amber-500/35 bg-amber-500/15 text-amber-300",
+                      };
+                    }
+                    if (cycle.daysUntilDue != null && cycle.daysUntilDue > 0) {
+                      return {
+                        label: t("pay_next_in_days").replace("{n}", String(cycle.daysUntilDue)),
+                        tone: "border-border bg-background/60 text-muted-foreground",
+                      };
+                    }
+                    return null;
+                  })();
 
                   return (
                     <li
                       key={student.id}
-                      className={`${settings.compact ? "py-3" : "py-4 sm:py-5"} first:pt-0 last:pb-0`}
+                      data-testid={`payment-card-${student.id}`}
+                      className="rounded-xl border border-border/60 bg-background/40 p-3.5 sm:p-4"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-                        <div className="min-w-0">
-                          <span className="block truncate text-sm font-semibold">
-                            {student.name}
-                          </span>
-                          <span
-                            className={`block text-xs font-semibold sm:hidden ${overdue ? "text-destructive" : paid ? "text-accent" : isPartial ? "text-foreground" : "text-muted-foreground"}`}
-                          >
-                            {statusLabel}
-                          </span>
-                        </div>
-                        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 sm:shrink-0 sm:gap-2">
-                          <span
-                            className={`hidden text-xs font-semibold tabular-nums sm:inline ${overdue ? "text-destructive" : paid ? "text-accent" : isPartial ? "text-foreground" : "text-muted-foreground"}`}
-                          >
-                            {statusLabel}
-                          </span>
-
-                          {!paid && reminderAmt > 0 ? (
-                            <a
-                              href={telegramHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={() => {
-                                void navigator.clipboard?.writeText(reminderText);
-                              }}
-                              aria-label={`${t("tg_remind_pay")}: ${student.name}`}
-                              title={t("tg_remind_pay")}
-                              className="inline-flex min-h-9 items-center justify-center gap-1 rounded-full border border-border px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground sm:min-h-8"
-                            >
-                              <Send className="size-3.5" />
-                              <span className="hidden lg:inline">Telegram</span>
-                            </a>
-                          ) : null}
-
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setHistoryStudentId(student.id)}
-                            aria-label={`${t("pay_add_payment")}: ${student.name}`}
-                            className="min-h-9 gap-1.5 rounded-full px-3 text-xs sm:min-h-8"
-                          >
-                            <Wallet className="size-3.5 text-accent" />
-                            <span>
-                              {t("pay_add_payment")}
-                              {historyCount > 0 ? ` (${historyCount})` : ""}
+                      {/* Compact main row */}
+                      <div className="flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <span className="truncate font-display text-sm font-bold sm:text-base">
+                              {student.name}
                             </span>
-                          </Button>
+                            <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                              {expectedDisplay}
+                              {t("st_per_mo_short")}
+                            </span>
+                          </div>
 
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={paid ? "secondary" : "outline"}
-                            onClick={() => {
-                              const today = iso(now);
-                              if (!paid) {
-                                if (amount > 0) {
+                          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+                            {cycle.paid ? (
+                              <span className="inline-flex items-center rounded-full border border-accent/35 bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
+                                {t("pay_status_paid")}
+                              </span>
+                            ) : cycle.partial ? (
+                              <span className="inline-flex items-center rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                                {t("pay_status_partial")} · {paidDisplay} / {expectedDisplay}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                                {t("pay_status_unpaid")}
+                              </span>
+                            )}
+
+                            {cycle.debt > 0 ? (
+                              <span className="inline-flex items-center rounded-full border border-destructive/30 bg-destructive/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-destructive">
+                                {t("pay_debt_badge").replace(
+                                  "{amount}",
+                                  `${cycle.debt.toLocaleString(locale)} ${cur}`,
+                                )}
+                              </span>
+                            ) : cycle.remaining > 0 ? (
+                              <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-amber-300">
+                                {t("pay_to_pay_badge").replace(
+                                  "{amount}",
+                                  `${cycle.remaining.toLocaleString(locale)} ${cur}`,
+                                )}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
+                                {t("pay_no_debt")}
+                              </span>
+                            )}
+
+                            {countdownChip ? (
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${countdownChip.tone}`}
+                              >
+                                <Clock className="size-3 shrink-0" />
+                                {countdownChip.label}
+                              </span>
+                            ) : null}
+                          </div>
+
+                          {statusExplanation ? (
+                            <p className="text-[11px] leading-snug text-muted-foreground">
+                              {statusExplanation}
+                            </p>
+                          ) : null}
+                        </div>
+
+                        {/* Actions: Mark paid + Small Details button (Premium Pro) */}
+                        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 sm:shrink-0 sm:gap-2">
+                          {cycle.paid && !hasCycleRecords ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                updateStudent(student.id, { paidUntil: undefined });
+                                toast.success(t("pay_unmarked_toast"));
+                              }}
+                              className="min-h-8 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground"
+                            >
+                              {t("pay_unmark_btn")}
+                            </Button>
+                          ) : (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={cycle.paid ? "secondary" : "outline"}
+                              disabled={cycle.paid}
+                              onClick={() => {
+                                const today = iso(now);
+                                if (cycle.expected > 0) {
                                   addPaymentForStudent(
                                     student.id,
-                                    remaining > 0 ? remaining : amount,
+                                    cycle.remaining > 0 ? cycle.remaining : cycle.expected,
                                     today,
+                                    t("pay_full_note"),
                                   );
+                                  toast.success(t("pay_added_toast"));
                                 } else {
+                                  const dueTarget = cycle.dueDate ?? today;
                                   updateStudent(student.id, {
                                     payDue: student.payDue || today,
-                                    paidUntil: due ?? today,
-                                    nextPayDue: student.nextPayDue || addMonthsToIso(today, 1),
+                                    paidUntil: dueTarget,
+                                    nextPayDue:
+                                      student.nextPayDue && student.nextPayDue > dueTarget
+                                        ? student.nextPayDue
+                                        : addMonthsToIso(dueTarget, 1),
                                   });
                                 }
-                              } else {
-                                updateStudent(student.id, {
-                                  paidUntil: undefined,
-                                  paymentHistory: due
-                                    ? (student.paymentHistory ?? []).filter(
-                                        (p) => p.cycleDue !== due,
-                                      )
-                                    : student.paymentHistory,
-                                });
-                                toast.success(t("pay_unmarked_toast"));
-                              }
-                            }}
-                            className={`min-h-9 rounded-full px-3 text-xs sm:min-h-8 ${paid ? "text-accent" : "text-muted-foreground"}`}
+                              }}
+                              className={`min-h-8 rounded-full px-3 text-xs ${cycle.paid ? "text-accent" : ""}`}
+                            >
+                              <Check className="size-3.5" />
+                              <span>{cycle.paid ? t("pay_paid") : t("pay_mark")}</span>
+                            </Button>
+                          )}
+
+                          {/* Details button (available on all plans) */}
+                          <button
+                            type="button"
+                            onClick={() => toggleDetails(student.id)}
+                            aria-expanded={isDetailsOpen}
+                            data-testid={`details-toggle-${student.id}`}
+                            className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition-colors ${
+                              isDetailsOpen
+                                ? "border-accent bg-accent/15 text-accent"
+                                : "border-border bg-surface/70 text-muted-foreground hover:border-accent/50 hover:text-foreground"
+                            }`}
                           >
-                            <Check />
-                            {paid ? t("pay_paid") : t("pay_mark")}
-                          </Button>
+                            <span>
+                              {isDetailsOpen ? t("pay_details_hide") : t("pay_details_btn")}
+                            </span>
+                            <ChevronDown
+                              className={`size-3.5 transition-transform ${
+                                isDetailsOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+
+                          {/* Small per-student History modal button (Premium Pro) */}
+                          <button
+                            type="button"
+                            onClick={() => setHistoryStudentId(student.id)}
+                            data-testid={`history-toggle-${student.id}`}
+                            aria-label={`${t("pay_hist_btn")}: ${student.name}`}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-border bg-surface/70 px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+                          >
+                            {!isPro ? (
+                              <Lock className="size-3 text-accent" />
+                            ) : (
+                              <History className="size-3.5 text-accent" />
+                            )}
+                            <span>{t("pay_hist_btn")}</span>
+                            {history.length > 0 && isPro ? (
+                              <span className="tabular-nums text-[10px] text-muted-foreground">
+                                ({history.length})
+                              </span>
+                            ) : null}
+                            {!isPro ? (
+                              <span className="ml-0.5 rounded-full bg-accent/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent">
+                                Pro
+                              </span>
+                            ) : null}
+                          </button>
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedIds((prev) => ({ ...prev, [student.id]: !prev[student.id] }))
-                        }
-                        aria-expanded={isExpanded}
-                        className="mt-2 inline-flex items-center gap-1 rounded-lg px-1 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground sm:hidden"
-                      >
-                        <ChevronDown
-                          className={`size-3.5 transition-transform ${isExpanded ? "rotate-180" : ""}`}
-                        />
-                        {isExpanded ? t("mob_hide") : t("mob_pay_edit")}
-                        {due && !isExpanded ? (
-                          <span className="ml-1 font-normal text-muted-foreground/80">· {due}</span>
-                        ) : null}
-                      </button>
+                      {/* Expanded Details panel (available on Free, Premium & Premium Pro) */}
+                      {isDetailsOpen ? (
+                        <div className="mt-3.5 border-t border-border/50 pt-3.5">
+                          <div className="grid gap-3 sm:grid-cols-3">
+                            <div className="min-w-0">
+                              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                {t("pay_due_day_label")}
+                              </label>
+                              <DatePickerField
+                                ariaLabel={t("pay_due_day_label")}
+                                placeholder={t("dp_placeholder")}
+                                value={student.payDue ?? ""}
+                                onChange={(newDue) => {
+                                  updateStudent(student.id, buildPayDuePatch(student, newDue, now));
+                                }}
+                              />
+                              <p className="mt-1 text-[10px] text-muted-foreground">
+                                {t("pay_due_hint")}
+                              </p>
+                            </div>
 
-                      <div
-                        className={`${isExpanded ? "grid" : "hidden sm:grid"} mt-3 gap-3 sm:grid-cols-3`}
-                      >
-                        <div>
-                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            {t("pay_due")}
-                          </label>
-                          <DatePickerField
-                            ariaLabel={t("pay_due")}
-                            placeholder={t("dp_placeholder")}
-                            value={student.payDue ?? ""}
-                            onChange={(newDue) => {
-                              const patch: Partial<Student> = { payDue: newDue };
-                              if (newDue && !student.nextPayDue) {
-                                patch.nextPayDue = addMonthsToIso(newDue, 1);
-                              }
-                              updateStudent(student.id, patch);
-                            }}
-                          />
+                            <div className="min-w-0">
+                              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                {t("pay_amount")} ({cur})
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                step="0.5"
+                                aria-label={t("pay_amount")}
+                                placeholder={`${defaultAmt} ${cur} (${t("fin_auto_ph").replace("{n}", String(lessonsPerWeek))})`}
+                                className={inputClass}
+                                value={student.payAmount == null ? "" : String(student.payAmount)}
+                                onChange={(event) => {
+                                  const val = event.target.value;
+                                  const num = val === "" ? undefined : Math.max(0, Number(val));
+                                  updateStudent(student.id, buildPayAmountPatch(student, num, now));
+                                }}
+                              />
+                            </div>
+
+                            <div className="min-w-0">
+                              <div className="mb-1 flex items-center justify-between gap-2">
+                                <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                  {t("pay_next_until_label")}
+                                </label>
+                                {(cycle.paid || !cycle.overdue) &&
+                                cycle.daysUntilNext != null &&
+                                cycle.daysUntilNext >= 0 ? (
+                                  <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
+                                    {t("pay_days_left").replace("{n}", String(cycle.daysUntilNext))}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <DatePickerField
+                                ariaLabel={t("pay_next_until_label")}
+                                placeholder={t("dp_placeholder")}
+                                value={effectiveNext}
+                                onChange={(newNext) => {
+                                  updateStudent(student.id, { nextPayDue: newNext });
+                                }}
+                              />
+                              <p className="mt-1 text-[10px] text-muted-foreground">
+                                {t("pay_next_hint")}
+                              </p>
+                            </div>
+                          </div>
+
+                          {!student.payDue && student.payAmount == null ? (
+                            <p className="mt-2 text-[11px] text-muted-foreground">
+                              {t("fin_auto_calc")
+                                .replace("{n}", String(lessonsPerWeek))
+                                .replace("{price}", String(student.price || 0))
+                                .replaceAll("{cur}", cur)
+                                .replace("{total}", String(defaultAmt))}
+                            </p>
+                          ) : null}
+
+                          <div className="mt-3 rounded-xl border border-border/60 bg-surface/60 p-3.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs">
+                                <span className="font-bold text-foreground">
+                                  {t("pay_period_label")}:
+                                </span>
+                                <span className="font-medium tabular-nums text-muted-foreground">
+                                  {t("pay_paid_progress")
+                                    .replace("{paid}", paidDisplay)
+                                    .replace("{total}", expectedDisplay)}
+                                </span>
+                              </div>
+                              <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                                {t("pay_total_ever").replace("{amount}", totalPaidDisplay)}
+                              </span>
+                            </div>
+
+                            <div
+                              role="progressbar"
+                              aria-valuenow={cycle.progressPct}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-label={`${student.name} ${t("pay_period_label")}`}
+                              className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-border/60"
+                            >
+                              <div
+                                className="h-full rounded-full bg-accent transition-all duration-300"
+                                style={{ width: `${cycle.progressPct}%` }}
+                              />
+                            </div>
+
+                            <div className="mt-3 flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openComposer(student)}
+                                aria-expanded={isComposerOpen}
+                                className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                                  isComposerOpen
+                                    ? "border-accent bg-accent text-accent-foreground"
+                                    : "border-border bg-background/60 text-foreground hover:border-accent/50"
+                                }`}
+                              >
+                                {isComposerOpen ? (
+                                  <X className="size-3.5" />
+                                ) : (
+                                  <Plus className="size-3.5" />
+                                )}
+                                <span>{t("pay_add_btn")}</span>
+                              </button>
+
+                              {!cycle.paid && reminderAmt > 0 ? (
+                                <a
+                                  href={telegramHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() => {
+                                    void navigator.clipboard?.writeText(reminderText);
+                                    toast.success(t("tg_copied_toast"));
+                                  }}
+                                  aria-label={`${t("tg_remind_pay")}: ${student.name}`}
+                                  title={t("tg_remind_pay")}
+                                  className="inline-flex min-h-8 items-center justify-center gap-1 rounded-full border border-border px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+                                >
+                                  <Send className="size-3.5" />
+                                  <span>Telegram</span>
+                                </a>
+                              ) : null}
+
+                              <span className="text-[11px] text-muted-foreground">
+                                {t("pay_partial_hint")}
+                              </span>
+                            </div>
+
+                            {isComposerOpen ? (
+                              <form
+                                onSubmit={(e) => handleSavePayment(e, student)}
+                                className="mt-3 space-y-3 rounded-xl border border-accent/35 bg-background/70 p-3.5"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                    {t("pay_amount_partial")} ({cur})
+                                  </span>
+                                  {cycle.expected > 0 ? (
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setDraftAmount(String(money(cycle.expected / 2)))
+                                        }
+                                        className="rounded-full border border-border px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+                                      >
+                                        {t("pay_fill_half")}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setDraftAmount(
+                                            String(
+                                              cycle.remaining > 0
+                                                ? cycle.remaining
+                                                : cycle.expected,
+                                            ),
+                                          )
+                                        }
+                                        className="rounded-full border border-border px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+                                      >
+                                        {t("pay_fill_rest")}
+                                      </button>
+                                    </div>
+                                  ) : null}
+                                </div>
+
+                                <div className="grid gap-2.5 sm:grid-cols-3">
+                                  <input
+                                    type="number"
+                                    min={0.5}
+                                    step="0.5"
+                                    required
+                                    aria-label={t("pay_amount_partial")}
+                                    placeholder="0"
+                                    className={inputClass}
+                                    value={draftAmount}
+                                    onChange={(e) => setDraftAmount(e.target.value)}
+                                  />
+                                  <DatePickerField
+                                    ariaLabel={t("pay_date_label")}
+                                    placeholder={t("dp_placeholder")}
+                                    value={draftDate}
+                                    onChange={(v) => setDraftDate(v)}
+                                  />
+                                  <input
+                                    type="text"
+                                    aria-label={t("pay_note_label")}
+                                    placeholder={t("pay_note_ph")}
+                                    className={inputClass}
+                                    value={draftNote}
+                                    onChange={(e) => setDraftNote(e.target.value)}
+                                  />
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Button
+                                    type="submit"
+                                    size="sm"
+                                    disabled={!draftAmount || money(Number(draftAmount)) <= 0}
+                                    className="rounded-full bg-accent px-4 text-xs font-bold text-accent-foreground hover:opacity-90"
+                                  >
+                                    <Check className="size-3.5" />
+                                    {t("pay_save_btn")}
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => setComposerId(null)}
+                                    className="rounded-full px-3 text-xs text-muted-foreground"
+                                  >
+                                    {t("cancel")}
+                                  </Button>
+                                </div>
+                              </form>
+                            ) : null}
+                          </div>
                         </div>
-
-                        <div>
-                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            {t("pay_amount")} ({cur})
-                          </label>
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.5"
-                            aria-label={t("pay_amount")}
-                            placeholder={`${defaultAmt} ${cur} (${t("fin_auto_ph").replace("{n}", String(lessonsPerWeek))})`}
-                            className={inputClass}
-                            value={student.payAmount == null ? "" : String(student.payAmount)}
-                            onChange={(event) => {
-                              const val = event.target.value;
-                              const num = val === "" ? undefined : Math.max(0, Number(val));
-                              const patch: Partial<Student> = { payAmount: num };
-                              if (!student.payDue && val !== "") {
-                                const today = iso(now);
-                                patch.payDue = today;
-                                if (!student.nextPayDue) {
-                                  patch.nextPayDue = addMonthsToIso(today, 1);
-                                }
-                              }
-                              updateStudent(student.id, patch);
-                            }}
-                          />
-                        </div>
-
-                        <div>
-                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            {t("pay_next")}
-                          </label>
-                          <DatePickerField
-                            ariaLabel={t("pay_next")}
-                            placeholder={t("dp_placeholder")}
-                            value={effectiveNext}
-                            onChange={(newNext) => {
-                              updateStudent(student.id, { nextPayDue: newNext });
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      {!student.payDue && student.payAmount == null ? (
-                        <p
-                          className={`${isExpanded ? "block" : "hidden sm:block"} mt-2 text-[11px] text-muted-foreground`}
-                        >
-                          {t("fin_auto_calc")
-                            .replace("{n}", String(lessonsPerWeek))
-                            .replace("{price}", String(student.price || 0))
-                            .replaceAll("{cur}", cur)
-                            .replace("{total}", String(defaultAmt))}
-                        </p>
                       ) : null}
                     </li>
                   );
@@ -802,12 +1150,15 @@ function FinancesPage() {
         )}
       </main>
 
-      <PaymentHistoryDialog
+      <StudentPaymentHistoryDialog
         student={historyStudent}
+        isPro={isPro}
         now={now}
-        onOpenChange={(open) => !open && setHistoryStudentId(null)}
-        onAddPayment={addPaymentForStudent}
+        onOpenChange={(open) => {
+          if (!open) setHistoryStudentId(null);
+        }}
         onRemovePayment={removePaymentForStudent}
+        onClearStudentHistory={handleClearStudentHistory}
       />
     </div>
   );

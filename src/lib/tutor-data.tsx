@@ -145,10 +145,24 @@ export function addMonthsToIso(isoDate: string, months: number): string {
   return iso(res);
 }
 
+/** Разница в календарных днях между двумя ISO датами (to - from) */
+export function daysBetweenIso(fromIso: string, toIso: string): number {
+  const a = fromIso.slice(0, 10).split("-").map(Number);
+  const b = toIso.slice(0, 10).split("-").map(Number);
+  if (a.length !== 3 || b.length !== 3) return 0;
+  const utcA = Date.UTC(a[0], a[1] - 1, a[2]);
+  const utcB = Date.UTC(b[0], b[1] - 1, b[2]);
+  if (!Number.isFinite(utcA) || !Number.isFinite(utcB)) return 0;
+  return Math.round((utcB - utcA) / 86_400_000);
+}
+
 /** Дата следующей оплаты (в следующем месячном цикле или заданная вручную репетитором) */
 export function nextPaymentDate(s: Student, now = new Date()): string | null {
-  if (s.nextPayDue) return s.nextPayDue;
   const due = currentDueDate(s, now);
+  if (s.nextPayDue) {
+    if (!due || s.nextPayDue > due) return s.nextPayDue;
+    return addMonthsToIso(due, 1);
+  }
   if (!due || !s.payDue) return null;
   return addMonthsToIso(due, 1);
 }
@@ -160,7 +174,7 @@ export function paidForCycle(s: Student, now = new Date()): number {
   const recorded = sumMoney(
     (s.paymentHistory ?? []).filter((p) => (due ? p.cycleDue === due : false)).map((p) => p.amount),
   );
-  if (s.nextPayDue && s.paidUntil && iso(now) <= s.nextPayDue) {
+  if (s.nextPayDue && s.paidUntil && iso(now) < s.nextPayDue) {
     return Math.max(expected, recorded);
   }
   if (due && s.paidUntil === due) {
@@ -180,7 +194,7 @@ export function remainingPayment(s: Student, now = new Date()): number {
 export function isPaymentPaid(s: Student, now = new Date()): boolean {
   if (s.nextPayDue && s.paidUntil) {
     const today = iso(now);
-    if (today <= s.nextPayDue) return true;
+    if (today < s.nextPayDue) return true;
   }
   const due = currentDueDate(s, now);
   if (due && s.paidUntil === due) return true;
@@ -192,7 +206,7 @@ export function isPaymentPaid(s: Student, now = new Date()): boolean {
 export function isPaymentOverdue(s: Student, now = new Date()): boolean {
   if (s.nextPayDue && s.paidUntil) {
     const today = iso(now);
-    if (today <= s.nextPayDue) return false;
+    if (today < s.nextPayDue) return false;
     return s.nextPayDue < today;
   }
   const due = currentDueDate(s, now);
@@ -203,6 +217,157 @@ export function isPaymentOverdue(s: Student, now = new Date()): boolean {
 /** Долг ученика: остаток просроченного платежа */
 export function studentDebt(s: Student, now = new Date()): number {
   return isPaymentOverdue(s, now) ? remainingPayment(s, now) : 0;
+}
+
+export type PaymentStatus =
+  "paid" | "partial" | "overdue" | "due_today" | "upcoming" | "unconfigured";
+
+export type PaymentCycleSummary = {
+  expected: number;
+  paidInCycle: number;
+  remaining: number;
+  debt: number;
+  totalPaidAllTime: number;
+  progressPct: number;
+  dueDate: string | null;
+  nextDate: string | null;
+  daysUntilNext: number | null;
+  daysUntilDue: number | null;
+  daysOverdue: number;
+  paid: boolean;
+  overdue: boolean;
+  partial: boolean;
+  status: PaymentStatus;
+};
+
+/** Сводка по текущему периоду оплаты ученика (прогресс, остаток дней до следующей оплаты и долг) */
+export function paymentCycleSummary(s: Student, now = new Date()): PaymentCycleSummary {
+  const today = iso(now);
+  const expected = paymentAmount(s);
+  const dueDate = currentDueDate(s, now);
+  const nextDate = nextPaymentDate(s, now);
+  const paid = isPaymentPaid(s, now);
+  const overdue = isPaymentOverdue(s, now);
+  const paidInCycle = paidForCycle(s, now);
+  const remaining = remainingPayment(s, now);
+  const debt = studentDebt(s, now);
+  const totalPaidAllTime = sumMoney((s.paymentHistory ?? []).map((p) => p.amount));
+  const partial = !paid && paidInCycle > 0;
+  const progressPct = paid
+    ? 100
+    : expected > 0
+      ? Math.min(100, Math.max(0, Math.round((paidInCycle / expected) * 100)))
+      : 0;
+
+  const daysUntilNext = nextDate ? daysBetweenIso(today, nextDate) : null;
+  const daysUntilDue = dueDate && !paid && dueDate > today ? daysBetweenIso(today, dueDate) : null;
+  const overdueAnchor =
+    s.nextPayDue && s.paidUntil && s.nextPayDue < today ? s.nextPayDue : dueDate;
+  const daysOverdue =
+    overdue && overdueAnchor ? Math.max(0, daysBetweenIso(overdueAnchor, today)) : 0;
+
+  let status: PaymentStatus;
+  if (paid) status = "paid";
+  else if (partial) status = "partial";
+  else if (overdue) status = "overdue";
+  else if (dueDate === today) status = "due_today";
+  else if (dueDate) status = "upcoming";
+  else status = "unconfigured";
+
+  return {
+    expected,
+    paidInCycle,
+    remaining,
+    debt,
+    totalPaidAllTime,
+    progressPct,
+    dueDate,
+    nextDate,
+    daysUntilNext,
+    daysUntilDue,
+    daysOverdue,
+    paid,
+    overdue,
+    partial,
+    status,
+  };
+}
+
+/** Патч обновления даты оплаты с сохранением текущих платежей периода */
+export function buildPayDuePatch(s: Student, newDue: string, now = new Date()): Partial<Student> {
+  if (!newDue) return { payDue: "" };
+  const oldCycleDue = currentDueDate(s, now);
+  const defaultOldNext = s.payDue ? addMonthsToIso(s.payDue, 1) : "";
+  const newCycleDue = currentDueDate({ ...s, payDue: newDue }, now) ?? newDue;
+  const cycleEnd = addMonthsToIso(newCycleDue, 1);
+  const nextPayDue =
+    !s.nextPayDue || s.nextPayDue === defaultOldNext || s.nextPayDue <= newCycleDue
+      ? cycleEnd
+      : s.nextPayDue;
+
+  let paymentHistory = s.paymentHistory;
+  if (oldCycleDue && oldCycleDue !== newCycleDue && paymentHistory?.length) {
+    paymentHistory = paymentHistory.map((p) =>
+      p.cycleDue === oldCycleDue && p.date >= newCycleDue && p.date < cycleEnd
+        ? { ...p, cycleDue: newCycleDue }
+        : p,
+    );
+  }
+
+  const cycleTotal = sumMoney(
+    (paymentHistory ?? []).filter((p) => p.cycleDue === newCycleDue).map((p) => p.amount),
+  );
+  const expected = paymentAmount(s);
+  let paidUntil = s.paidUntil;
+  if (expected > 0 && cycleTotal >= expected) {
+    paidUntil = newCycleDue;
+  } else if (
+    oldCycleDue &&
+    s.paidUntil === oldCycleDue &&
+    !(paymentHistory ?? []).some((p) => p.cycleDue === newCycleDue)
+  ) {
+    paidUntil = newCycleDue;
+  } else if (s.paidUntil === oldCycleDue) {
+    paidUntil = undefined;
+  }
+
+  return {
+    payDue: newDue,
+    nextPayDue,
+    paymentHistory,
+    paidUntil,
+  };
+}
+
+/** Патч обновления ежемесячной суммы с пересчётом статуса оплаты текущего периода */
+export function buildPayAmountPatch(
+  s: Student,
+  newAmount: number | undefined,
+  now = new Date(),
+): Partial<Student> {
+  const today = iso(now);
+  const payDue = !s.payDue && newAmount != null ? today : s.payDue;
+  const nextPayDue = !s.nextPayDue && payDue ? addMonthsToIso(payDue, 1) : s.nextPayDue;
+  const draft: Student = { ...s, payAmount: newAmount, payDue, nextPayDue };
+  const due = currentDueDate(draft, now);
+  const expected = paymentAmount(draft);
+  const recorded = sumMoney(
+    (draft.paymentHistory ?? [])
+      .filter((p) => (due ? p.cycleDue === due : false))
+      .map((p) => p.amount),
+  );
+
+  let paidUntil = draft.paidUntil;
+  if (due && recorded > 0) {
+    paidUntil = expected > 0 && recorded >= expected ? due : undefined;
+  }
+
+  return {
+    payAmount: newAmount,
+    ...(payDue !== s.payDue ? { payDue } : {}),
+    ...(nextPayDue !== s.nextPayDue ? { nextPayDue } : {}),
+    paidUntil,
+  };
 }
 
 export function recordPayment(
@@ -216,9 +381,10 @@ export function recordPayment(
   if (amt <= 0) return s;
   const payDate = dateStr?.slice(0, 10) || iso(now);
   const payDue = s.payDue || payDate;
-  const nextPayDue = s.nextPayDue || addMonthsToIso(payDue, 1);
-  const baseStudent: Student = { ...s, payDue, nextPayDue };
+  const baseStudent: Student = { ...s, payDue };
   const cycleDue = currentDueDate(baseStudent, now) ?? payDue;
+  const defaultNext = addMonthsToIso(cycleDue, 1);
+  const nextPayDue = s.nextPayDue && s.nextPayDue > cycleDue ? s.nextPayDue : defaultNext;
   const entry: PaymentRecord = {
     id: `p${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     date: payDate,
@@ -227,7 +393,7 @@ export function recordPayment(
     cycleDue,
   };
   const paymentHistory = [entry, ...(s.paymentHistory ?? [])];
-  const updated: Student = { ...baseStudent, paymentHistory };
+  const updated: Student = { ...baseStudent, nextPayDue, paymentHistory };
   const cycleTotal = sumMoney(
     paymentHistory.filter((p) => p.cycleDue === cycleDue).map((p) => p.amount),
   );
@@ -250,6 +416,59 @@ export function removePaymentRecord(s: Student, paymentId: string, now = new Dat
     ...s,
     paymentHistory,
     paidUntil: shouldClearPaidUntil ? undefined : s.paidUntil,
+  };
+}
+
+export type PaymentHistoryPreset = "all" | "this_month" | "last_month" | "custom";
+
+/** Фильтрует историю платежей одного ученика за выбранный период и считает сумму */
+export function filterStudentPayments(
+  s: Student,
+  preset: PaymentHistoryPreset,
+  customFrom = "",
+  customTo = "",
+  now = new Date(),
+): {
+  records: PaymentRecord[];
+  totalAmount: number;
+  fromIso: string | null;
+  toIso: string | null;
+} {
+  const sorted = [...(s.paymentHistory ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+
+  let fromIso: string | null = null;
+  let toIso: string | null = null;
+
+  if (preset === "this_month") {
+    fromIso = iso(new Date(now.getFullYear(), now.getMonth(), 1));
+    toIso = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+  } else if (preset === "last_month") {
+    fromIso = iso(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    toIso = iso(new Date(now.getFullYear(), now.getMonth(), 0));
+  } else if (preset === "custom") {
+    const cleanFrom = customFrom.slice(0, 10);
+    const cleanTo = customTo.slice(0, 10);
+    if (cleanFrom && cleanTo) {
+      fromIso = cleanFrom <= cleanTo ? cleanFrom : cleanTo;
+      toIso = cleanFrom <= cleanTo ? cleanTo : cleanFrom;
+    } else {
+      fromIso = cleanFrom || null;
+      toIso = cleanTo || null;
+    }
+  }
+
+  const records = sorted.filter((p) => {
+    const d = p.date.slice(0, 10);
+    if (fromIso && d < fromIso) return false;
+    if (toIso && d > toIso) return false;
+    return true;
+  });
+
+  return {
+    records,
+    totalAmount: sumMoney(records.map((r) => r.amount)),
+    fromIso,
+    toIso,
   };
 }
 

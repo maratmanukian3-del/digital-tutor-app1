@@ -5,17 +5,22 @@ import {
   buildFinancialReport,
   buildHourlyWorkload,
   buildHourlyWorkloadMatrix,
+  buildPayAmountPatch,
+  buildPayDuePatch,
   buildPoints,
   cancelLesson,
   createDemoStudents,
   currentDueDate,
+  daysBetweenIso,
   earnedIncome,
+  filterStudentPayments,
   isPaymentPaid,
   lessonsOnDate,
   lessonsToday,
   nextPaymentDate,
   paidForCycle,
   paymentAmount,
+  paymentCycleSummary,
   rangeCount,
   rangeIncome,
   recordLesson,
@@ -334,5 +339,89 @@ describe("Partial payments, payment history, workload & financial report", () =>
     expect(wedPt?.income).toBe(0);
     expect(friPt?.entries.length).toBe(1);
     expect(friPt?.attendance).toBe(0);
+  });
+
+  test("paymentCycleSummary computes daysUntilNext, daysOverdue, progress, and debt cleanly", () => {
+    const paidStudent = student({
+      payDue: "2026-11-14",
+      paidUntil: "2026-11-14",
+      nextPayDue: "2026-12-14",
+      payAmount: 2800,
+      paymentHistory: [{ id: "p1", date: "2026-11-14", amount: 2800, cycleDue: "2026-11-14" }],
+    });
+    const paidSummary = paymentCycleSummary(paidStudent, date("2026-11-28"));
+    expect(paidSummary.status).toBe("paid");
+    expect(paidSummary.daysUntilNext).toBe(16);
+    expect(paidSummary.daysOverdue).toBe(0);
+    expect(paidSummary.debt).toBe(0);
+    expect(paidSummary.progressPct).toBe(100);
+    expect(paidSummary.totalPaidAllTime).toBe(2800);
+
+    // On exact renewal day 2026-12-14, new period starts as due_today with 0 overdue debt
+    const renewalSummary = paymentCycleSummary(paidStudent, date("2026-12-14"));
+    expect(renewalSummary.status).toBe("due_today");
+    expect(renewalSummary.paid).toBe(false);
+    expect(renewalSummary.overdue).toBe(false);
+    expect(renewalSummary.debt).toBe(0);
+    expect(renewalSummary.remaining).toBe(2800);
+
+    // Recording new payment on 2026-12-15 advances nextDate to 2027-01-14
+    const renewed = recordPayment(paidStudent, 2800, "2026-12-15", "Декабрь", date("2026-12-15"));
+    expect(nextPaymentDate(renewed, date("2026-12-15"))).toBe("2027-01-14");
+    expect(paymentCycleSummary(renewed, date("2026-12-15")).daysUntilNext).toBe(30);
+    expect(paymentCycleSummary(renewed, date("2026-12-15")).totalPaidAllTime).toBe(5600);
+  });
+
+  test("buildPayDuePatch and buildPayAmountPatch preserve payments and recalculate status automatically", () => {
+    const now = date("2026-11-28");
+    const s1 = recordPayment(student({ payAmount: 2400 }), 900, "2026-11-13", "Аванс", now);
+    // Changing due date from 2026-11-13 to 2026-11-01 preserves the 900 payment in the active period
+    const withNewDue = { ...s1, ...buildPayDuePatch(s1, "2026-11-01", now) };
+    const sSummary = paymentCycleSummary(withNewDue, now);
+    expect(sSummary.paidInCycle).toBe(900);
+    expect(sSummary.remaining).toBe(1500);
+    expect(sSummary.debt).toBe(1500);
+    expect(sSummary.status).toBe("partial");
+    expect(sSummary.daysOverdue).toBe(27);
+
+    // Adjusting monthly fee down to 900 automatically marks student paid
+    const lowered = { ...withNewDue, ...buildPayAmountPatch(withNewDue, 900, now) };
+    expect(paymentCycleSummary(lowered, now).status).toBe("paid");
+    expect(paymentCycleSummary(lowered, now).debt).toBe(0);
+
+    // Adjusting fee up to 3000 reverts paidUntil back to partial
+    const raised = { ...lowered, ...buildPayAmountPatch(lowered, 3000, now) };
+    expect(paymentCycleSummary(raised, now).status).toBe("partial");
+    expect(paymentCycleSummary(raised, now).debt).toBe(2100);
+    expect(daysBetweenIso("2026-11-28", "2026-12-01")).toBe(3);
+  });
+
+  test("filterStudentPayments filters per-student history by all, this_month, last_month, and custom periods", () => {
+    const now = date("2026-11-28");
+    const s = student({
+      paymentHistory: [
+        { id: "p1", date: "2026-10-10", amount: 1200, note: "Октябрь" },
+        { id: "p2", date: "2026-11-05", amount: 1000, note: "Аванс" },
+        { id: "p3", date: "2026-11-20", amount: 1400, note: "Остаток" },
+      ],
+    });
+
+    const all = filterStudentPayments(s, "all", "", "", now);
+    expect(all.records).toHaveLength(3);
+    expect(all.totalAmount).toBe(3600);
+    expect(all.records[0]?.id).toBe("p3");
+
+    const thisMonth = filterStudentPayments(s, "this_month", "", "", now);
+    expect(thisMonth.records).toHaveLength(2);
+    expect(thisMonth.totalAmount).toBe(2400);
+
+    const lastMonth = filterStudentPayments(s, "last_month", "", "", now);
+    expect(lastMonth.records).toHaveLength(1);
+    expect(lastMonth.totalAmount).toBe(1200);
+
+    const custom = filterStudentPayments(s, "custom", "2026-11-10", "2026-11-01", now);
+    expect(custom.records).toHaveLength(1);
+    expect(custom.records[0]?.id).toBe("p2");
+    expect(custom.totalAmount).toBe(1000);
   });
 });
