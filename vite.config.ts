@@ -29,7 +29,7 @@ export default defineConfig(async ({ command, mode }) => {
 
   if (command === "build") {
     const { nitro } = await import("nitro/vite");
-    plugins.push(nitro({ preset: "node-server" }));
+    plugins.push(nitro({ preset: process.env.VERCEL ? "vercel" : "node-server" }));
   }
 
   plugins.push(viteReact());
