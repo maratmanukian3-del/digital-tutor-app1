@@ -123,9 +123,13 @@ export function accountError(error: unknown, language: string) {
     return copy.credentials;
   }
 
-  // Rate limit
+  // Email rate limit
+  if (code === "over_email_send_rate_limit" || message.includes("email rate limit")) {
+    return copy.emailRateLimit;
+  }
+
+  // Request rate limit
   if (
-    code === "over_email_send_rate_limit" ||
     code === "over_request_rate_limit" ||
     message.includes("rate limit") ||
     message.includes("too many requests")

@@ -1,4 +1,5 @@
 import "./dev-refresh.js";
+import "./clean-slate";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,6 +46,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!active) return;
 
         if (error) {
+          const msg = (error.message || "").toLowerCase();
+          const status = "status" in error ? Number((error as { status?: unknown }).status) : 0;
+          const isAuthRejection =
+            error.name === "AuthSessionMissingError" ||
+            status === 401 ||
+            status === 403 ||
+            msg.includes("jwt") ||
+            msg.includes("token") ||
+            msg.includes("user from sub claim") ||
+            msg.includes("not found");
+
+          if (!isAuthRejection) {
+            setUser(sessionUser);
+            sessionStorage.setItem("tutorflow.unlocked", sessionUser.id);
+            localStorage.setItem("digital-tutor.returning-account", "true");
+            return;
+          }
+
           if (error.name !== "AuthSessionMissingError") {
             console.error("[Auth] Failed to load user:", error.message);
           }

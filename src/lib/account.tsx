@@ -10,6 +10,7 @@ import {
   syncUserWithDirectory,
 } from "./directory-client";
 import { RETURNING_ACCOUNT_KEY } from "./entry-state";
+import { recordRememberedEmail } from "./remembered-accounts";
 
 export type Account = {
   id: string;
@@ -60,6 +61,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       return;
     }
     localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
+    if (userEmail) {
+      recordRememberedEmail(userEmail);
+    }
 
     const localOnboarded = localStorage.getItem(`digital-tutor.onboarded.${userId}`) === "true";
     setOnboarded(localOnboarded);
@@ -179,11 +183,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           sessionStorage.setItem("tutorflow.unlocked", data.session.user.id);
           setUnlocked(true);
           localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
+          recordRememberedEmail(data.session.user.email || trimmedEmail);
           setOnboarded(false);
           return true;
         }
 
         if (data?.user) {
+          recordRememberedEmail(data.user.email || trimmedEmail);
           return false;
         }
 
@@ -200,6 +206,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           throw { code: "invalid_credentials", message: "Invalid login credentials" };
         }
         localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
+        recordRememberedEmail(data.user.email || trimmedEmail);
         sessionStorage.setItem("tutorflow.unlocked", data.user.id);
         setUnlocked(true);
         const result = await supabase

@@ -24,6 +24,7 @@ import { Toaster } from "../components/ui/sonner";
 import { AppNav } from "../components/AppNav";
 import { AuthDialog } from "../components/AuthDialog";
 import { SubscriptionGrantModal } from "../components/SubscriptionGrantModal";
+import { configureSupabaseRuntime } from "../integrations/supabase/client";
 
 function NotFoundComponent() {
   return (
@@ -83,6 +84,18 @@ function ErrorComponent({ error, reset }: import("@tanstack/react-router").Error
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: () => {
+    if (typeof process === "undefined") {
+      return { url: "", key: "" };
+    }
+    return {
+      url: process.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"] || "",
+      key:
+        process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ||
+        process.env["SUPABASE_PUBLISHABLE_KEY"] ||
+        "",
+    };
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -153,6 +166,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const publicEnv = Route.useLoaderData();
+  configureSupabaseRuntime(publicEnv);
   return (
     <html lang="en" className="dark">
       <head>
@@ -266,6 +281,8 @@ function RootContent() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const publicEnv = Route.useLoaderData();
+  configureSupabaseRuntime(publicEnv);
   const pathname = useRouterState({
     select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname,
   });

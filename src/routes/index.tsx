@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { AuthDialog } from "@/components/AuthDialog";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { SEO } from "@/components/SEO";
 import { useAccount } from "@/lib/account";
 import { useAuth } from "@/lib/auth";
@@ -13,7 +14,7 @@ import {
 } from "@/lib/entry-state";
 import { planContent } from "@/lib/plan-content";
 import { FAQ } from "@/lib/faq";
-import { LANGUAGES, useSettings } from "@/lib/app-settings";
+import { useSettings } from "@/lib/app-settings";
 import { buildLandingStructuredData, LANDING_FAQ_COPY, LANDING_SEO } from "@/lib/seo";
 import {
   CalendarClock,
@@ -239,33 +240,25 @@ function Index() {
       />
       <nav className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-md">
         <div className="mx-auto grid h-16 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 sm:flex sm:justify-between sm:gap-4 sm:px-6">
-          <div className="truncate font-display text-xl font-bold tracking-tight">
+          <div className="min-w-0 truncate font-display text-xl font-bold tracking-tight whitespace-nowrap">
             Digital Tutor
           </div>
           <div className="hidden gap-8 text-sm font-medium text-muted-foreground md:flex">
-            <a href="#features" className="transition-colors hover:text-accent">
+            <a href="#features" className="whitespace-nowrap transition-colors hover:text-accent">
               {t("landing_nav_features")}
             </a>
-            <a href="#premium" className="transition-colors hover:text-accent">
+            <a href="#premium" className="whitespace-nowrap transition-colors hover:text-accent">
               {t("landing_nav_plans")}
             </a>
           </div>
           <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-            <select
-              aria-label="Language"
+            <LanguagePicker
               value={settings.language}
-              onChange={(e) => update({ language: e.target.value as typeof settings.language })}
-              className="rounded-full border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold outline-none sm:px-3"
-            >
-              {LANGUAGES.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.short}
-                </option>
-              ))}
-            </select>
+              onChange={(language) => update({ language })}
+            />
             <button
               onClick={() => openAuth("in")}
-              className="text-sm font-semibold text-accent transition-colors hover:text-foreground"
+              className="whitespace-nowrap text-sm font-semibold text-accent transition-colors hover:text-foreground"
             >
               {t("landing_nav_signin")}
             </button>

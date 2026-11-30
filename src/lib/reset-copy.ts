@@ -131,40 +131,50 @@ const errors = {
   ru: {
     weak: "Этот пароль слишком простой или уже встречался в утечках. Придумайте другой.",
     credentials: "Неверный email или пароль. Проверьте данные или нажмите «Забыли пароль?».",
-    rateLimit: "Слишком много попыток. Подождите немного и повторите запрос.",
+    rateLimit: "Слишком много попыток входа. Подождите немного и повторите запрос.",
+    emailRateLimit: "Лимит отправки писем временно исчерпан. Подождите немного и попробуйте снова.",
   },
   uk: {
     weak: "Цей пароль надто простий або був у витоках. Виберіть інший.",
     credentials: "Невірний email або пароль. Перевірте дані або натисніть «Забули пароль?».",
-    rateLimit: "Забагато спроб. Зачекайте й повторіть запит.",
+    rateLimit: "Забагато спроб входу. Зачекайте й повторіть запит.",
+    emailRateLimit:
+      "Ліміт надсилання листів тимчасово вичерпано. Зачекайте трохи й спробуйте знову.",
   },
   en: {
     weak: "This password is too weak or has appeared in a data breach. Choose another.",
     credentials: "Incorrect email or password. Check your details or click “Forgot password?”.",
-    rateLimit: "Too many attempts. Wait a little and try again.",
+    rateLimit: "Too many sign-in attempts. Wait a little and try again.",
+    emailRateLimit: "Email sending limit reached temporarily. Please wait a bit and try again.",
   },
   zh: {
     weak: "密码太弱或曾泄露，请选择其他密码。",
     credentials: "邮箱或密码错误。请检查输入或点击“忘记密码？”。",
-    rateLimit: "尝试次数过多，请稍后重试。",
+    rateLimit: "登录尝试次数过多，请稍后重试。",
+    emailRateLimit: "邮件发送次数暂时达到上限，请稍后再试。",
   },
   fr: {
     weak: "Ce mot de passe est trop faible ou compromis. Choisissez-en un autre.",
     credentials:
       "Email ou mot de passe incorrect. Vérifiez vos identifiants ou cliquez sur « Mot de passe oublié ? ».",
-    rateLimit: "Trop de tentatives. Patientez puis réessayez.",
+    rateLimit: "Trop de tentatives de connexion. Patientez puis réessayez.",
+    emailRateLimit: "Limite d'envoi d'emails temporairement atteinte. Patientez puis réessayez.",
   },
   es: {
     weak: "La contraseña es débil o se ha filtrado. Elige otra.",
     credentials:
       "Email o contraseña incorrectos. Revisa tus datos o pulsa «¿Olvidaste tu contraseña?».",
-    rateLimit: "Demasiados intentos. Espera y vuelve a intentarlo.",
+    rateLimit: "Demasiados intentos de inicio de sesión. Espera y vuelve a intentarlo.",
+    emailRateLimit:
+      "Límite de envío de correos alcanzado temporalmente. Espera y vuelve a intentarlo.",
   },
   de: {
     weak: "Dieses Passwort ist zu schwach oder wurde kompromittiert. Wähle ein anderes.",
     credentials:
       "E-Mail oder Passwort falsch. Prüfe deine Angaben oder klicke auf „Passwort vergessen?“.",
-    rateLimit: "Zu viele Versuche. Warte kurz und versuche es erneut.",
+    rateLimit: "Zu viele Anmeldeversuche. Warte kurz und versuche es erneut.",
+    emailRateLimit:
+      "E-Mail-Sendelimit vorübergehend erreicht. Bitte kurz warten und erneut versuchen.",
   },
 };
 

@@ -10,6 +10,12 @@ import { ForgotPassword } from "./ForgotPassword";
 import { resetCopy } from "@/lib/reset-copy";
 import { timeZoneForCity } from "@/lib/timezones";
 import { accountError } from "@/lib/account-errors";
+import {
+  forgetRememberedEmail,
+  getLastRememberedEmail,
+  getRememberedEmails,
+} from "@/lib/remembered-accounts";
+import { isSupabaseCloudConfigured } from "@/integrations/supabase/client";
 
 const inputClass =
   "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-accent";
@@ -87,15 +93,19 @@ export function AuthDialog({
   const [message, setMessage] = useState("");
   const [canResend, setCanResend] = useState(false);
   const [forgot, setForgot] = useState(false);
+  const [rememberedEmails, setRememberedEmails] = useState<string[]>(() => getRememberedEmails());
   const [step, setStep] = useState<"auth" | "onboarding">(
     account && !account.onboarded ? "onboarding" : "auth",
   );
-  const [mode, setMode] = useState<"in" | "up">(initialMode ?? (account ? "in" : "up"));
+  const [mode, setMode] = useState<"in" | "up">(
+    initialMode ?? (account || getLastRememberedEmail() ? "in" : "up"),
+  );
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState(account?.email ?? "");
+  const [email, setEmail] = useState(() => account?.email || getLastRememberedEmail());
   const [password, setPassword] = useState("");
   const [policy, setPolicy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cloudConfigured = isSupabaseCloudConfigured();
 
   // Automatically switch to onboarding step if an account is present but not onboarded yet
   const accountId = account?.id;
@@ -398,12 +408,109 @@ export function AuthDialog({
 
   return (
     <Shell onClose={onClose} canDismiss={!account} closeLabel={t("mob_close")}>
-      <h2 className="pr-8 font-display text-2xl font-extrabold">
+      <div className="pr-8">
+        <div
+          role="tablist"
+          aria-label={t("settings_account")}
+          className="inline-grid w-full grid-cols-2 gap-1 rounded-xl border border-border bg-background/70 p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "in"}
+            onClick={() => {
+              setMode("in");
+              setShowPassword(false);
+              setError(null);
+              setMessage("");
+            }}
+            className={`rounded-lg px-3 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+              mode === "in"
+                ? "bg-accent text-accent-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {t("auth_signin_title")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "up"}
+            onClick={() => {
+              setMode("up");
+              setShowPassword(false);
+              setError(null);
+              setMessage("");
+            }}
+            className={`rounded-lg px-3 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+              mode === "up"
+                ? "bg-accent text-accent-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {t("auth_signup_title")}
+          </button>
+        </div>
+      </div>
+
+      <h2 className="mt-4 font-display text-2xl font-extrabold">
         {mode === "in" ? t("auth_signin_title") : t("auth_signup_title")}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">{t("auth_sub")}</p>
 
-      <form onSubmit={submitAuth} className="mt-6 space-y-3">
+      {!cloudConfigured ? (
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-400" />
+          <span className="leading-relaxed">
+            {settings.language === "ru"
+              ? "База данных Supabase не подключена в настройках хостинга — аккаунты сохраняются только в этом браузере."
+              : "Supabase environment variables are not configured on this host — accounts are saved locally in this browser only."}
+          </span>
+        </div>
+      ) : null}
+
+      {mode === "in" && rememberedEmails.length > 0 ? (
+        <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Saved accounts on this device">
+          {rememberedEmails.map((savedEmail) => {
+            const active = email.trim().toLowerCase() === savedEmail;
+            return (
+              <div
+                key={savedEmail}
+                className={`inline-flex max-w-full items-center gap-1 rounded-lg border text-xs transition-colors ${
+                  active
+                    ? "border-accent bg-accent/15 text-foreground"
+                    : "border-border bg-background/60 text-muted-foreground hover:border-accent/50 hover:text-foreground"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail(savedEmail);
+                    setError(null);
+                  }}
+                  className="truncate px-2.5 py-1.5 font-medium"
+                >
+                  {savedEmail}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Remove ${savedEmail}`}
+                  onClick={() => {
+                    const updated = forgetRememberedEmail(savedEmail);
+                    setRememberedEmails(updated);
+                    if (active) setEmail(updated[0] ?? "");
+                  }}
+                  className="pr-2 py-1.5 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <form onSubmit={submitAuth} className="mt-5 space-y-3">
         <div>
           <input
             type="email"

@@ -4,6 +4,7 @@ import { accountCacheKey } from "./cloud-state-values";
 import { useCloudState } from "./cloud-store";
 import { allLangStrings } from "./i18n-all";
 import { extraLangStrings } from "./i18n-extra";
+import { resolveInitialGuestLanguage } from "./device-language";
 
 export type Theme = "dark" | "light";
 export type Language = "ru" | "uk" | "en" | "zh" | "fr" | "es" | "de";
@@ -1233,13 +1234,37 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!loaded || typeof window === "undefined") return;
-    if (user?.id) return;
     try {
-      const cacheKey = accountCacheKey(STORAGE_KEY, null);
-      if (window.localStorage.getItem(cacheKey)) return;
+      if (!user?.id) {
+        const cacheKey = accountCacheKey(STORAGE_KEY, null);
+        const resolved = resolveInitialGuestLanguage({
+          hasSavedGuestSettings: Boolean(window.localStorage.getItem(cacheKey)),
+          preferredLang: window.localStorage.getItem(DEVICE_LANGUAGE_KEY),
+        });
+        if (resolved) {
+          save((prev) => ({ ...prev, language: resolved }));
+        }
+        return;
+      }
+
+      const seededKey = `digital-tutor.lang-seeded.${user.id}`;
+      if (window.localStorage.getItem(seededKey)) return;
+      window.localStorage.setItem(seededKey, "true");
+
       const preferred = window.localStorage.getItem(DEVICE_LANGUAGE_KEY) as Language | null;
-      if (preferred && VALID_LANGUAGES.has(preferred) && preferred !== settings.language) {
-        save((prev) => ({ ...prev, language: preferred }));
+      const targetLang =
+        preferred && VALID_LANGUAGES.has(preferred)
+          ? preferred
+          : resolveInitialGuestLanguage({
+              hasSavedGuestSettings: false,
+              preferredLang: null,
+            });
+      if (
+        targetLang &&
+        settings.language === DEFAULTS.language &&
+        targetLang !== settings.language
+      ) {
+        save((prev) => ({ ...prev, language: targetLang }));
       }
     } catch {
       /* ignore */

@@ -382,27 +382,61 @@ export function createMockSupabaseClient(): ReturnType<typeof createClient<Datab
   return { auth, from } as unknown as ReturnType<typeof createClient<Database>>;
 }
 
-function createSupabaseClient() {
-  // Use import.meta.env for client-side (Vite build-time replacement)
-  // Fall back to process.env for SSR (server-side rendering)
+type RuntimeSupabaseConfig = { url: string; key: string };
+let runtimeSupabaseConfig: RuntimeSupabaseConfig | null = null;
+let _supabase: ReturnType<typeof createClient<Database>> | undefined;
+let _supabaseIsCloud = false;
+
+function readEnvSupabaseConfig(): RuntimeSupabaseConfig {
   const rawUrl =
     (typeof import.meta !== "undefined" && import.meta.env?.["VITE_SUPABASE_URL"]) ||
+    (typeof process !== "undefined" && process.env?.["VITE_SUPABASE_URL"]) ||
     (typeof process !== "undefined" && process.env?.["SUPABASE_URL"]) ||
-    "https://qggjdypllakriwhqkodo.supabase.co";
-  const SUPABASE_URL = rawUrl
-    ? rawUrl.replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "")
-    : undefined;
-  const SUPABASE_PUBLISHABLE_KEY = (
+    runtimeSupabaseConfig?.url ||
+    "";
+  const url = rawUrl ? rawUrl.replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "") : "";
+  const key = (
     (typeof import.meta !== "undefined" && import.meta.env?.["VITE_SUPABASE_PUBLISHABLE_KEY"]) ||
+    (typeof process !== "undefined" && process.env?.["VITE_SUPABASE_PUBLISHABLE_KEY"]) ||
     (typeof process !== "undefined" && process.env?.["SUPABASE_PUBLISHABLE_KEY"]) ||
+    runtimeSupabaseConfig?.key ||
     ""
   ).trim();
+  return { url, key };
+}
+
+export function configureSupabaseRuntime(
+  config: Partial<RuntimeSupabaseConfig> | null | undefined,
+) {
+  const url =
+    config?.url
+      ?.replace(/\/rest\/v1\/?$/, "")
+      .replace(/\/+$/, "")
+      .trim() ?? "";
+  const key = config?.key?.trim() ?? "";
+  if (!url || !key) return;
+  const changed = runtimeSupabaseConfig?.url !== url || runtimeSupabaseConfig?.key !== key;
+  runtimeSupabaseConfig = { url, key };
+  if (changed && !_supabaseIsCloud) {
+    _supabase = undefined;
+  }
+}
+
+export function isSupabaseCloudConfigured(): boolean {
+  const { url, key } = readEnvSupabaseConfig();
+  return Boolean(url && key);
+}
+
+function createSupabaseClient() {
+  const { url: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY } = readEnvSupabaseConfig();
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+    _supabaseIsCloud = false;
     console.warn("[AI Studio] Supabase env vars not configured — using local fallback client");
     return createMockSupabaseClient();
   }
 
+  _supabaseIsCloud = true;
   return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     global: {
       fetch: createSupabaseFetch(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY),
@@ -414,8 +448,6 @@ function createSupabaseClient() {
     },
   });
 }
-
-let _supabase: ReturnType<typeof createSupabaseClient> | undefined;
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";

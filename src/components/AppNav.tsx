@@ -60,7 +60,10 @@ function ProfileButton() {
 
 function Brand() {
   return (
-    <Link to="/" className="font-display text-lg font-bold tracking-tight whitespace-nowrap">
+    <Link
+      to="/"
+      className="font-display text-lg font-bold tracking-tight whitespace-nowrap shrink-0"
+    >
       Digital Tutor
     </Link>
   );
