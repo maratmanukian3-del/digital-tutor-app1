@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/app-settings";
@@ -28,15 +28,46 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
 });
 function ResetPasswordPage() {
-  const { user, recovery, loading, finishRecovery } = useAuth();
+  const { user, recovery, loading, startRecovery, finishRecovery } = useAuth();
   const { settings, t } = useSettings();
   const copy = resetCopy(settings.language);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [verifyingToken, setVerifyingToken] = useState(false);
   const [done, setDone] = useState(false);
   const [retry, setRetry] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const tokenHash = searchParams.get("token_hash");
+    const type = searchParams.get("type");
+    const urlError = searchParams.get("error") || hashParams.get("error");
+    if (urlError && !recovery) {
+      setError(copy.invalid);
+      return;
+    }
+    if (tokenHash && type === "recovery" && !recovery) {
+      setVerifyingToken(true);
+      void supabase.auth
+        .verifyOtp({ token_hash: tokenHash, type: "recovery" })
+        .then(({ data, error: verifyErr }) => {
+          if (verifyErr || !data.user) {
+            setError(copy.invalid);
+            return;
+          }
+          startRecovery(data.user.id);
+          window.history.replaceState({}, document.title, "/reset-password");
+        })
+        .catch(() => setError(copy.invalid))
+        .finally(() => setVerifyingToken(false));
+    }
+  }, [recovery, copy.invalid, startRecovery]);
+
+  const isChecking = loading || verifyingToken;
   // type=recovery is consumed by Cloud Auth; only its verified recovery event authorizes this form.
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -81,7 +112,7 @@ function ResetPasswordPage() {
           ) : (
             <>
               <h1 className="font-display text-2xl font-extrabold">{copy.newTitle}</h1>
-              {loading ? (
+              {isChecking ? (
                 <p className="mt-4 text-sm text-muted-foreground">{copy.checking}</p>
               ) : done ? (
                 <>

@@ -12,7 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { AuthProvider } from "../lib/auth";
+import { AuthProvider, useAuth } from "../lib/auth";
 import { SettingsProvider, useSettings } from "../lib/app-settings";
 import { TutorDataProvider } from "../lib/tutor-data";
 import { ProfileProvider } from "../lib/profile";
@@ -87,14 +87,44 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Digital Tutor — учёт уроков и дохода для репетиторов" },
+      { title: "Digital Tutor — CRM и учёт уроков для репетиторов" },
       {
         name: "description",
         content:
-          "Уроки, ученики, домашние задания и доход в одном приложении для репетиторов любого предмета.",
+          "Ведите расписание уроков, карточки учеников, домашние задания, оплаты и расчёт дохода репетитора в одном приложении. До 3 учеников бесплатно.",
+      },
+      {
+        name: "keywords",
+        content:
+          "учет уроков репетитора, CRM для репетиторов, расписание репетитора, учет учеников и оплат, калькулятор дохода репетитора, Digital Tutor",
       },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Digital Tutor" },
+      { property: "og:title", content: "Digital Tutor — CRM и учёт уроков для репетиторов" },
+      {
+        property: "og:description",
+        content:
+          "Расписание, ученики, домашние задания, оплаты и доход репетитора в одном приложении.",
+      },
+      { property: "og:image", content: "/icons/icon-512.png" },
+      { property: "og:image:width", content: "512" },
+      { property: "og:image:height", content: "512" },
+      {
+        property: "og:image:alt",
+        content: "Digital Tutor — приложение учёта уроков и дохода для репетиторов",
+      },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Digital Tutor — CRM и учёт уроков для репетиторов" },
+      {
+        name: "twitter:description",
+        content:
+          "Уроки, ученики, домашние задания, оплаты и доход в одном приложении для репетиторов любого предмета.",
+      },
+      { name: "twitter:image", content: "/icons/icon-512.png" },
+      {
+        name: "twitter:image:alt",
+        content: "Digital Tutor — приложение учёта уроков и дохода для репетиторов",
+      },
       { name: "theme-color", content: "#0a0a1a" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Digital Tutor" },
@@ -124,7 +154,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="ru" className="dark">
+    <html lang="en" className="dark">
       <head>
         <HeadContent />
       </head>
@@ -180,7 +210,21 @@ function RootContent() {
   const pathname = useRouterState({
     select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname,
   });
-  const { account, ready } = useAccount();
+  const navigate = useNavigate();
+  const { recovery } = useAuth();
+  const { account, ready, unlocked } = useAccount();
+  const { settings } = useSettings();
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const urlHasRecovery =
+      window.location.hash.includes("type=recovery") ||
+      window.location.search.includes("type=recovery");
+    if ((recovery || urlHasRecovery) && pathname !== "/reset-password") {
+      void navigate({ to: "/reset-password", replace: true });
+    }
+  }, [recovery, pathname, navigate]);
+
   const appRoutes = [
     "/dashboard",
     "/students",
@@ -279,16 +323,19 @@ function AccessGate({ appRoute }: { appRoute: boolean }) {
 /** Открывает диалог заполнения профиля, если пользователь авторизован, но ещё не заполнил данные */
 function OnboardingGate() {
   const { account, ready } = useAccount();
+  const { recovery } = useAuth();
   const pathname = useRouterState({
     select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname,
   });
   if (
     !ready ||
     !account ||
+    recovery ||
     account.onboarded ||
     account.banned ||
     pathname === "/" ||
-    pathname === "/auth"
+    pathname === "/auth" ||
+    pathname === "/reset-password"
   ) {
     return null;
   }

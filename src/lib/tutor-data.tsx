@@ -4,10 +4,16 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
+import { useAuth } from "./auth";
 import { useSettings } from "./app-settings";
+import { clearCalendarNotes } from "./calendar-notes";
+import { accountCacheKey } from "./cloud-state-values";
 import { useSubscription } from "./subscription";
 import type { StudentFile } from "./file-storage";
 
@@ -66,6 +72,8 @@ export type Student = {
   nextPayDue?: string;
   /** История платежей (включая частичные оплаты) */
   paymentHistory?: PaymentRecord[];
+  /** Сумма, сохранённая за текущий период после очистки списка истории */
+  cyclePaidCarry?: { cycleDue: string; amount: number };
   /** ISO дата начала занятий */
   since?: string;
   /** Прикрепленные файлы учебников, электронных книг и методичек */
@@ -174,13 +182,15 @@ export function paidForCycle(s: Student, now = new Date()): number {
   const recorded = sumMoney(
     (s.paymentHistory ?? []).filter((p) => (due ? p.cycleDue === due : false)).map((p) => p.amount),
   );
+  const carried = due && s.cyclePaidCarry?.cycleDue === due ? money(s.cyclePaidCarry.amount) : 0;
+  const cycleTotal = sumMoney([recorded, carried]);
   if (s.nextPayDue && s.paidUntil && iso(now) < s.nextPayDue) {
-    return Math.max(expected, recorded);
+    return Math.max(expected, cycleTotal);
   }
   if (due && s.paidUntil === due) {
-    return Math.max(expected, recorded);
+    return Math.max(expected, cycleTotal);
   }
-  return recorded;
+  return cycleTotal;
 }
 
 /** Остаток к оплате в текущем цикле */
@@ -314,9 +324,16 @@ export function buildPayDuePatch(s: Student, newDue: string, now = new Date()): 
     );
   }
 
-  const cycleTotal = sumMoney(
-    (paymentHistory ?? []).filter((p) => p.cycleDue === newCycleDue).map((p) => p.amount),
-  );
+  const cyclePaidCarry =
+    oldCycleDue && oldCycleDue !== newCycleDue && s.cyclePaidCarry?.cycleDue === oldCycleDue
+      ? { ...s.cyclePaidCarry, cycleDue: newCycleDue }
+      : s.cyclePaidCarry;
+
+  const carried = cyclePaidCarry?.cycleDue === newCycleDue ? money(cyclePaidCarry.amount) : 0;
+  const cycleTotal = sumMoney([
+    ...(paymentHistory ?? []).filter((p) => p.cycleDue === newCycleDue).map((p) => p.amount),
+    carried,
+  ]);
   const expected = paymentAmount(s);
   let paidUntil = s.paidUntil;
   if (expected > 0 && cycleTotal >= expected) {
@@ -324,7 +341,8 @@ export function buildPayDuePatch(s: Student, newDue: string, now = new Date()): 
   } else if (
     oldCycleDue &&
     s.paidUntil === oldCycleDue &&
-    !(paymentHistory ?? []).some((p) => p.cycleDue === newCycleDue)
+    !(paymentHistory ?? []).some((p) => p.cycleDue === newCycleDue) &&
+    carried <= 0
   ) {
     paidUntil = newCycleDue;
   } else if (s.paidUntil === oldCycleDue) {
@@ -335,6 +353,7 @@ export function buildPayDuePatch(s: Student, newDue: string, now = new Date()): 
     payDue: newDue,
     nextPayDue,
     paymentHistory,
+    cyclePaidCarry,
     paidUntil,
   };
 }
@@ -351,11 +370,12 @@ export function buildPayAmountPatch(
   const draft: Student = { ...s, payAmount: newAmount, payDue, nextPayDue };
   const due = currentDueDate(draft, now);
   const expected = paymentAmount(draft);
-  const recorded = sumMoney(
-    (draft.paymentHistory ?? [])
+  const recorded = sumMoney([
+    ...(draft.paymentHistory ?? [])
       .filter((p) => (due ? p.cycleDue === due : false))
       .map((p) => p.amount),
-  );
+    due && draft.cyclePaidCarry?.cycleDue === due ? money(draft.cyclePaidCarry.amount) : 0,
+  ]);
 
   let paidUntil = draft.paidUntil;
   if (due && recorded > 0) {
@@ -394,9 +414,12 @@ export function recordPayment(
   };
   const paymentHistory = [entry, ...(s.paymentHistory ?? [])];
   const updated: Student = { ...baseStudent, nextPayDue, paymentHistory };
-  const cycleTotal = sumMoney(
-    paymentHistory.filter((p) => p.cycleDue === cycleDue).map((p) => p.amount),
-  );
+  const carried =
+    updated.cyclePaidCarry?.cycleDue === cycleDue ? money(updated.cyclePaidCarry.amount) : 0;
+  const cycleTotal = sumMoney([
+    ...paymentHistory.filter((p) => p.cycleDue === cycleDue).map((p) => p.amount),
+    carried,
+  ]);
   const expected = paymentAmount(updated);
   if (expected > 0 && cycleTotal >= expected) {
     updated.paidUntil = cycleDue;
@@ -404,18 +427,124 @@ export function recordPayment(
   return updated;
 }
 
-export function removePaymentRecord(s: Student, paymentId: string, now = new Date()): Student {
-  const paymentHistory = (s.paymentHistory ?? []).filter((p) => p.id !== paymentId);
-  const due = currentDueDate(s, now);
-  const cycleTotal = sumMoney(
-    paymentHistory.filter((p) => (due ? p.cycleDue === due : false)).map((p) => p.amount),
+export function updatePaymentRecord(
+  s: Student,
+  paymentId: string,
+  patch: { amount?: number; date?: string; note?: string },
+  now = new Date(),
+): Student {
+  const existing = (s.paymentHistory ?? []).find((p) => p.id === paymentId);
+  if (!existing) return s;
+
+  const nextAmount = patch.amount !== undefined ? money(patch.amount) : existing.amount;
+  if (nextAmount <= 0) return s;
+
+  const cleanDate = patch.date?.trim().slice(0, 10);
+  const nextDate = cleanDate && /^\d{4}-\d{2}-\d{2}$/.test(cleanDate) ? cleanDate : existing.date;
+  const nextNote = patch.note !== undefined ? patch.note.trim() || undefined : existing.note;
+
+  const paymentHistory = (s.paymentHistory ?? []).map((p) =>
+    p.id === paymentId ? { ...p, amount: nextAmount, date: nextDate, note: nextNote } : p,
   );
+
+  const due = currentDueDate(s, now);
+  const carried = due && s.cyclePaidCarry?.cycleDue === due ? money(s.cyclePaidCarry.amount) : 0;
+  const cycleTotal = sumMoney([
+    ...paymentHistory.filter((p) => (due ? p.cycleDue === due : false)).map((p) => p.amount),
+    carried,
+  ]);
   const expected = paymentAmount(s);
-  const shouldClearPaidUntil = Boolean(due && s.paidUntil === due && cycleTotal < expected);
+
+  let paidUntil = s.paidUntil;
+  let nextPayDue = s.nextPayDue;
+  if (due && expected > 0) {
+    if (cycleTotal >= expected) {
+      paidUntil = due;
+      if (!nextPayDue || nextPayDue <= due) {
+        nextPayDue = addMonthsToIso(due, 1);
+      }
+    } else if (paidUntil === due || (existing.cycleDue && paidUntil === existing.cycleDue)) {
+      paidUntil = undefined;
+    }
+  }
+
   return {
     ...s,
     paymentHistory,
-    paidUntil: shouldClearPaidUntil ? undefined : s.paidUntil,
+    paidUntil,
+    nextPayDue,
+  };
+}
+
+export function removePaymentRecord(s: Student, paymentId: string, now = new Date()): Student {
+  const existing = (s.paymentHistory ?? []).find((p) => p.id === paymentId);
+  if (!existing) return s;
+
+  const due = currentDueDate(s, now);
+  const alreadyPaid = isPaymentPaid(s, now);
+  const paymentHistory = (s.paymentHistory ?? []).filter((p) => p.id !== paymentId);
+
+  const belongsToActiveCycle = Boolean(
+    due && (existing.cycleDue === due || (!existing.cycleDue && existing.date.slice(0, 10) >= due)),
+  );
+
+  let cyclePaidCarry = s.cyclePaidCarry;
+  if (belongsToActiveCycle && due) {
+    const prevCarry = cyclePaidCarry?.cycleDue === due ? money(cyclePaidCarry.amount) : 0;
+    cyclePaidCarry = {
+      cycleDue: due,
+      amount: sumMoney([prevCarry, existing.amount]),
+    };
+  }
+
+  return {
+    ...s,
+    paymentHistory,
+    cyclePaidCarry,
+    paidUntil: alreadyPaid ? (s.paidUntil ?? (due || undefined)) : s.paidUntil,
+  };
+}
+
+/** Очищает список истории платежей ученика, сохраняя текущую отметку/сумму оплаты за период */
+export function clearStudentPaymentHistory(s: Student, now = new Date()): Student {
+  const due = currentDueDate(s, now) ?? iso(now);
+  const alreadyPaid = isPaymentPaid(s, now);
+  const currentPaid = paidForCycle(s, now);
+
+  if (alreadyPaid) {
+    return {
+      ...s,
+      payDue: s.payDue || due,
+      paidUntil: s.paidUntil ?? due,
+      paymentHistory: [],
+      cyclePaidCarry: undefined,
+    };
+  }
+
+  return {
+    ...s,
+    ...(currentPaid > 0 ? { payDue: s.payDue || due } : {}),
+    paymentHistory: [],
+    cyclePaidCarry: currentPaid > 0 ? { cycleDue: due, amount: currentPaid } : undefined,
+  };
+}
+
+/** Убирает всю оплату за текущий период (чтобы можно было сразу записать заново), сохраняя тариф ученика */
+export function resetStudentCurrentPayment(s: Student, now = new Date()): Student {
+  const due = currentDueDate(s, now);
+  const previousPaidUntil = s.paidUntil;
+  const paymentHistory = (s.paymentHistory ?? []).filter((p) => {
+    if (due && p.cycleDue === due) return false;
+    if (previousPaidUntil && p.cycleDue === previousPaidUntil) return false;
+    return true;
+  });
+
+  return {
+    ...s,
+    paid: 0,
+    paidUntil: undefined,
+    cyclePaidCarry: undefined,
+    paymentHistory,
   };
 }
 
@@ -1096,6 +1225,47 @@ export function createDemoStudents(now = new Date()): Student[] {
   ];
 }
 
+const DEMO_STUDENT_IDS = new Set(["demo-1", "demo-2", "demo-3"]);
+
+export function stripDemoStudents(list: Student[]): Student[] {
+  return list.filter((s) => !DEMO_STUDENT_IDS.has(s.id));
+}
+
+export function clearStudentFinances(s: Student): Student {
+  return {
+    ...s,
+    price: 0,
+    paid: 0,
+    done: false,
+    doneDate: undefined,
+    completedLessons: undefined,
+    payDue: undefined,
+    payAmount: undefined,
+    paidUntil: undefined,
+    nextPayDue: undefined,
+    paymentHistory: [],
+    cyclePaidCarry: undefined,
+  };
+}
+
+export function studentsStorageKey(userId: string | null | undefined): string {
+  return accountCacheKey(STORAGE_KEY, userId ?? null);
+}
+
+export function loadScopedStudents(raw: string | null, todayKey: string): Student[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as Student[]).map((s) => {
+      const migrated = s.done && !s.doneDate ? recordLesson(s, true) : s;
+      return { ...migrated, done: migrated.completedLessons?.[todayKey] != null };
+    });
+  } catch {
+    return [];
+  }
+}
+
 export type QuickStudentDraft = {
   name: string;
   level: string;
@@ -1123,7 +1293,16 @@ type Ctx = {
   restoreLessonForDate: (id: string, date: Date | string) => void;
   markPassedLessonsDone: (date?: Date) => number;
   addPaymentForStudent: (id: string, amount: number, date?: string, note?: string) => void;
+  updatePaymentForStudent: (
+    id: string,
+    paymentId: string,
+    patch: { amount?: number; date?: string; note?: string },
+  ) => void;
   removePaymentForStudent: (id: string, paymentId: string) => void;
+  clearStudentHistoryForStudent: (id: string) => void;
+  resetStudentPayment: (id: string) => void;
+  clearAllFinances: () => void;
+  clearAllStudents: () => void;
   seedDemoStudents: () => void;
   /** Уроки на сегодня */
   lessons: ScheduledStudent[];
@@ -1136,38 +1315,112 @@ type Ctx = {
 const DataContext = createContext<Ctx | null>(null);
 
 export function TutorDataProvider({ children }: { children: ReactNode }) {
+  const { user, loading: authLoading } = useAuth();
   const [students, setStudents] = useState<Student[]>(DEFAULT_STUDENTS);
   const { settings } = useSettings();
   const { studentLimit } = useSubscription();
   const [now, setNow] = useState(() => new Date());
+  const userId = user?.id ?? null;
+  const scopedKey = studentsStorageKey(userId);
+  const scopedKeyRef = useRef(scopedKey);
+  const userIdRef = useRef<string | null>(userId);
+  const pendingWriteRef = useRef<Promise<void>>(Promise.resolve());
+  const mutationVersionRef = useRef(0);
+
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(id);
   }, []);
 
   useEffect(() => {
+    if (authLoading) return;
+    let active = true;
+    scopedKeyRef.current = scopedKey;
+    userIdRef.current = userId;
+    const startVersion = mutationVersionRef.current;
+
+    // Remove legacy unscoped keys so prior accounts never leak into scoped caches
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Student[];
-        if (Array.isArray(parsed)) {
-          const today = iso(new Date());
-          const migrated = parsed.map((s) => (s.done && !s.doneDate ? recordLesson(s, true) : s));
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
-          setStudents(migrated.map((s) => ({ ...s, done: s.completedLessons?.[today] != null })));
-        }
-      }
+      window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem("tutorflow.calendar");
+      window.localStorage.removeItem("digital-tutor.demo-cleared.v1");
     } catch {
       /* ignore */
     }
-  }, []);
+
+    if (!userId) {
+      setStudents(DEFAULT_STUDENTS);
+      return;
+    }
+
+    let localStudents: Student[] = DEFAULT_STUDENTS;
+    try {
+      const raw = window.localStorage.getItem(scopedKey);
+      localStudents = loadScopedStudents(raw, iso(new Date()));
+    } catch {
+      localStudents = DEFAULT_STUDENTS;
+    }
+    setStudents(localStudents);
+
+    void (async () => {
+      try {
+        const { data, error } = await supabase
+          .from("user_data")
+          .select("value")
+          .eq("user_id", userId)
+          .eq("key", STORAGE_KEY)
+          .maybeSingle();
+        if (
+          !active ||
+          userIdRef.current !== userId ||
+          mutationVersionRef.current !== startVersion
+        ) {
+          return;
+        }
+        if (error || !data) return;
+        const remoteVal = (data as { value: Json }).value;
+        if (!Array.isArray(remoteVal)) return;
+        const hydrated = loadScopedStudents(JSON.stringify(remoteVal), iso(new Date()));
+        setStudents(hydrated);
+        try {
+          window.localStorage.setItem(scopedKey, JSON.stringify(hydrated));
+        } catch {
+          /* ignore */
+        }
+      } catch {
+        /* keep local cache when offline */
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [authLoading, userId, scopedKey]);
 
   const persist = useCallback((next: Student[]) => {
+    const id = userIdRef.current;
+    if (!id) return next;
+    mutationVersionRef.current += 1;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(scopedKeyRef.current, JSON.stringify(next));
     } catch {
       /* ignore */
     }
+    const json = JSON.parse(JSON.stringify(next)) as Json;
+    pendingWriteRef.current = pendingWriteRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        try {
+          await supabase.from("user_data").upsert({
+            user_id: id,
+            key: STORAGE_KEY,
+            value: json,
+            updated_at: new Date().toISOString(),
+          });
+        } catch {
+          /* ignore offline write error */
+        }
+      });
     return next;
   }, []);
 
@@ -1203,7 +1456,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
         {
           id: `s${Date.now()}`,
           name: "Новый ученик",
-          age: 12,
+          age: 0,
           level: "",
           price: 0,
           time: "12:00",
@@ -1229,7 +1482,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
           {
             id: `s${Date.now()}`,
             name: draft.name.trim() || "Новый ученик",
-            age: 12,
+            age: 0,
             level: draft.level.trim(),
             price: money(draft.price),
             time: draft.time.trim() || "12:00",
@@ -1310,6 +1563,18 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
     [persist],
   );
 
+  const updatePaymentForStudent = useCallback(
+    (id: string, paymentId: string, patch: { amount?: number; date?: string; note?: string }) => {
+      const refNow = new Date();
+      setStudents((prev) =>
+        persist(
+          prev.map((s) => (s.id === id ? updatePaymentRecord(s, paymentId, patch, refNow) : s)),
+        ),
+      );
+    },
+    [persist],
+  );
+
   const removePaymentForStudent = useCallback(
     (id: string, paymentId: string) => {
       const refNow = new Date();
@@ -1319,6 +1584,40 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
     },
     [persist],
   );
+
+  const clearStudentHistoryForStudent = useCallback(
+    (id: string) => {
+      const refNow = new Date();
+      setStudents((prev) =>
+        persist(prev.map((s) => (s.id === id ? clearStudentPaymentHistory(s, refNow) : s))),
+      );
+    },
+    [persist],
+  );
+
+  const resetStudentPayment = useCallback(
+    (id: string) => {
+      const refNow = new Date();
+      setStudents((prev) =>
+        persist(prev.map((s) => (s.id === id ? resetStudentCurrentPayment(s, refNow) : s))),
+      );
+    },
+    [persist],
+  );
+
+  const clearAllFinances = useCallback(() => {
+    setStudents((prev) => persist(prev.map(clearStudentFinances)));
+  }, [persist]);
+
+  const clearAllStudents = useCallback(() => {
+    setStudents(persist([]));
+    clearCalendarNotes(userIdRef.current);
+    try {
+      window.localStorage.removeItem("tutorflow.notifications.fired");
+    } catch {
+      /* ignore */
+    }
+  }, [persist]);
 
   const seedDemoStudents = useCallback(() => {
     setStudents((prev) => (prev.length > 0 ? prev : persist(createDemoStudents(new Date()))));
@@ -1361,7 +1660,12 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
       restoreLessonForDate,
       markPassedLessonsDone,
       addPaymentForStudent,
+      updatePaymentForStudent,
       removePaymentForStudent,
+      clearStudentHistoryForStudent,
+      resetStudentPayment,
+      clearAllFinances,
+      clearAllStudents,
       seedDemoStudents,
       lessons,
       todayExceptions,
@@ -1397,7 +1701,12 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
     restoreLessonForDate,
     markPassedLessonsDone,
     addPaymentForStudent,
+    updatePaymentForStudent,
     removePaymentForStudent,
+    clearStudentHistoryForStudent,
+    resetStudentPayment,
+    clearAllFinances,
+    clearAllStudents,
     seedDemoStudents,
   ]);
 

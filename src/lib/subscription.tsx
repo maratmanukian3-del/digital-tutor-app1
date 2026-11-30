@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -89,6 +90,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const [sub, setSub] = useState<Subscription>(DEFAULT_SUB);
   const [dismissedGrantSig, setDismissedGrantSig] = useState<string | null>(null);
   const [dismissedExpiryKey, setDismissedExpiryKey] = useState<string | null>(null);
+  const syncSeqRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -139,40 +141,80 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     if (!user?.id) return;
 
     const refreshFromDirectory = async () => {
+      const seqAtStart = syncSeqRef.current;
       const status = await fetchUserDirectoryStatus(user.id, user.email);
-      if (!active || !status) return;
-      if (status.subscription?.grantedByAdmin) {
-        const next = effectiveSubscription(status.subscription);
-        setSub(next);
-        try {
-          window.localStorage.setItem(key, JSON.stringify(next));
-        } catch {
-          /* ignore */
+      if (!active || !status?.subscription || syncSeqRef.current !== seqAtStart) return;
+      const next = effectiveSubscription(status.subscription);
+      setSub((prev) => {
+        const changed =
+          next.plan !== prev.plan ||
+          next.period !== prev.period ||
+          next.expiresAt !== prev.expiresAt ||
+          Boolean(next.grantedByAdmin) !== Boolean(prev.grantedByAdmin) ||
+          Boolean(next.lifetime) !== Boolean(prev.lifetime);
+        if (
+          status.subscription.grantedByAdmin ||
+          prev.grantedByAdmin ||
+          (changed &&
+            (prev.plan === "free" ||
+              status.subscription.startedAt !== null ||
+              next.plan === "free"))
+        ) {
+          try {
+            window.localStorage.setItem(key, JSON.stringify(next));
+          } catch {
+            /* ignore */
+          }
+          return next;
         }
-      }
+        return effectiveSubscription(prev);
+      });
     };
 
     void refreshFromDirectory();
 
     const onUpdated = () => {
       const localDir = getLocalUserStatus(user.id, user.email);
-      if (localDir?.subscription?.grantedByAdmin) {
+      if (localDir?.subscription) {
         const next = effectiveSubscription(localDir.subscription);
-        setSub(next);
-        try {
-          window.localStorage.setItem(key, JSON.stringify(next));
-        } catch {
-          /* ignore */
-        }
-      } else {
-        void refreshFromDirectory();
+        setSub((prev) => {
+          if (localDir.subscription.grantedByAdmin || prev.grantedByAdmin) {
+            try {
+              window.localStorage.setItem(key, JSON.stringify(next));
+            } catch {
+              /* ignore */
+            }
+            return next;
+          }
+          return effectiveSubscription(prev);
+        });
       }
+      void refreshFromDirectory();
     };
+
+    const expiryTimer = window.setInterval(() => {
+      setSub((prev) => {
+        const next = effectiveSubscription(prev);
+        if (
+          next.plan !== prev.plan ||
+          Boolean(next.grantedByAdmin) !== Boolean(prev.grantedByAdmin)
+        ) {
+          try {
+            window.localStorage.setItem(key, JSON.stringify(next));
+          } catch {
+            /* ignore */
+          }
+          return next;
+        }
+        return prev;
+      });
+    }, 30_000);
 
     window.addEventListener(DIRECTORY_UPDATED_EVENT, onUpdated);
     window.addEventListener("focus", onUpdated);
     return () => {
       active = false;
+      window.clearInterval(expiryTimer);
       window.removeEventListener(DIRECTORY_UPDATED_EVENT, onUpdated);
       window.removeEventListener("focus", onUpdated);
     };
@@ -246,10 +288,12 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     }
   }, [user?.id, expiryKey]);
 
-  const locked = isPlanLockedByAdmin(sub);
+  const currentSub = useMemo(() => effectiveSubscription(sub), [sub]);
+  const locked = isPlanLockedByAdmin(currentSub);
 
   const persist = useCallback(
     (next: Subscription) => {
+      syncSeqRef.current += 1;
       const key = subStorageKey(user?.id);
       try {
         window.localStorage.setItem(key, JSON.stringify(next));
@@ -305,21 +349,21 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(
     () => ({
-      sub,
+      sub: currentSub,
       subscribe,
       cancel,
-      isPro: sub.plan === "pro",
-      isPremium: sub.plan === "premium" || sub.plan === "pro",
+      isPro: currentSub.plan === "pro",
+      isPremium: currentSub.plan === "premium" || currentSub.plan === "pro",
       isLockedByAdmin: locked,
       daysLeft,
-      studentLimit: PLAN_LIMITS[sub.plan],
+      studentLimit: PLAN_LIMITS[currentSub.plan],
       adminNotice,
       expiryNotice,
       dismissAdminNotice,
       dismissExpiryNotice,
     }),
     [
-      sub,
+      currentSub,
       subscribe,
       cancel,
       locked,

@@ -53,7 +53,7 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
 }
 
 // MOCKED — localStorage/in-memory Supabase fallback when Supabase env vars are not set.
-function createMockSupabaseClient(): ReturnType<typeof createClient<Database>> {
+export function createMockSupabaseClient(): ReturnType<typeof createClient<Database>> {
   const SESSION_KEY = "digital-tutor.mock-session";
   const ACCOUNTS_KEY = "digital-tutor.mock-accounts";
   const DB_KEY = "digital-tutor.mock-db";
@@ -202,21 +202,26 @@ function createMockSupabaseClient(): ReturnType<typeof createClient<Database>> {
     signUp: async ({ email, password }: { email: string; password: string }) => {
       const normalized = email.trim().toLowerCase();
       const accounts = getAccounts();
-      const id = accounts[normalized]?.id ?? makeId(normalized);
+      if (accounts[normalized]) {
+        return {
+          data: { user: null, session: null },
+          error: { code: "user_already_exists", message: "User already registered" },
+        };
+      }
+
+      const id = makeId(normalized);
       accounts[normalized] = { id, email: normalized, password };
       saveAccounts(accounts);
 
       const db = getDb();
-      if (!db.profiles[id]) {
-        db.profiles[id] = {
-          id,
-          onboarded: false,
-          profile: {},
-          settings: {},
-          updated_at: new Date().toISOString(),
-        };
-        saveDb(db);
-      }
+      db.profiles[id] = {
+        id,
+        onboarded: false,
+        profile: {},
+        settings: {},
+        updated_at: new Date().toISOString(),
+      };
+      saveDb(db);
 
       const user = makeUser(id, normalized);
       const session = makeSession(user);
@@ -227,27 +232,7 @@ function createMockSupabaseClient(): ReturnType<typeof createClient<Database>> {
     signInWithPassword: async ({ email, password }: { email: string; password: string }) => {
       const normalized = email.trim().toLowerCase();
       const accounts = getAccounts();
-      let account = accounts[normalized];
-
-      if (!account) {
-        const legacyRaw = readStore("digital-tutor.local-account");
-        if (legacyRaw) {
-          try {
-            const legacy = JSON.parse(legacyRaw) as { email?: string; password?: string };
-            if (legacy.email?.toLowerCase() === normalized) {
-              account = {
-                id: makeId(normalized),
-                email: normalized,
-                password: legacy.password ?? "",
-              };
-              accounts[normalized] = account;
-              saveAccounts(accounts);
-            }
-          } catch {
-            // ignore
-          }
-        }
-      }
+      const account = accounts[normalized];
 
       if (!account || account.password !== password) {
         return {

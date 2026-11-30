@@ -9,17 +9,18 @@ export function useCloudState<T>(key: string, initial: T) {
   const { user, loading } = useAuth();
   const [value, setValue] = useState(initial);
   const [loaded, setLoaded] = useState(false);
+  const [syncedScope, setSyncedScope] = useState<string | null | undefined>(undefined);
   const valueRef = useRef(value);
   const initialRef = useRef(initial);
   const scopeRef = useRef<string | null>(null);
   const readyRef = useRef(false);
   const pendingRef = useRef<Promise<void>>(Promise.resolve());
+  const currentScopeId = user?.id ?? null;
 
   useEffect(() => {
     if (loading) return;
     let active = true;
     const scopeId = user?.id ?? null;
-    const remoteId = user?.id && !user.id.startsWith("local-") ? user.id : null;
     const cacheKey = accountCacheKey(key, scopeId);
     scopeRef.current = scopeId;
     readyRef.current = false;
@@ -33,8 +34,9 @@ export function useCloudState<T>(key: string, initial: T) {
     }
     valueRef.current = local;
     setValue(local);
+    setSyncedScope(scopeId);
 
-    if (!remoteId) {
+    if (!scopeId) {
       readyRef.current = true;
       setLoaded(true);
       return;
@@ -52,12 +54,12 @@ export function useCloudState<T>(key: string, initial: T) {
           ? await supabase
               .from("profiles")
               .select("profile, settings")
-              .eq("id", remoteId)
+              .eq("id", scopeId)
               .maybeSingle()
           : await supabase
               .from("user_data")
               .select("value")
-              .eq("user_id", remoteId)
+              .eq("user_id", scopeId)
               .eq("key", key)
               .maybeSingle();
         if (!active || scopeRef.current !== scopeId) return;
@@ -94,6 +96,7 @@ export function useCloudState<T>(key: string, initial: T) {
     (update: T | ((previous: T) => T)) => {
       if (!readyRef.current) {
         readyRef.current = true;
+        setSyncedScope(scopeRef.current);
         setLoaded(true);
       }
       const next =
@@ -102,7 +105,7 @@ export function useCloudState<T>(key: string, initial: T) {
       setValue(next);
       const id = scopeRef.current;
       localStorage.setItem(accountCacheKey(key, id), JSON.stringify(next));
-      if (id && !id.startsWith("local-") && readyRef.current) {
+      if (id && readyRef.current) {
         const json = JSON.parse(JSON.stringify(next)) as Json;
         // Preserve write order; rapid edits must not restore an older value.
         pendingRef.current = pendingRef.current
@@ -111,12 +114,11 @@ export function useCloudState<T>(key: string, initial: T) {
             try {
               const { error } =
                 key === "tutorflow.profile.v1" || key === "tutorflow.settings"
-                  ? await supabase
-                      .from("profiles")
-                      .update(
-                        key === "tutorflow.profile.v1" ? { profile: json } : { settings: json },
-                      )
-                      .eq("id", id)
+                  ? await supabase.from("profiles").upsert({
+                      id,
+                      ...(key === "tutorflow.profile.v1" ? { profile: json } : { settings: json }),
+                      updated_at: new Date().toISOString(),
+                    })
                   : await supabase.from("user_data").upsert({
                       user_id: id,
                       key,
@@ -138,5 +140,7 @@ export function useCloudState<T>(key: string, initial: T) {
   );
 
   const flush = useCallback(() => pendingRef.current, []);
-  return { value, save, flush, setValue, loaded } as const;
+  const scopedValue = syncedScope === currentScopeId ? value : initialRef.current;
+  const scopedLoaded = loaded && syncedScope === currentScopeId;
+  return { value: scopedValue, save, flush, setValue, loaded: scopedLoaded } as const;
 }

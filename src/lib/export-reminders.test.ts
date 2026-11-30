@@ -1,6 +1,11 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { buildGoogleCalendarUrl, buildIcsCalendar, escapeIcsText } from "./calendar-export";
+import {
+  buildFinancialReportHtml,
+  buildGoogleCalendarUrl,
+  buildIcsCalendar,
+  escapeIcsText,
+} from "./calendar-export";
 import { buildTelegramUrl, formatReminderTemplate, normalizeTelegramTarget } from "./reminders";
 import type { Student } from "./tutor-data";
 
@@ -74,5 +79,64 @@ describe("Telegram 1-click reminder URLs", () => {
       time: "16:00",
     });
     assert.equal(text, "Урок 28.11.2026 в 16:00 для Олег");
+  });
+});
+
+describe("HTML Financial Report export", () => {
+  const baseArgs = {
+    title: "Financial Report",
+    periodLabel: "November 2026",
+    cur: "$",
+    labels: {
+      lessons: "Lessons",
+      earned: "Earned",
+      received: "Received",
+      debt: "Debt",
+      student: "Student",
+      total: "Total",
+      historyTitle: "Payment History",
+      date: "Date",
+      amount: "Amount",
+      note: "Note",
+    },
+    totals: {
+      lessons: 4,
+      earned: 1200,
+      received: 1000,
+      debt: 200,
+    },
+    rows: [
+      {
+        studentId: "s1",
+        name: "Alice",
+        lessonsCount: 4,
+        lessonsIncome: 1200,
+        paymentsReceived: 1000,
+        debt: 200,
+      },
+    ],
+    payments: [],
+  };
+
+  test('defaults to English <html lang="en"> when lang is omitted', () => {
+    const html = buildFinancialReportHtml(baseArgs);
+    assert.match(html, /<html lang="en">/);
+  });
+
+  test("uses explicit lang and locale cleanly", () => {
+    const htmlUk = buildFinancialReportHtml({
+      ...baseArgs,
+      lang: "uk",
+      locale: "uk-UA",
+    });
+    assert.match(htmlUk, /<html lang="uk">/);
+
+    const htmlEn = buildFinancialReportHtml({
+      ...baseArgs,
+      lang: "en",
+      locale: "en-US",
+    });
+    assert.match(htmlEn, /<html lang="en">/);
+    assert.match(htmlEn, /1,200 \$/);
   });
 });

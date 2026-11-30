@@ -1,8 +1,10 @@
 User-agent: Googlebot
 Allow: /
+Allow: /premium
 
 User-agent: Bingbot
 Allow: /
+Allow: /premium
 
 User-agent: Twitterbot
 Allow: /
@@ -12,3 +14,18 @@ Allow: /
 
 User-agent: *
 Allow: /
+Allow: /premium
+Disallow: /api/
+Disallow: /admin
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /dashboard
+Disallow: /students
+Disallow: /finances
+Disallow: /schedule
+Disallow: /calendar
+Disallow: /profile
+Disallow: /settings
+Disallow: /u
+
+Sitemap: /sitemap.xml

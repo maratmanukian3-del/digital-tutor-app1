@@ -10,7 +10,6 @@ import { ForgotPassword } from "./ForgotPassword";
 import { resetCopy } from "@/lib/reset-copy";
 import { timeZoneForCity } from "@/lib/timezones";
 import { accountError } from "@/lib/account-errors";
-import { useTutorData } from "@/lib/tutor-data";
 
 const inputClass =
   "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-accent";
@@ -79,7 +78,6 @@ export function AuthDialog({
   const { account, signUp, signIn, resendVerification, markOnboarded } = useAccount();
 
   const { profile, update, loaded } = useProfile();
-  const { seedDemoStudents } = useTutorData();
   const navigate = useNavigate();
   const router = useRouter();
 
@@ -97,7 +95,6 @@ export function AuthDialog({
   const [email, setEmail] = useState(account?.email ?? "");
   const [password, setPassword] = useState("");
   const [policy, setPolicy] = useState(false);
-  const [withDemo, setWithDemo] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   // Automatically switch to onboarding step if an account is present but not onboarded yet
@@ -117,17 +114,14 @@ export function AuthDialog({
     };
   };
 
-  const [form, setForm] = useState(() => {
-    const { firstName, lastName } = splitFullName(profile.fullName);
-    return {
-      firstName,
-      lastName,
-      subject: profile.subject || "",
-      age: profile.age ? String(profile.age) : "",
-      city: profile.city || "",
-      phone: profile.phone || "",
-      bio: profile.bio || "",
-    };
+  const [form, setForm] = useState({
+    firstName: "",
+    lastName: "",
+    subject: "",
+    age: "",
+    city: "",
+    phone: "",
+    bio: "",
   });
 
   useEffect(() => {
@@ -143,7 +137,10 @@ export function AuthDialog({
   }, [account?.id]);
 
   useEffect(() => {
-    if (step !== "onboarding" || !loaded || !account?.id) return;
+    if (step !== "onboarding" || !loaded || !account?.id || account.onboarded) return;
+    const accountEmail = account.email.trim().toLowerCase();
+    const profileEmail = profile.email.trim().toLowerCase();
+    if (profileEmail && accountEmail && profileEmail !== accountEmail) return;
     const { firstName, lastName } = splitFullName(profile.fullName);
     setForm((prev) => ({
       firstName: prev.firstName || firstName,
@@ -154,7 +151,7 @@ export function AuthDialog({
       phone: prev.phone || profile.phone,
       bio: prev.bio || profile.bio,
     }));
-  }, [step, loaded, account?.id, profile]);
+  }, [step, loaded, account?.id, account?.onboarded, account?.email, profile]);
 
   const finish = async () => {
     await router.preloadRoute({ to: "/dashboard" });
@@ -246,6 +243,8 @@ export function AuthDialog({
         .filter(Boolean)
         .join(" ");
       try {
+        const activeEmail = account?.email || email.trim().toLowerCase();
+        const sameOwner = profile.email.trim().toLowerCase() === activeEmail.trim().toLowerCase();
         await update({
           fullName: combinedFullName,
           subject: form.subject.trim(),
@@ -253,16 +252,14 @@ export function AuthDialog({
           city: form.city.trim(),
           phone: form.phone.trim(),
           bio: form.bio.trim(),
-          email: email || profile.email,
-          teachingSince: profile.teachingSince || new Date().toISOString().slice(0, 10),
+          email: activeEmail,
+          teachingSince:
+            (sameOwner ? profile.teachingSince : "") || new Date().toISOString().slice(0, 10),
         });
       } catch (profileErr) {
         console.warn("Could not sync profile to cloud immediately, saved locally:", profileErr);
       }
       void timeZoneForCity(form.city);
-      if (withDemo) {
-        seedDemoStudents();
-      }
       await markOnboarded();
       setError(null);
       await finish();
@@ -378,23 +375,6 @@ export function AuthDialog({
               placeholder={t("p_bio")}
               onChange={(e) => setForm((f) => ({ ...f, bio: e.target.value }))}
             />
-          </label>
-
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border/70 bg-background/50 p-3 sm:col-span-2">
-            <input
-              type="checkbox"
-              checked={withDemo}
-              onChange={(e) => setWithDemo(e.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-current"
-            />
-            <span className="min-w-0">
-              <span className="block text-xs font-semibold text-foreground">
-                {t("onb_demo_title")}
-              </span>
-              <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                {t("onb_demo_sub")}
-              </span>
-            </span>
           </label>
 
           {error ? (

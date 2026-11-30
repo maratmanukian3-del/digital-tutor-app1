@@ -130,43 +130,40 @@ const copy = {
 const errors = {
   ru: {
     weak: "Этот пароль слишком простой или уже встречался в утечках. Придумайте другой.",
-    credentials:
-      "Неверный email или пароль. Старый локальный аккаунт не переносится автоматически — зарегистрируйтесь в облаке.",
+    credentials: "Неверный email или пароль. Проверьте данные или нажмите «Забыли пароль?».",
     rateLimit: "Слишком много попыток. Подождите немного и повторите запрос.",
   },
   uk: {
     weak: "Цей пароль надто простий або був у витоках. Виберіть інший.",
-    credentials:
-      "Невірний email або пароль. Старий локальний акаунт не переноситься автоматично — зареєструйтеся в хмарі.",
+    credentials: "Невірний email або пароль. Перевірте дані або натисніть «Забули пароль?».",
     rateLimit: "Забагато спроб. Зачекайте й повторіть запит.",
   },
   en: {
     weak: "This password is too weak or has appeared in a data breach. Choose another.",
-    credentials:
-      "Incorrect email or password. Old local accounts are not transferred automatically — sign up for a cloud account.",
+    credentials: "Incorrect email or password. Check your details or click “Forgot password?”.",
     rateLimit: "Too many attempts. Wait a little and try again.",
   },
   zh: {
     weak: "密码太弱或曾泄露，请选择其他密码。",
-    credentials: "邮箱或密码错误。旧本地账户不会自动迁移，请注册云账户。",
+    credentials: "邮箱或密码错误。请检查输入或点击“忘记密码？”。",
     rateLimit: "尝试次数过多，请稍后重试。",
   },
   fr: {
     weak: "Ce mot de passe est trop faible ou compromis. Choisissez-en un autre.",
     credentials:
-      "Email ou mot de passe incorrect. Les anciens comptes locaux ne sont pas transférés automatiquement : créez un compte cloud.",
+      "Email ou mot de passe incorrect. Vérifiez vos identifiants ou cliquez sur « Mot de passe oublié ? ».",
     rateLimit: "Trop de tentatives. Patientez puis réessayez.",
   },
   es: {
     weak: "La contraseña es débil o se ha filtrado. Elige otra.",
     credentials:
-      "Email o contraseña incorrectos. Las cuentas locales no se transfieren automáticamente: crea una cuenta en la nube.",
+      "Email o contraseña incorrectos. Revisa tus datos o pulsa «¿Olvidaste tu contraseña?».",
     rateLimit: "Demasiados intentos. Espera y vuelve a intentarlo.",
   },
   de: {
     weak: "Dieses Passwort ist zu schwach oder wurde kompromittiert. Wähle ein anderes.",
     credentials:
-      "E-Mail oder Passwort falsch. Alte lokale Konten werden nicht automatisch übertragen: Erstelle ein Cloud-Konto.",
+      "E-Mail oder Passwort falsch. Prüfe deine Angaben oder klicke auf „Passwort vergessen?“.",
     rateLimit: "Zu viele Versuche. Warte kurz und versuche es erneut.",
   },
 };

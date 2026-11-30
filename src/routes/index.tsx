@@ -2,7 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { AuthDialog } from "@/components/AuthDialog";
+import { SEO } from "@/components/SEO";
 import { useAccount } from "@/lib/account";
+import { useAuth } from "@/lib/auth";
 import {
   canRevealLandingOnEntry,
   entryState,
@@ -10,9 +12,12 @@ import {
   shouldRenderLanding,
 } from "@/lib/entry-state";
 import { planContent } from "@/lib/plan-content";
+import { FAQ } from "@/lib/faq";
 import { LANGUAGES, useSettings } from "@/lib/app-settings";
+import { buildLandingStructuredData, LANDING_FAQ_COPY, LANDING_SEO } from "@/lib/seo";
 import {
   CalendarClock,
+  ChevronDown,
   GraduationCap,
   BookOpenCheck,
   TrendingUp,
@@ -20,6 +25,15 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    signup:
+      search.signup === true ||
+      search.signup === "true" ||
+      search.signup === "1" ||
+      search.signup === 1
+        ? true
+        : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Digital Tutor — учёт уроков, учеников и дохода для репетиторов" },
@@ -107,17 +121,25 @@ const highlightConfigs = [
 ];
 
 function Index() {
+  const { signup } = Route.useSearch();
   const { settings, update, t } = useSettings();
   const { copy: pricing, plans } = planContent(settings.language);
-  const [authOpen, setAuthOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(Boolean(signup));
   const [authMode, setAuthMode] = useState<"in" | "up">("up");
   const [showLanding, setShowLanding] = useState(false);
   const { account, ready, unlocked } = useAccount();
+  const { recovery } = useAuth();
   const navigate = useNavigate();
   const [returning, setReturning] = useState<boolean | null>(null);
   useEffect(() => {
     setReturning(localStorage.getItem(RETURNING_ACCOUNT_KEY) === "true");
   }, []);
+  useEffect(() => {
+    if (signup) {
+      setAuthMode("up");
+      setAuthOpen(true);
+    }
+  }, [signup]);
   const entry = entryState({
     ready: ready && returning !== null,
     returning: returning === true,
@@ -125,7 +147,7 @@ function Index() {
     askPassword: settings.askPassword,
     unlocked,
   });
-  const needsOnboarding = Boolean(account && !account.onboarded);
+  const needsOnboarding = Boolean(account && !account.onboarded && !recovery);
   const canRevealLanding = canRevealLandingOnEntry({ entry, signedIn: Boolean(account) });
   const renderLanding = shouldRenderLanding({
     entry,
@@ -134,10 +156,18 @@ function Index() {
   });
 
   useEffect(() => {
+    const urlHasRecovery =
+      typeof window !== "undefined" &&
+      (window.location.hash.includes("type=recovery") ||
+        window.location.search.includes("type=recovery"));
+    if (recovery || urlHasRecovery) {
+      void navigate({ to: "/reset-password", replace: true });
+      return;
+    }
     if (entry === "dashboard" && !authOpen && !needsOnboarding) {
       void navigate({ to: "/dashboard", replace: true });
     }
-  }, [entry, authOpen, needsOnboarding, navigate]);
+  }, [entry, authOpen, needsOnboarding, recovery, navigate]);
 
   const openAuth = (mode: "in" | "up") => {
     setAuthMode(mode);
@@ -165,6 +195,13 @@ function Index() {
           className="pointer-events-none absolute inset-0 bg-surface blur-2xl"
         />
         <div className="relative px-6 py-6 font-display text-xl font-bold">Digital Tutor</div>
+        {entry === "loading" ? (
+          <div className="relative flex min-h-[60vh] items-center justify-center px-4">
+            <div className="rounded-2xl border border-border/60 bg-surface/80 px-6 py-4 text-sm text-muted-foreground shadow-lg">
+              Digital Tutor…
+            </div>
+          </div>
+        ) : null}
         {entry === "signin" || authOpen ? (
           <AuthDialog
             initialMode={authOpen && !account ? authMode : "in"}
@@ -178,8 +215,28 @@ function Index() {
     );
   }
 
+  const seo = LANDING_SEO[settings.language];
+  const faqCopy = LANDING_FAQ_COPY[settings.language];
+  const faqGroups = FAQ[settings.language];
+  const origin = typeof window !== "undefined" ? window.location.origin : undefined;
+  const landingJsonLd = buildLandingStructuredData({
+    language: settings.language,
+    description: seo.description,
+    origin,
+    plans,
+    faqGroups,
+  });
+
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <SEO
+        title={seo.title}
+        description={seo.description}
+        keywords={seo.keywords}
+        imageAlt={seo.imageAlt}
+        path="/"
+        structuredData={landingJsonLd}
+      />
       <nav className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-md">
         <div className="mx-auto grid h-16 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 sm:flex sm:justify-between sm:gap-4 sm:px-6">
           <div className="truncate font-display text-xl font-bold tracking-tight">
@@ -376,6 +433,34 @@ function Index() {
           </div>
 
           <p className="mt-8 text-center text-xs text-muted-foreground">{pricing.note}</p>
+        </section>
+
+        <section id="faq" aria-labelledby="landing-faq-heading" className="mt-20 sm:mt-28">
+          <div className="mb-8 text-center sm:mb-10">
+            <h2
+              id="landing-faq-heading"
+              className="font-display text-2xl font-extrabold tracking-tight sm:text-4xl"
+            >
+              {faqCopy.title}
+            </h2>
+            <p className="mt-3 text-sm text-muted-foreground">{faqCopy.subtitle}</p>
+          </div>
+          <div className="mx-auto grid max-w-4xl gap-3">
+            {faqGroups.flatMap((group) =>
+              group.items.map((item) => (
+                <details
+                  key={item.q}
+                  className="group rounded-2xl bg-surface px-5 py-4 ring-1 ring-border transition-colors open:ring-accent/40"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-foreground sm:text-base">
+                    <span>{item.q}</span>
+                    <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
+                </details>
+              )),
+            )}
+          </div>
         </section>
       </main>
 

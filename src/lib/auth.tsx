@@ -7,11 +7,19 @@ type Ctx = {
   user: User | null;
   loading: boolean;
   recovery: boolean;
+  startRecovery: (userId: string) => void;
   finishRecovery: () => void;
   setLocalUser: (user: User | null) => void;
 };
 
 const AuthContext = createContext<Ctx | null>(null);
+
+function hasRecoveryParam(): boolean {
+  if (typeof window === "undefined") return false;
+  const hash = window.location.hash || "";
+  const search = window.location.search || "";
+  return hash.includes("type=recovery") || search.includes("type=recovery");
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -23,12 +31,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const loadUser = async () => {
       try {
-        const { data, error } = await supabase.auth.getUser();
+        const { data: sessionData } = await supabase.auth.getSession();
+        const sessionUser = sessionData.session?.user ?? null;
+        if (!sessionUser) {
+          if (active) {
+            setUser(null);
+            setRecovery(false);
+          }
+          return;
+        }
 
+        const { data, error } = await supabase.auth.getUser();
         if (!active) return;
 
         if (error) {
-          console.error("[Auth] Failed to load user:", error.message);
+          if (error.name !== "AuthSessionMissingError") {
+            console.error("[Auth] Failed to load user:", error.message);
+          }
           setUser(null);
           setRecovery(false);
         } else {
@@ -36,9 +55,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (data.user) {
             sessionStorage.setItem("tutorflow.unlocked", data.user.id);
             localStorage.setItem("digital-tutor.returning-account", "true");
+            if (hasRecoveryParam()) {
+              sessionStorage.setItem("digital-tutor.recovery", data.user.id);
+            }
           }
           setRecovery(
-            Boolean(data.user && sessionStorage.getItem("digital-tutor.recovery") === data.user.id),
+            Boolean(
+              data.user &&
+              (hasRecoveryParam() ||
+                sessionStorage.getItem("digital-tutor.recovery") === data.user.id),
+            ),
           );
         }
       } catch (error) {
@@ -59,7 +85,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (event === "PASSWORD_RECOVERY" && session) {
         sessionStorage.setItem("digital-tutor.recovery", session.user.id);
+        setUser(session.user);
         setRecovery(true);
+        setLoading(false);
+        return;
       }
 
       if (event === "SIGNED_OUT") {
@@ -76,11 +105,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         event === "SIGNED_IN" ||
         event === "USER_UPDATED"
       ) {
-        setUser(session?.user ?? null);
-        setLoading(false);
-        if (session?.user) {
-          sessionStorage.setItem("tutorflow.unlocked", session.user.id);
+        const u = session?.user ?? null;
+        setUser(u);
+        if (u) {
+          sessionStorage.setItem("tutorflow.unlocked", u.id);
           localStorage.setItem("digital-tutor.returning-account", "true");
+          if (hasRecoveryParam()) {
+            sessionStorage.setItem("digital-tutor.recovery", u.id);
+            setRecovery(true);
+          }
+        }
+        if (u || !hasRecoveryParam()) {
+          setLoading(false);
         }
       }
     });
@@ -98,6 +134,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       recovery,
+      startRecovery: (userId: string) => {
+        sessionStorage.setItem("digital-tutor.recovery", userId);
+        setRecovery(true);
+      },
       finishRecovery: () => {
         sessionStorage.removeItem("digital-tutor.recovery");
         setRecovery(false);

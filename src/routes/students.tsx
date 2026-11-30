@@ -9,7 +9,6 @@ import {
   Download,
   FileText,
   Send,
-  Sparkles,
   UploadCloud,
 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -347,7 +346,7 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
 
 function StudentsPage() {
   const { t, settings } = useSettings();
-  const { students: allStudents, addStudent, updateStudent, seedDemoStudents } = useTutorData();
+  const { students: allStudents, addStudent, updateStudent } = useTutorData();
   const { studentLimit } = useSubscription();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
@@ -523,19 +522,6 @@ function StudentsPage() {
                 className="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-border text-sm font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
               >
                 {t("add_student")}
-              </button>
-            ) : null}
-            {allStudents.length === 0 ? (
-              <button
-                type="button"
-                onClick={() => {
-                  seedDemoStudents();
-                  toast.success(t("st_demo_loaded"));
-                }}
-                className="flex min-h-32 items-center justify-center gap-2 rounded-xl border border-dashed border-accent/50 bg-accent/5 px-4 text-sm font-semibold text-accent transition-colors hover:bg-accent/10"
-              >
-                <Sparkles className="size-4" />
-                {t("st_load_demo")}
               </button>
             ) : null}
             {!canAdd ? (

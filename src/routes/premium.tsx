@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Lock, Sparkles } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import { useState } from "react";
 
+import { SEO } from "@/components/SEO";
 import { SubscriptionNoticeBanner } from "@/components/SubscriptionNoticeBanner";
-import { useSettings } from "@/lib/app-settings";
+import { useSettings, LOCALES } from "@/lib/app-settings";
 import { useSubscription } from "@/lib/subscription";
 import { planContent } from "@/lib/plan-content";
+import { buildPremiumStructuredData, PREMIUM_SEO } from "@/lib/seo";
 import { Button } from "@/components/ui/button";
-import { LOCALES } from "@/lib/app-settings";
 
 export const Route = createFileRoute("/premium")({
   ssr: false,
@@ -41,8 +42,26 @@ function PremiumPage() {
   const activePlan = plans.find((p) => p.id === sub.plan);
   const until = sub.expiresAt ? new Date(sub.expiresAt).toLocaleDateString(locale) : null;
 
+  const seo = PREMIUM_SEO[settings.language];
+  const origin = typeof window !== "undefined" ? window.location.origin : undefined;
+  const premiumJsonLd = buildPremiumStructuredData({
+    language: settings.language,
+    title: seo.title,
+    description: seo.description,
+    origin,
+    plans,
+  });
+
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
+      <SEO
+        title={seo.title}
+        description={seo.description}
+        keywords={seo.keywords}
+        imageAlt={seo.imageAlt}
+        path="/premium"
+        structuredData={premiumJsonLd}
+      />
       <main className="mx-auto max-w-6xl px-3.5 py-8 sm:px-6 sm:py-16">
         <SubscriptionNoticeBanner showPremiumLink={false} />
         <div className="animate-rise text-center">
@@ -83,12 +102,6 @@ function PremiumPage() {
             </Button>
           ) : null}
         </div>
-        {isLockedByAdmin ? (
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-            <Lock className="size-3.5 text-accent" />
-            {t("sub_locked_admin")}
-          </p>
-        ) : null}
 
         <div
           className="animate-rise mx-auto mt-8 flex w-fit rounded-full bg-surface p-1 ring-1 ring-border"
@@ -174,7 +187,9 @@ function PremiumPage() {
                   }`}
                 >
                   {sub.plan === plan.id
-                    ? `✓ ${c.active}`
+                    ? sub.grantedByAdmin
+                      ? `✓ ${t("sub_granted_admin")}`
+                      : `✓ ${c.active}`
                     : isLockedByAdmin
                       ? t("sub_locked_btn")
                       : plan.cta}

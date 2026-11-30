@@ -3,12 +3,14 @@ import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Trash2 } from "
 import { useEffect, useMemo, useState } from "react";
 
 import { formatIsoToDisplay } from "@/components/ui/date-picker";
+import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/app-settings";
 import { calendarLabels } from "@/lib/calendar-labels";
 import {
   CALENDAR_NOTES_UPDATED_EVENT,
   loadCalendarNotes,
   saveCalendarNote,
+  syncCalendarNotesFromCloud,
 } from "@/lib/calendar-notes";
 import { lessonsOnDate, todayLessonExceptions, useTutorData } from "@/lib/tutor-data";
 
@@ -35,6 +37,8 @@ const key = (y: number, m: number, d: number) =>
   `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
 function CalendarPage() {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   const { t, settings } = useSettings();
   const { activeStudents } = useTutorData();
   const lang = settings.language;
@@ -50,22 +54,29 @@ function CalendarPage() {
   const [draft, setDraft] = useState("");
 
   useEffect(() => {
-    const sync = () => setNotes(loadCalendarNotes());
-    sync();
-    window.addEventListener(CALENDAR_NOTES_UPDATED_EVENT, sync);
-    window.addEventListener("storage", sync);
+    let active = true;
+    const syncLocal = () => setNotes(loadCalendarNotes(userId));
+    syncLocal();
+    if (userId) {
+      void syncCalendarNotesFromCloud(userId).then((remoteNotes) => {
+        if (active) setNotes(remoteNotes);
+      });
+    }
+    window.addEventListener(CALENDAR_NOTES_UPDATED_EVENT, syncLocal);
+    window.addEventListener("storage", syncLocal);
     return () => {
-      window.removeEventListener(CALENDAR_NOTES_UPDATED_EVENT, sync);
-      window.removeEventListener("storage", sync);
+      active = false;
+      window.removeEventListener(CALENDAR_NOTES_UPDATED_EVENT, syncLocal);
+      window.removeEventListener("storage", syncLocal);
     };
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     setDraft(notes[selected] ?? "");
   }, [selected, notes]);
 
   const save = (text: string) => {
-    setNotes(saveCalendarNote(selected, text));
+    setNotes(saveCalendarNote(selected, text, userId));
   };
 
   const jumpToIso = (isoDate: string) => {

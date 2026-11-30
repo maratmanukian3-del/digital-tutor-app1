@@ -2,8 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BookOpen, Clock, Eye, TrendingUp, UserRound, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { SEO } from "@/components/SEO";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
 import { decodePublicProfile, type PublicProfileData } from "@/lib/public-profile";
+import { buildTutorProfileJsonLd } from "@/lib/seo";
 
 export const Route = createFileRoute("/u")({
   ssr: false,
@@ -104,8 +106,35 @@ function PublicProfilePage() {
   const maxWeek = week ? Math.max(1, ...week) : 1;
   const hiddenText = t("pub_hidden");
 
+  const profileName = data?.pub ? data.n || t("pub_title") : t("pub_title");
+  const profileSubject = data?.pub && data.subj ? data.subj : undefined;
+  const profileTitle = profileSubject
+    ? `${profileName} (${profileSubject}) — Digital Tutor`
+    : `${profileName} — Digital Tutor`;
+  const profileDescription =
+    data?.pub && data.b
+      ? data.b.slice(0, 155)
+      : "Публичная статистика репетитора: ученики, предмет, часы занятий и активность в Digital Tutor.";
+
   return (
     <div className="min-h-screen bg-background px-4 py-16 text-foreground sm:px-6">
+      <SEO
+        title={profileTitle}
+        description={profileDescription}
+        type="profile"
+        path="/u"
+        noIndex
+        structuredData={
+          data?.pub
+            ? buildTutorProfileJsonLd({
+                name: profileName,
+                subject: profileSubject,
+                description: profileDescription,
+                image: data.a || undefined,
+              })
+            : null
+        }
+      />
       <main className="mx-auto max-w-2xl">
         {!data ? (
           <p className="text-center text-sm text-muted-foreground">{t("pub_empty")}</p>

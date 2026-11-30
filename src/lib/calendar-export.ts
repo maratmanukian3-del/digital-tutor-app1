@@ -144,6 +144,8 @@ export function buildFinancialReportHtml(params: {
   title: string;
   periodLabel: string;
   cur: string;
+  lang?: string;
+  locale?: string;
   labels: {
     lessons: string;
     earned: string;
@@ -165,22 +167,23 @@ export function buildFinancialReportHtml(params: {
   rows: FinancialReportRow[];
   payments: FinancialReportPayment[];
 }): string {
-  const { title, periodLabel, cur, labels, totals, rows, payments } = params;
+  const { title, periodLabel, cur, lang = "en", locale, labels, totals, rows, payments } = params;
+  const fmtNum = (n: number) => (locale ? n.toLocaleString(locale) : String(n));
   const rowHtml = rows
     .map(
       (r) =>
-        `<tr><td>${escapeHtml(r.name)}</td><td class="num">${r.lessonsCount}</td><td class="num">${r.lessonsIncome} ${escapeHtml(cur)}</td><td class="num">${r.paymentsReceived} ${escapeHtml(cur)}</td><td class="num">${r.debt} ${escapeHtml(cur)}</td></tr>`,
+        `<tr><td>${escapeHtml(r.name)}</td><td class="num">${r.lessonsCount}</td><td class="num">${fmtNum(r.lessonsIncome)} ${escapeHtml(cur)}</td><td class="num">${fmtNum(r.paymentsReceived)} ${escapeHtml(cur)}</td><td class="num">${fmtNum(r.debt)} ${escapeHtml(cur)}</td></tr>`,
     )
     .join("");
   const payHtml = payments
     .map(
       (p) =>
-        `<tr><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.studentName)}</td><td class="num">${p.amount} ${escapeHtml(cur)}</td><td>${escapeHtml(p.note ?? "")}</td></tr>`,
+        `<tr><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.studentName)}</td><td class="num">${fmtNum(p.amount)} ${escapeHtml(cur)}</td><td>${escapeHtml(p.note ?? "")}</td></tr>`,
     )
     .join("");
 
   return `<!doctype html>
-<html lang="ru">
+<html lang="${escapeHtml(lang)}">
 <head>
 <meta charset="utf-8" />
 <title>${escapeHtml(title)} — ${escapeHtml(periodLabel)}</title>
@@ -204,14 +207,14 @@ export function buildFinancialReportHtml(params: {
   <p class="sub">${escapeHtml(periodLabel)}</p>
   <div class="grid">
     <div class="card"><div class="k">${escapeHtml(labels.lessons)}</div><div class="v">${totals.lessons}</div></div>
-    <div class="card"><div class="k">${escapeHtml(labels.earned)}</div><div class="v">${totals.earned} ${escapeHtml(cur)}</div></div>
-    <div class="card"><div class="k">${escapeHtml(labels.received)}</div><div class="v">${totals.received} ${escapeHtml(cur)}</div></div>
-    <div class="card"><div class="k">${escapeHtml(labels.debt)}</div><div class="v">${totals.debt} ${escapeHtml(cur)}</div></div>
+    <div class="card"><div class="k">${escapeHtml(labels.earned)}</div><div class="v">${fmtNum(totals.earned)} ${escapeHtml(cur)}</div></div>
+    <div class="card"><div class="k">${escapeHtml(labels.received)}</div><div class="v">${fmtNum(totals.received)} ${escapeHtml(cur)}</div></div>
+    <div class="card"><div class="k">${escapeHtml(labels.debt)}</div><div class="v">${fmtNum(totals.debt)} ${escapeHtml(cur)}</div></div>
   </div>
   <table>
     <thead><tr><th>${escapeHtml(labels.student)}</th><th class="num">${escapeHtml(labels.lessons)}</th><th class="num">${escapeHtml(labels.earned)}</th><th class="num">${escapeHtml(labels.received)}</th><th class="num">${escapeHtml(labels.debt)}</th></tr></thead>
     <tbody>${rowHtml}</tbody>
-    <tfoot><tr><td>${escapeHtml(labels.total)}</td><td class="num">${totals.lessons}</td><td class="num">${totals.earned} ${escapeHtml(cur)}</td><td class="num">${totals.received} ${escapeHtml(cur)}</td><td class="num">${totals.debt} ${escapeHtml(cur)}</td></tr></tfoot>
+    <tfoot><tr><td>${escapeHtml(labels.total)}</td><td class="num">${totals.lessons}</td><td class="num">${fmtNum(totals.earned)} ${escapeHtml(cur)}</td><td class="num">${fmtNum(totals.received)} ${escapeHtml(cur)}</td><td class="num">${fmtNum(totals.debt)} ${escapeHtml(cur)}</td></tr></tfoot>
   </table>
   ${
     payments.length > 0

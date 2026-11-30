@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
-// TODO: replace with your project URL once a project name or custom domain is set.
-const BASE_URL = "";
+import { buildCanonicalUrl, resolveSiteOrigin } from "@/lib/seo";
 
 interface SitemapEntry {
   path: string;
@@ -14,13 +13,22 @@ interface SitemapEntry {
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
-      GET: async () => {
-        const entries: SitemapEntry[] = [{ path: "/", changefreq: "weekly", priority: "1.0" }];
+      GET: async ({ request }) => {
+        const origin = resolveSiteOrigin({
+          requestUrl: request.url,
+          headers: request.headers,
+        });
+        const today = new Date().toISOString().slice(0, 10);
+
+        const entries: SitemapEntry[] = [
+          { path: "/", lastmod: today, changefreq: "weekly", priority: "1.0" },
+          { path: "/premium", lastmod: today, changefreq: "weekly", priority: "0.9" },
+        ];
 
         const urls = entries.map((e) =>
           [
             `  <url>`,
-            `    <loc>${BASE_URL}${e.path}</loc>`,
+            `    <loc>${buildCanonicalUrl(e.path, origin)}</loc>`,
             e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>` : null,
             e.changefreq ? `    <changefreq>${e.changefreq}</changefreq>` : null,
             e.priority ? `    <priority>${e.priority}</priority>` : null,
@@ -39,7 +47,7 @@ export const Route = createFileRoute("/sitemap.xml")({
 
         return new Response(xml, {
           headers: {
-            "Content-Type": "application/xml",
+            "Content-Type": "application/xml; charset=utf-8",
             "Cache-Control": "public, max-age=3600",
           },
         });

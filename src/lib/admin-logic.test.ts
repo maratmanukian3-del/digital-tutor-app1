@@ -234,4 +234,26 @@ describe("Profile ID & Admin Logic", () => {
     assert.equal(formatGrantedDurationLabel(lifetimeSub), "бессрочно");
     assert.equal(formatGrantedPeriodRange(lifetimeSub), "Бессрочно (с 15.01.2026)");
   });
+
+  test("expired admin-granted subscription unlocks self-purchase cleanly", () => {
+    const start = new Date("2026-06-01T00:00:00.000Z");
+    const target = makeUser();
+    const { user } = applyPlanGrant(target, {
+      plan: "pro",
+      durationDays: 7,
+      actorEmail: "maratmanukian3@gmail.com",
+      now: start,
+    });
+
+    assert.equal(
+      isPlanLockedByAdmin(user.subscription, new Date("2026-06-07T12:00:00.000Z")),
+      true,
+    );
+
+    const afterExpiry = new Date("2026-06-09T00:00:00.000Z");
+    assert.equal(isPlanLockedByAdmin(user.subscription, afterExpiry), false);
+    const effective = effectiveSubscription(user.subscription, afterExpiry);
+    assert.equal(effective.plan, "free");
+    assert.equal(effective.grantedByAdmin, false);
+  });
 });

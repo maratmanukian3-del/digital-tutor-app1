@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
 import { generateProfileId, isAdminEmail } from "./admin-logic";
@@ -51,6 +50,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     localStorage.removeItem("tutorflow.account.v1");
+    localStorage.removeItem("digital-tutor.local-account");
     setUnlocked(Boolean(userId && sessionStorage.getItem("tutorflow.unlocked") === userId));
     if (!userId) {
       setOnboarded(false);
@@ -156,162 +156,63 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       signedOut: !user,
       signUp: async (email, password) => {
         const trimmedEmail = email.trim().toLowerCase();
-        localStorage.setItem(
-          "digital-tutor.local-account",
-          JSON.stringify({ email: trimmedEmail, password }),
-        );
+        const { data, error } = await supabase.auth.signUp({
+          email: trimmedEmail,
+          password,
+          options: { emailRedirectTo: window.location.origin },
+        });
 
-        const activateInstantUser = (userId?: string) => {
-          const id =
-            userId ||
-            "local-" +
-              btoa(trimmedEmail)
-                .replace(/[^a-zA-Z0-9]/g, "")
-                .slice(0, 16);
-          const localUser = {
-            id,
-            email: trimmedEmail,
-            aud: "authenticated",
-            role: "authenticated",
-            created_at: new Date().toISOString(),
-            app_metadata: {},
-            user_metadata: {},
-          } as unknown as User;
+        if (error) {
+          throw error;
+        }
 
-          setLocalUser(localUser);
-          localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
-          sessionStorage.setItem("tutorflow.unlocked", id);
+        // Supabase returns a user with empty identities[] when registering an already existing email
+        if (
+          data?.user &&
+          Array.isArray(data.user.identities) &&
+          data.user.identities.length === 0
+        ) {
+          throw { code: "user_already_exists", message: "User already registered" };
+        }
+
+        if (data?.session) {
+          sessionStorage.setItem("tutorflow.unlocked", data.session.user.id);
           setUnlocked(true);
+          localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
           setOnboarded(false);
           return true;
-        };
-
-        try {
-          const { data, error } = await supabase.auth.signUp({
-            email: trimmedEmail,
-            password,
-            options: { emailRedirectTo: window.location.origin },
-          });
-
-          if (data?.session) {
-            sessionStorage.setItem("tutorflow.unlocked", data.session.user.id);
-            setUnlocked(true);
-            localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
-            return true;
-          }
-
-          if (data?.user) {
-            return activateInstantUser(data.user.id);
-          }
-
-          if (error) {
-            return activateInstantUser();
-          }
-
-          return activateInstantUser();
-        } catch {
-          return activateInstantUser();
         }
+
+        if (data?.user) {
+          return false;
+        }
+
+        throw new Error("Sign up failed");
       },
       signIn: async (email, password) => {
         const trimmedEmail = email.trim().toLowerCase();
-        try {
-          const { data, error } = await supabase.auth.signInWithPassword({
-            email: trimmedEmail,
-            password,
-          });
-          if (error) throw error;
-          localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
-          sessionStorage.setItem("tutorflow.unlocked", data.user.id);
-          setUnlocked(true);
-          const result = await supabase
-            .from("profiles")
-            .select("onboarded")
-            .eq("id", data.user.id)
-            .single();
-          if (result.error) throw result.error;
-          setOnboarded(result.data.onboarded);
-          return result.data.onboarded;
-        } catch (err: unknown) {
-          const savedRaw = localStorage.getItem("digital-tutor.local-account");
-          if (savedRaw) {
-            try {
-              const saved = JSON.parse(savedRaw);
-              if (saved.email.toLowerCase() === trimmedEmail) {
-                if (saved.password && saved.password !== password) {
-                  throw { code: "invalid_credentials", message: "Invalid login credentials" };
-                }
-                const localId =
-                  "local-" +
-                  btoa(trimmedEmail)
-                    .replace(/[^a-zA-Z0-9]/g, "")
-                    .slice(0, 16);
-                const localUser = {
-                  id: localId,
-                  email: trimmedEmail,
-                  aud: "authenticated",
-                  role: "authenticated",
-                  created_at: new Date().toISOString(),
-                  app_metadata: {},
-                  user_metadata: {},
-                } as unknown as User;
-
-                setLocalUser(localUser);
-                localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
-                sessionStorage.setItem("tutorflow.unlocked", localId);
-                setUnlocked(true);
-                const localOnboarded =
-                  localStorage.getItem(`digital-tutor.onboarded.${localId}`) === "true";
-                setOnboarded(localOnboarded);
-                return localOnboarded;
-              }
-            } catch (e: unknown) {
-              if (e && typeof e === "object" && "code" in e && e.code === "invalid_credentials") {
-                throw e;
-              }
-            }
-          }
-
-          const isUnconfirmed =
-            err &&
-            typeof err === "object" &&
-            "message" in err &&
-            String((err as { message: unknown }).message)
-              .toLowerCase()
-              .includes("email not confirmed");
-
-          if (isUnconfirmed) {
-            const localId =
-              "local-" +
-              btoa(trimmedEmail)
-                .replace(/[^a-zA-Z0-9]/g, "")
-                .slice(0, 16);
-            const localUser = {
-              id: localId,
-              email: trimmedEmail,
-              aud: "authenticated",
-              role: "authenticated",
-              created_at: new Date().toISOString(),
-              app_metadata: {},
-              user_metadata: {},
-            } as unknown as User;
-
-            localStorage.setItem(
-              "digital-tutor.local-account",
-              JSON.stringify({ email: trimmedEmail, password }),
-            );
-            setLocalUser(localUser);
-            localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
-            sessionStorage.setItem("tutorflow.unlocked", localId);
-            setUnlocked(true);
-            const localOnboarded =
-              localStorage.getItem(`digital-tutor.onboarded.${localId}`) === "true";
-            setOnboarded(localOnboarded);
-            return localOnboarded;
-          }
-
-          throw err;
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: trimmedEmail,
+          password,
+        });
+        if (error) throw error;
+        if (!data?.user) {
+          throw { code: "invalid_credentials", message: "Invalid login credentials" };
         }
+        localStorage.setItem(RETURNING_ACCOUNT_KEY, "true");
+        sessionStorage.setItem("tutorflow.unlocked", data.user.id);
+        setUnlocked(true);
+        const result = await supabase
+          .from("profiles")
+          .select("onboarded")
+          .eq("id", data.user.id)
+          .maybeSingle();
+        const isOnboarded = Boolean(
+          result.data?.onboarded ||
+          localStorage.getItem(`digital-tutor.onboarded.${data.user.id}`) === "true",
+        );
+        setOnboarded(isOnboarded);
+        return isOnboarded;
       },
       resendVerification: async (email: string) => {
         const trimmedEmail = email.trim().toLowerCase();
@@ -327,7 +228,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         localStorage.setItem(`digital-tutor.onboarded.${user.id}`, "true");
         setOnboarded(true);
         try {
-          await supabase.from("profiles").update({ onboarded: true }).eq("id", user.id);
+          await supabase.from("profiles").upsert({
+            id: user.id,
+            onboarded: true,
+            updated_at: new Date().toISOString(),
+          });
         } catch {
           // Offline fallback
         }
@@ -343,6 +248,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         }
         sessionStorage.removeItem("tutorflow.unlocked");
         setUnlocked(false);
+        setOnboarded(false);
         setBanned(false);
         setBanReason("");
       },

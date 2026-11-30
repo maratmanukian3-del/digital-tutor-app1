@@ -224,6 +224,8 @@ const perks: Record<
     finBasic: string;
     finFull: string;
     finProDetails: string;
+    report: string;
+    workload: string;
     profile: string;
     analytics: string;
     reminders: string;
@@ -237,6 +239,8 @@ const perks: Record<
     finBasic: "Оплаты, детали, частичные платежи и учёт долгов в «Финансах»",
     finFull: "Контроль оплат, детали, частичные платежи и автоотметка в «Финансах»",
     finProDetails: "История оплат по каждому ученику с фильтром по периоду",
+    report: "Финансовый отчёт за период и экспорт в CSV и HTML",
+    workload: "Нагрузка по часам (тепловая карта) в расписании",
     profile: "Профиль репетитора и страница-визитка",
     analytics: "Аналитика доходов по дням и неделям",
     reminders: "Напоминания об уроках и сроках оплаты",
@@ -249,6 +253,8 @@ const perks: Record<
     finBasic: "Оплати, деталі, часткові платежі й облік боргів у «Фінансах»",
     finFull: "Контроль оплат, деталі, часткові платежі та автовідмітка у «Фінансах»",
     finProDetails: "Історія оплат по кожному учню з фільтром за періодом",
+    report: "Фінансовий звіт за період та експорт у CSV і HTML",
+    workload: "Завантаження по годинах (теплова карта) у розкладі",
     profile: "Профіль репетитора і сторінка-візитка",
     analytics: "Аналітика доходів за днями й тижнями",
     reminders: "Нагадування про уроки та терміни оплати",
@@ -261,6 +267,8 @@ const perks: Record<
     finBasic: "Payments, details, partial payments and debt tracking in Finances",
     finFull: "Payment details, partial payments and auto-marking in Finances",
     finProDetails: "Per-student payment history modal with period filtering",
+    report: "Financial report by period with CSV and HTML export",
+    workload: "Hourly workload heatmap in Schedule",
     profile: "Tutor profile and public page",
     analytics: "Income analytics by day and week",
     reminders: "Reminders for lessons and payment dates",
@@ -273,6 +281,8 @@ const perks: Record<
     finBasic: "财务页面的付款详情、分次付款和欠款记录",
     finFull: "财务页面的付款详情、分次付款和自动标记",
     finProDetails: "每位学生的独立付款历史弹窗及时间段筛选",
+    report: "按时间段的财务报表及 CSV / HTML 导出",
+    workload: "日程页面按小时课程负载热力图",
     profile: "教师资料和公开名片页",
     analytics: "按天和按周的收入分析",
     reminders: "课程和付款日期提醒",
@@ -285,6 +295,8 @@ const perks: Record<
     finBasic: "Paiements, détails, paiements partiels et dettes dans Finances",
     finFull: "Contrôle des paiements, détails, acomptes et marquage auto",
     finProDetails: "Historique des paiements par élève avec filtre par période",
+    report: "Rapport financier par période et export CSV / HTML",
+    workload: "Carte de charge horaire dans l’emploi du temps",
     profile: "Profil du professeur et page publique",
     analytics: "Analyse des revenus par jour et semaine",
     reminders: "Rappels de cours et d’échéances de paiement",
@@ -297,6 +309,8 @@ const perks: Record<
     finBasic: "Pagos, detalles, pagos parciales y deudas en Finanzas",
     finFull: "Control de pagos, detalles, abonos y marcado automático",
     finProDetails: "Historial de pagos por alumno con filtro por período",
+    report: "Informe financiero por período y exportación CSV / HTML",
+    workload: "Mapa de carga por horas en el horario",
     profile: "Perfil del tutor y página pública",
     analytics: "Análisis de ingresos por día y semana",
     reminders: "Recordatorios de clases y fechas de pago",
@@ -309,6 +323,8 @@ const perks: Record<
     finBasic: "Zahlungen, Details, Teilzahlungen und Schulden unter Finanzen",
     finFull: "Zahlungsdetails, Teilzahlungen und Auto-Markierung unter Finanzen",
     finProDetails: "Zahlungsverlauf je Schüler mit Zeitraumfilter",
+    report: "Finanzbericht nach Zeitraum mit CSV- & HTML-Export",
+    workload: "Auslastung nach Uhrzeit (Heatmap) im Stundenplan",
     profile: "Tutorprofil und öffentliche Visitenkarte",
     analytics: "Einnahmenanalyse nach Tagen und Wochen",
     reminders: "Erinnerungen an Stunden und Zahlungstermine",
@@ -348,6 +364,18 @@ const comparisonData: Record<Language, PlanComparison> = {
       { feature: "Детали оплат и частичные платежи", free: true, premium: true, pro: true },
       {
         feature: "История оплат по каждому ученику и фильтр по периоду",
+        free: false,
+        premium: false,
+        pro: true,
+      },
+      {
+        feature: "Финансовый отчёт за период и экспорт (CSV / HTML)",
+        free: false,
+        premium: false,
+        pro: true,
+      },
+      {
+        feature: "Нагрузка по часам (тепловая карта) в расписании",
         free: false,
         premium: false,
         pro: true,
@@ -396,6 +424,18 @@ const comparisonData: Record<Language, PlanComparison> = {
         premium: false,
         pro: true,
       },
+      {
+        feature: "Фінансовий звіт за період та експорт (CSV / HTML)",
+        free: false,
+        premium: false,
+        pro: true,
+      },
+      {
+        feature: "Завантаження по годинах (теплова карта) у розкладі",
+        free: false,
+        premium: false,
+        pro: true,
+      },
       { feature: "Профіль репетитора і сторінка-візитка", free: true, premium: true, pro: true },
       {
         feature: "Аналітика доходів (графіки за днями й тижнями)",
@@ -435,6 +475,18 @@ const comparisonData: Record<Language, PlanComparison> = {
         premium: false,
         pro: true,
       },
+      {
+        feature: "Financial report by period & export (CSV / HTML)",
+        free: false,
+        premium: false,
+        pro: true,
+      },
+      {
+        feature: "Hourly workload heatmap in Schedule",
+        free: false,
+        premium: false,
+        pro: true,
+      },
       { feature: "Tutor profile & public page", free: true, premium: true, pro: true },
       {
         feature: "Income analytics (daily & weekly charts)",
@@ -460,6 +512,18 @@ const comparisonData: Record<Language, PlanComparison> = {
       { feature: "付款详情面板与分次付款", free: true, premium: true, pro: true },
       {
         feature: "每位学生的付款历史与时间段筛选",
+        free: false,
+        premium: false,
+        pro: true,
+      },
+      {
+        feature: "按时间段的财务报表与导出 (CSV / HTML)",
+        free: false,
+        premium: false,
+        pro: true,
+      },
+      {
+        feature: "日程页面按小时负载热力图",
         free: false,
         premium: false,
         pro: true,
@@ -503,6 +567,18 @@ const comparisonData: Record<Language, PlanComparison> = {
         premium: false,
         pro: true,
       },
+      {
+        feature: "Rapport financier par période et export (CSV / HTML)",
+        free: false,
+        premium: false,
+        pro: true,
+      },
+      {
+        feature: "Carte de charge horaire dans l’emploi du temps",
+        free: false,
+        premium: false,
+        pro: true,
+      },
       { feature: "Profil du professeur et page publique", free: true, premium: true, pro: true },
       {
         feature: "Analyse des revenus (graphiques par jour)",
@@ -542,6 +618,18 @@ const comparisonData: Record<Language, PlanComparison> = {
         premium: false,
         pro: true,
       },
+      {
+        feature: "Informe financiero por período y exportación (CSV / HTML)",
+        free: false,
+        premium: false,
+        pro: true,
+      },
+      {
+        feature: "Mapa de carga por horas en el horario",
+        free: false,
+        premium: false,
+        pro: true,
+      },
       { feature: "Perfil del tutor y página pública", free: true, premium: true, pro: true },
       { feature: "Análisis de ingresos por día y semana", free: false, premium: false, pro: true },
       { feature: "Recordatorios de clases (Push)", free: false, premium: false, pro: true },
@@ -567,6 +655,18 @@ const comparisonData: Record<Language, PlanComparison> = {
       { feature: "Zahlungsdetails und Teilzahlungen", free: true, premium: true, pro: true },
       {
         feature: "Zahlungsverlauf je Schüler & Zeitraumfilter",
+        free: false,
+        premium: false,
+        pro: true,
+      },
+      {
+        feature: "Finanzbericht nach Zeitraum & Export (CSV / HTML)",
+        free: false,
+        premium: false,
+        pro: true,
+      },
+      {
+        feature: "Auslastung nach Uhrzeit (Heatmap) im Stundenplan",
         free: false,
         premium: false,
         pro: true,
@@ -623,7 +723,17 @@ export function planContent(language: Language) {
       tagline: c.proTag,
       month: 350,
       year: 4200,
-      perks: [c.proLimit, ...base, k.finFull, k.finProDetails, k.profile, k.analytics, k.reminders],
+      perks: [
+        c.proLimit,
+        ...base,
+        k.finFull,
+        k.finProDetails,
+        k.report,
+        k.workload,
+        k.profile,
+        k.analytics,
+        k.reminders,
+      ],
       cta: c.proCta,
     },
   ];

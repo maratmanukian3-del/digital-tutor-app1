@@ -17,6 +17,9 @@ dist-ssr
 .vercel
 .data/
 *.local
+.env
+.env.*
+!.env.example
 
 # Wrangler / Cloudflare
 .wrangler/

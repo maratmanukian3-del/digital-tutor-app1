@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  AlertTriangle,
   BellRing,
   ChevronDown,
   Globe,
@@ -8,15 +9,27 @@ import {
   Palette as PaletteIcon,
   RotateCcw,
   Sun,
+  Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { LANGUAGES, PALETTES, useSettings, type Settings } from "@/lib/app-settings";
 import { FAQ } from "@/lib/faq";
 import { notify, requestNotificationPermission } from "@/lib/notifications";
+import { resetAccountCopy } from "@/lib/reset-account-copy";
 import { useSubscription } from "@/lib/subscription";
 import { useAccount } from "@/lib/account";
+import { useTutorData } from "@/lib/tutor-data";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/settings")({
   ssr: false,
@@ -187,6 +200,9 @@ function NotificationsSection() {
 function SettingsPage() {
   const { settings, update, reset, t } = useSettings();
   const { account, signOut } = useAccount();
+  const { clearAllStudents } = useTutorData();
+  const accountCopy = resetAccountCopy(settings.language);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
@@ -311,17 +327,29 @@ function SettingsPage() {
               <Toggle on={settings.askPassword} onChange={(v) => update({ askPassword: v })} />
             </Row>
             {account ? (
-              <Row
-                title={t("settings_signout")}
-                hint={`${t("settings_signedin")} ${account.email}`}
-              >
-                <button
-                  onClick={signOut}
-                  className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+              <>
+                <Row
+                  title={t("settings_signout")}
+                  hint={`${t("settings_signedin")} ${account.email}`}
                 >
-                  {t("settings_signout")}
-                </button>
-              </Row>
+                  <button
+                    onClick={signOut}
+                    className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {t("settings_signout")}
+                  </button>
+                </Row>
+                <Row title={accountCopy.clearTitle} hint={accountCopy.clearHint}>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(true)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-destructive/40 px-4 py-2 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10"
+                  >
+                    <Trash2 className="size-3.5" />
+                    {accountCopy.clearBtn}
+                  </button>
+                </Row>
+              </>
             ) : null}
 
             <Row title={t("settings_nav")} hint={t("settings_nav_hint")}>
@@ -345,7 +373,7 @@ function SettingsPage() {
           <h2 className="font-display text-lg font-bold">{t("faq_title")}</h2>
           <p className="mb-4 mt-1 text-xs text-muted-foreground">{t("faq_intro")}</p>
           <div className="space-y-2">
-            {(FAQ[settings.language] ?? FAQ.ru).map((group) => (
+            {(FAQ[settings.language] ?? FAQ.en).map((group) => (
               <details
                 key={group.title}
                 className="rounded-xl border border-border/60 bg-background/40 px-4"
@@ -403,6 +431,48 @@ function SettingsPage() {
           </button>
         </div>
       </main>
+
+      <Dialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <DialogContent
+          data-testid="confirm-clear-dialog"
+          className="w-[calc(100vw-2rem)] max-w-md rounded-3xl border border-destructive/30 bg-surface p-6 text-foreground shadow-2xl sm:p-7"
+        >
+          <DialogHeader className="items-center text-center sm:text-center">
+            <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-destructive/15 text-destructive ring-1 ring-destructive/30">
+              <AlertTriangle className="size-6" />
+            </div>
+            <DialogTitle className="font-display text-xl font-extrabold">
+              {accountCopy.clearConfirm}
+            </DialogTitle>
+            <DialogDescription className="pt-1 text-sm leading-relaxed text-muted-foreground">
+              {accountCopy.clearHint}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-2 flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmClear(false)}
+              className="flex-1 rounded-full"
+            >
+              {accountCopy.clearCancel}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                clearAllStudents();
+                setConfirmClear(false);
+                toast.success(accountCopy.clearDone);
+              }}
+              className="flex-1 rounded-full font-bold"
+            >
+              <Trash2 className="mr-1.5 size-4" />
+              {accountCopy.clearBtn}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

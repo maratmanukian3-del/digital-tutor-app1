@@ -50,10 +50,10 @@ export type Settings = {
   askPassword: boolean;
 };
 
-const DEFAULTS: Settings = {
+export const DEFAULT_SETTINGS: Settings = {
   theme: "dark",
   palette: "indigo",
-  language: "ru",
+  language: "en",
   currency: "UAH",
   compact: false,
   weekStart: "mon",
@@ -67,6 +67,8 @@ const DEFAULTS: Settings = {
   showClock: true,
   askPassword: false,
 };
+
+const DEFAULTS = DEFAULT_SETTINGS;
 
 const STORAGE_KEY = "tutorflow.settings";
 
@@ -596,10 +598,11 @@ const uiStrings: Partial<Record<Language, Dict>> = {
     profile_id_copied: "ID скопирован",
     admin_badge: "Администратор",
     admin_open: "Открыть админ-панель",
-    sub_granted_admin: "Выдано администратором",
+    sub_granted_admin: "Получено",
     sub_lifetime: "Бессрочно",
-    sub_locked_admin: "Тариф управляется администратором — самостоятельная смена тарифа отключена.",
-    sub_locked_btn: "Управляется админом",
+    sub_locked_admin:
+      "Подписка активна (получено) — после окончания срока можно оформить тариф самостоятельно.",
+    sub_locked_btn: "Получено",
     export_csv: "Экспорт CSV",
     banned_title: "Аккаунт заблокирован",
     banned_sub: "Доступ к личному кабинету ограничен администратором.",
@@ -703,10 +706,11 @@ const uiStrings: Partial<Record<Language, Dict>> = {
     profile_id_copied: "ID скопійовано",
     admin_badge: "Адміністратор",
     admin_open: "Відкрити адмін-панель",
-    sub_granted_admin: "Видано адміністратором",
+    sub_granted_admin: "Отримано",
     sub_lifetime: "Безстроково",
-    sub_locked_admin: "Тариф керується адміністратором — самостійна зміна тарифу вимкнена.",
-    sub_locked_btn: "Керується адміном",
+    sub_locked_admin:
+      "Підписка активна (отримано) — після завершення строку можна обрати тариф самостійно.",
+    sub_locked_btn: "Отримано",
     export_csv: "Експорт CSV",
     banned_title: "Акаунт заблоковано",
     banned_sub: "Доступ до особистого кабінету обмежено адміністратором.",
@@ -809,10 +813,11 @@ const uiStrings: Partial<Record<Language, Dict>> = {
     profile_id_copied: "ID copied",
     admin_badge: "Administrator",
     admin_open: "Open admin panel",
-    sub_granted_admin: "Granted by admin",
+    sub_granted_admin: "Received",
     sub_lifetime: "Lifetime",
-    sub_locked_admin: "Managed by administrator — switching plans is disabled while active.",
-    sub_locked_btn: "Managed by admin",
+    sub_locked_admin:
+      "Subscription active (received) — once expired, you can choose a plan yourself.",
+    sub_locked_btn: "Received",
     export_csv: "Export CSV",
     banned_title: "Account suspended",
     banned_sub: "Access to your dashboard has been restricted by an administrator.",
@@ -1228,8 +1233,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!loaded || typeof window === "undefined") return;
+    if (user?.id) return;
     try {
-      const cacheKey = accountCacheKey(STORAGE_KEY, user?.id ?? null);
+      const cacheKey = accountCacheKey(STORAGE_KEY, null);
       if (window.localStorage.getItem(cacheKey)) return;
       const preferred = window.localStorage.getItem(DEVICE_LANGUAGE_KEY) as Language | null;
       if (preferred && VALID_LANGUAGES.has(preferred) && preferred !== settings.language) {
@@ -1250,7 +1256,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback(
     (patch: Partial<Settings>) => {
-      if (patch.language && typeof window !== "undefined") {
+      if (patch.language && !user?.id && typeof window !== "undefined") {
         try {
           window.localStorage.setItem(DEVICE_LANGUAGE_KEY, patch.language);
         } catch {
@@ -1259,7 +1265,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       }
       save((prev) => ({ ...prev, ...patch }));
     },
-    [save],
+    [save, user?.id],
   );
   const reset = useCallback(() => {
     save(DEFAULTS);

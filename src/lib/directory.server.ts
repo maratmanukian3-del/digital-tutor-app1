@@ -1,6 +1,8 @@
+import "./env.server";
 import fs from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
+import type { Sql } from "postgres";
 import {
   applyBanState,
   applyPlanGrant,
@@ -8,6 +10,7 @@ import {
   ensureUniqueProfileId,
   FREE_SUBSCRIPTION,
   isAdminEmail,
+  isPlanLockedByAdmin,
   isSixDigitProfileId,
   normalizeProfileId,
   type AdminAuditEntry,
@@ -47,6 +50,23 @@ export function hasSupabaseServerAuth(): boolean {
 
 export function hasSupabaseServiceDb(): boolean {
   return Boolean(process.env["SUPABASE_URL"] && process.env["SUPABASE_SERVICE_ROLE_KEY"]);
+}
+
+export function hasSupabasePostgres(): boolean {
+  return Boolean(process.env["DATABASE_URL"]);
+}
+
+let pgInstance: Sql | null = null;
+async function getPg(): Promise<Sql> {
+  if (pgInstance) return pgInstance;
+  const { default: postgres } = await import("postgres");
+  pgInstance = postgres(process.env["DATABASE_URL"]!, {
+    ssl: "require",
+    max: 5,
+    idle_timeout: 20,
+    connect_timeout: 10,
+  });
+  return pgInstance;
 }
 
 export async function verifyDirectoryActor(request: Request): Promise<VerifiedActor> {
@@ -94,75 +114,11 @@ export async function verifyDirectoryActor(request: Request): Promise<VerifiedAc
   };
 }
 
-function createSeedUsers(): Record<string, DirectoryUser> {
-  const now = "2026-11-20T10:00:00.000Z";
-  const seedList: Omit<DirectoryUser, "profileId">[] = [
-    {
-      userId: "seed-tutor-anna",
-      email: "anna.math@example.com",
-      fullName: "Анна Коваленко",
-      subject: "Математика",
-      city: "Киев",
-      isAdmin: false,
-      banned: false,
-      banReason: "",
-      bannedAt: null,
-      subscription: { ...FREE_SUBSCRIPTION },
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      userId: "seed-tutor-dmitry",
-      email: "dmitry.eng@example.com",
-      fullName: "Дмитрий Соколов",
-      subject: "Английский язык",
-      city: "Львов",
-      isAdmin: false,
-      banned: false,
-      banReason: "",
-      bannedAt: null,
-      subscription: {
-        plan: "premium",
-        period: "month",
-        startedAt: "2026-11-10T10:00:00.000Z",
-        expiresAt: "2026-12-10T10:00:00.000Z",
-        demo: false,
-        grantedByAdmin: true,
-        lifetime: false,
-      },
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      userId: "seed-tutor-olga",
-      email: "olga.music@example.com",
-      fullName: "Ольга Петрова",
-      subject: "Фортепиано",
-      city: "Одесса",
-      isAdmin: false,
-      banned: false,
-      banReason: "",
-      bannedAt: null,
-      subscription: { ...FREE_SUBSCRIPTION },
-      createdAt: now,
-      updatedAt: now,
-    },
-  ];
-
-  const out: Record<string, DirectoryUser> = {};
-  const taken: string[] = [];
-  for (const item of seedList) {
-    const profileId = ensureUniqueProfileId(item.userId, taken);
-    taken.push(profileId);
-    out[item.userId] = {
-      ...item,
-      profileId,
-    };
-  }
-  return out;
-}
-
 let memoryStore: DirectoryStore | null = null;
+
+function isDemoSeedUserId(userId: string): boolean {
+  return userId.startsWith("seed-tutor-");
+}
 
 function readStore(): DirectoryStore {
   if (memoryStore) return memoryStore;
@@ -173,8 +129,13 @@ function readStore(): DirectoryStore {
       if (parsed && typeof parsed === "object" && parsed.users) {
         const users: Record<string, DirectoryUser> = {};
         const taken = new Set<string>();
+        let strippedSeed = false;
         for (const [k, u] of Object.entries(parsed.users)) {
           const uid = u.userId || k;
+          if (isDemoSeedUserId(uid)) {
+            strippedSeed = true;
+            continue;
+          }
           const profileId =
             isSixDigitProfileId(u.profileId) && !taken.has(u.profileId)
               ? u.profileId
@@ -189,17 +150,19 @@ function readStore(): DirectoryStore {
           users,
           audit: Array.isArray(parsed.audit) ? parsed.audit : [],
         };
+        if (strippedSeed) {
+          writeStore(memoryStore);
+        }
         return memoryStore;
       }
     }
   } catch (err) {
-    console.warn("[DirectoryServer] Failed to read directory file, using seed:", err);
+    console.warn("[DirectoryServer] Failed to read directory file, starting clean:", err);
   }
   memoryStore = {
-    users: createSeedUsers(),
+    users: {},
     audit: [],
   };
-  writeStore(memoryStore);
   return memoryStore;
 }
 
@@ -317,12 +280,12 @@ export async function syncDirectoryUser(input: {
           : ensureUniqueProfileId(key, takenIds);
       const admin = isAdminEmail(normalizedEmail);
       const now = new Date().toISOString();
-      const keepAdminSub = existing?.subscription?.grantedByAdmin === true;
+      const keepAdminSub = isPlanLockedByAdmin(existing?.subscription);
       const nextSub = keepAdminSub
-        ? effectiveSubscription(existing.subscription)
+        ? effectiveSubscription(existing!.subscription)
         : input.subscription
           ? effectiveSubscription(input.subscription)
-          : (existing?.subscription ?? { ...FREE_SUBSCRIPTION });
+          : effectiveSubscription(existing?.subscription ?? { ...FREE_SUBSCRIPTION });
 
       const next: DirectoryUser = {
         userId: key,
@@ -346,6 +309,74 @@ export async function syncDirectoryUser(input: {
     }
   }
 
+  if (hasSupabasePostgres()) {
+    try {
+      const sql = await getPg();
+      const normalizedEmail = input.email.trim().toLowerCase();
+      const allRows = await sql<DbDirectoryRow[]>`SELECT * FROM public.directory_users`;
+      const rows = allRows.map(fromDbRow);
+      const existing =
+        rows.find((u) => u.userId === input.userId) ??
+        rows.find((u) => u.email.toLowerCase() === normalizedEmail);
+      const takenIds = rows.filter((u) => u.userId !== existing?.userId).map((u) => u.profileId);
+      const key = existing?.userId ?? input.userId;
+      const profileId =
+        isSixDigitProfileId(existing?.profileId) && !takenIds.includes(existing!.profileId)
+          ? existing!.profileId
+          : ensureUniqueProfileId(key, takenIds);
+      const admin = isAdminEmail(normalizedEmail);
+      const now = new Date().toISOString();
+      const keepAdminSub = isPlanLockedByAdmin(existing?.subscription);
+      const nextSub = keepAdminSub
+        ? effectiveSubscription(existing!.subscription)
+        : input.subscription
+          ? effectiveSubscription(input.subscription)
+          : effectiveSubscription(existing?.subscription ?? { ...FREE_SUBSCRIPTION });
+
+      const next: DirectoryUser = {
+        userId: key,
+        profileId,
+        email: normalizedEmail,
+        fullName: input.fullName !== undefined ? input.fullName : (existing?.fullName ?? ""),
+        subject: input.subject !== undefined ? input.subject : (existing?.subject ?? ""),
+        city: input.city !== undefined ? input.city : (existing?.city ?? ""),
+        isAdmin: admin,
+        banned: admin ? false : (existing?.banned ?? false),
+        banReason: admin ? "" : (existing?.banReason ?? ""),
+        bannedAt: admin ? null : (existing?.bannedAt ?? null),
+        subscription: nextSub,
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+      };
+      const row = toDbRow(next);
+      await sql`
+        INSERT INTO public.directory_users (
+          user_id, profile_id, email, full_name, subject, city,
+          is_admin, banned, ban_reason, banned_at, subscription, created_at, updated_at
+        ) VALUES (
+          ${row.user_id}, ${row.profile_id}, ${row.email}, ${row.full_name}, ${row.subject}, ${row.city},
+          ${row.is_admin}, ${row.banned}, ${row.ban_reason}, ${row.banned_at},
+          ${sql.json(row.subscription)}, ${row.created_at}, ${row.updated_at}
+        )
+        ON CONFLICT (user_id) DO UPDATE SET
+          profile_id = EXCLUDED.profile_id,
+          email = EXCLUDED.email,
+          full_name = EXCLUDED.full_name,
+          subject = EXCLUDED.subject,
+          city = EXCLUDED.city,
+          is_admin = EXCLUDED.is_admin,
+          banned = EXCLUDED.banned,
+          ban_reason = EXCLUDED.ban_reason,
+          banned_at = EXCLUDED.banned_at,
+          subscription = EXCLUDED.subscription,
+          updated_at = EXCLUDED.updated_at
+      `;
+      return next;
+    } catch (err) {
+      console.warn("[DirectoryServer] Postgres sync fallback:", err);
+    }
+  }
+
   const store = readStore();
   const now = new Date().toISOString();
   const existing = store.users[input.userId] ?? findUserByIdentifier(input.email);
@@ -359,12 +390,12 @@ export async function syncDirectoryUser(input: {
       : ensureUniqueProfileId(key, takenIds);
   const admin = isAdminEmail(input.email);
 
-  const keepAdminSub = existing?.subscription?.grantedByAdmin === true;
+  const keepAdminSub = isPlanLockedByAdmin(existing?.subscription);
   const nextSub = keepAdminSub
-    ? effectiveSubscription(existing.subscription)
+    ? effectiveSubscription(existing!.subscription)
     : input.subscription
       ? effectiveSubscription(input.subscription)
-      : (existing?.subscription ?? { ...FREE_SUBSCRIPTION });
+      : effectiveSubscription(existing?.subscription ?? { ...FREE_SUBSCRIPTION });
 
   const next: DirectoryUser = {
     userId: key,
@@ -416,6 +447,29 @@ export async function getUserDirectoryStatus(
     }
   }
 
+  if (hasSupabasePostgres()) {
+    try {
+      const sql = await getPg();
+      const lower = (email ?? "").trim().toLowerCase();
+      const rows = userId
+        ? await sql<DbDirectoryRow[]>`
+            SELECT * FROM public.directory_users WHERE user_id = ${userId} LIMIT 1
+          `
+        : [];
+      let row = rows[0] ?? null;
+      if (!row && lower) {
+        const byEmail = await sql<DbDirectoryRow[]>`
+          SELECT * FROM public.directory_users WHERE lower(email) = ${lower} LIMIT 1
+        `;
+        row = byEmail[0] ?? null;
+      }
+      if (row) return fromDbRow(row);
+      return null;
+    } catch (err) {
+      console.warn("[DirectoryServer] Postgres read fallback:", err);
+    }
+  }
+
   const found = findUserByIdentifier(userId) ?? (email ? findUserByIdentifier(email) : null);
   if (!found) return null;
   const effective = effectiveSubscription(found.subscription);
@@ -436,18 +490,115 @@ export async function listDirectoryForAdmin(): Promise<{
   if (hasSupabaseServiceDb()) {
     try {
       const db = await getAdminDb();
-      const [usersRes, auditRes] = await Promise.all([
+      const [usersRes, authRes, profilesRes, auditRes] = await Promise.all([
         db
           .from("directory_users" as never)
           .select("*")
           .order("updated_at", { ascending: false }),
+        db.auth.admin.listUsers({ page: 1, perPage: 200 }),
+        db.from("profiles").select("id, profile, updated_at"),
         db
           .from("admin_audit_log" as never)
           .select("*")
           .order("at", { ascending: false })
           .limit(50),
       ]);
-      const users = ((usersRes.data as unknown as DbDirectoryRow[] | null) ?? []).map(fromDbRow);
+
+      const rawDirUsers = ((usersRes.data as unknown as DbDirectoryRow[] | null) ?? [])
+        .filter((row) => !isDemoSeedUserId(row.user_id))
+        .map(fromDbRow);
+
+      const byUserId = new Map<string, DirectoryUser>();
+      const byEmail = new Map<string, DirectoryUser>();
+      const takenIds = new Set<string>();
+      for (const u of rawDirUsers) {
+        byUserId.set(u.userId, u);
+        byEmail.set(u.email.toLowerCase(), u);
+        if (isSixDigitProfileId(u.profileId)) takenIds.add(u.profileId);
+      }
+
+      const profileById = new Map<
+        string,
+        {
+          fullName?: string;
+          subject?: string;
+          city?: string;
+          profileId?: string;
+          updatedAt?: string;
+        }
+      >();
+      for (const pRow of profilesRes.data ?? []) {
+        const prof =
+          pRow.profile && typeof pRow.profile === "object" && !Array.isArray(pRow.profile)
+            ? (pRow.profile as Record<string, unknown>)
+            : {};
+        profileById.set(pRow.id, {
+          fullName: typeof prof.fullName === "string" ? prof.fullName : "",
+          subject: typeof prof.subject === "string" ? prof.subject : "",
+          city: typeof prof.city === "string" ? prof.city : "",
+          profileId: typeof prof.profileId === "string" ? prof.profileId : "",
+          updatedAt: pRow.updated_at,
+        });
+      }
+
+      const toUpsert: DbDirectoryRow[] = [];
+      const nowIso = new Date().toISOString();
+      for (const authUser of authRes.data?.users ?? []) {
+        const email = (authUser.email ?? "").trim().toLowerCase();
+        if (!email) continue;
+        const existing = byUserId.get(authUser.id) ?? byEmail.get(email);
+        const prof = profileById.get(authUser.id);
+        if (existing) {
+          const patched: DirectoryUser = {
+            ...existing,
+            fullName: existing.fullName || prof?.fullName || "",
+            subject: existing.subject || prof?.subject || "",
+            city: existing.city || prof?.city || "",
+          };
+          if (
+            patched.fullName !== existing.fullName ||
+            patched.subject !== existing.subject ||
+            patched.city !== existing.city
+          ) {
+            byUserId.set(existing.userId, patched);
+            byEmail.set(email, patched);
+            toUpsert.push(toDbRow(patched));
+          }
+          continue;
+        }
+        const preferredId = prof?.profileId;
+        const profileId =
+          isSixDigitProfileId(preferredId) && !takenIds.has(preferredId!)
+            ? preferredId!
+            : ensureUniqueProfileId(authUser.id, takenIds);
+        takenIds.add(profileId);
+        const createdUser: DirectoryUser = {
+          userId: authUser.id,
+          profileId,
+          email,
+          fullName: prof?.fullName ?? "",
+          subject: prof?.subject ?? "",
+          city: prof?.city ?? "",
+          isAdmin: isAdminEmail(email),
+          banned: false,
+          banReason: "",
+          bannedAt: null,
+          subscription: { ...FREE_SUBSCRIPTION },
+          createdAt: authUser.created_at ?? nowIso,
+          updatedAt: prof?.updatedAt ?? authUser.last_sign_in_at ?? authUser.created_at ?? nowIso,
+        };
+        byUserId.set(createdUser.userId, createdUser);
+        byEmail.set(email, createdUser);
+        toUpsert.push(toDbRow(createdUser));
+      }
+
+      if (toUpsert.length > 0) {
+        await db.from("directory_users" as never).upsert(toUpsert as never);
+      }
+
+      const users = Array.from(byUserId.values()).sort((a, b) =>
+        a.updatedAt < b.updatedAt ? 1 : -1,
+      );
       const audit = ((auditRes.data as unknown as DbAuditRow[] | null) ?? []).map((a) => ({
         id: a.id,
         at: a.at,
@@ -463,8 +614,153 @@ export async function listDirectoryForAdmin(): Promise<{
     }
   }
 
+  if (hasSupabasePostgres()) {
+    try {
+      const sql = await getPg();
+      const [dirRows, authRows, profRows, auditRows] = await Promise.all([
+        sql<DbDirectoryRow[]>`SELECT * FROM public.directory_users ORDER BY updated_at DESC`,
+        sql<
+          {
+            id: string;
+            email: string | null;
+            created_at: string | null;
+            last_sign_in_at: string | null;
+          }[]
+        >`
+          SELECT id::text AS id, email, created_at::text AS created_at, last_sign_in_at::text AS last_sign_in_at
+          FROM auth.users ORDER BY created_at DESC LIMIT 200
+        `,
+        sql<{ id: string; profile: Record<string, unknown> | null; updated_at: string | null }[]>`
+          SELECT id::text AS id, profile, updated_at::text AS updated_at FROM public.profiles
+        `,
+        sql<DbAuditRow[]>`SELECT * FROM public.admin_audit_log ORDER BY at DESC LIMIT 50`,
+      ]);
+
+      const rawDirUsers = dirRows.filter((row) => !isDemoSeedUserId(row.user_id)).map(fromDbRow);
+
+      const byUserId = new Map<string, DirectoryUser>();
+      const byEmail = new Map<string, DirectoryUser>();
+      const takenIds = new Set<string>();
+      for (const u of rawDirUsers) {
+        byUserId.set(u.userId, u);
+        byEmail.set(u.email.toLowerCase(), u);
+        if (isSixDigitProfileId(u.profileId)) takenIds.add(u.profileId);
+      }
+
+      const profileById = new Map<
+        string,
+        {
+          fullName?: string;
+          subject?: string;
+          city?: string;
+          profileId?: string;
+          updatedAt?: string;
+        }
+      >();
+      for (const pRow of profRows) {
+        const prof =
+          pRow.profile && typeof pRow.profile === "object" && !Array.isArray(pRow.profile)
+            ? pRow.profile
+            : {};
+        profileById.set(pRow.id, {
+          fullName: typeof prof.fullName === "string" ? prof.fullName : "",
+          subject: typeof prof.subject === "string" ? prof.subject : "",
+          city: typeof prof.city === "string" ? prof.city : "",
+          profileId: typeof prof.profileId === "string" ? prof.profileId : "",
+          updatedAt: pRow.updated_at ?? undefined,
+        });
+      }
+
+      const toUpsert: DbDirectoryRow[] = [];
+      const nowIso = new Date().toISOString();
+      for (const authUser of authRows) {
+        const email = (authUser.email ?? "").trim().toLowerCase();
+        if (!email) continue;
+        const existing = byUserId.get(authUser.id) ?? byEmail.get(email);
+        const prof = profileById.get(authUser.id);
+        if (existing) {
+          const patched: DirectoryUser = {
+            ...existing,
+            fullName: existing.fullName || prof?.fullName || "",
+            subject: existing.subject || prof?.subject || "",
+            city: existing.city || prof?.city || "",
+          };
+          if (
+            patched.fullName !== existing.fullName ||
+            patched.subject !== existing.subject ||
+            patched.city !== existing.city
+          ) {
+            byUserId.set(existing.userId, patched);
+            byEmail.set(email, patched);
+            toUpsert.push(toDbRow(patched));
+          }
+          continue;
+        }
+        const preferredId = prof?.profileId;
+        const profileId =
+          isSixDigitProfileId(preferredId) && !takenIds.has(preferredId!)
+            ? preferredId!
+            : ensureUniqueProfileId(authUser.id, takenIds);
+        takenIds.add(profileId);
+        const createdUser: DirectoryUser = {
+          userId: authUser.id,
+          profileId,
+          email,
+          fullName: prof?.fullName ?? "",
+          subject: prof?.subject ?? "",
+          city: prof?.city ?? "",
+          isAdmin: isAdminEmail(email),
+          banned: false,
+          banReason: "",
+          bannedAt: null,
+          subscription: { ...FREE_SUBSCRIPTION },
+          createdAt: authUser.created_at ?? nowIso,
+          updatedAt: prof?.updatedAt ?? authUser.last_sign_in_at ?? authUser.created_at ?? nowIso,
+        };
+        byUserId.set(createdUser.userId, createdUser);
+        byEmail.set(email, createdUser);
+        toUpsert.push(toDbRow(createdUser));
+      }
+
+      for (const row of toUpsert) {
+        await sql`
+          INSERT INTO public.directory_users (
+            user_id, profile_id, email, full_name, subject, city,
+            is_admin, banned, ban_reason, banned_at, subscription, created_at, updated_at
+          ) VALUES (
+            ${row.user_id}, ${row.profile_id}, ${row.email}, ${row.full_name}, ${row.subject}, ${row.city},
+            ${row.is_admin}, ${row.banned}, ${row.ban_reason}, ${row.banned_at},
+            ${sql.json(row.subscription)}, ${row.created_at}, ${row.updated_at}
+          )
+          ON CONFLICT (user_id) DO UPDATE SET
+            full_name = EXCLUDED.full_name,
+            subject = EXCLUDED.subject,
+            city = EXCLUDED.city,
+            updated_at = EXCLUDED.updated_at
+        `;
+      }
+
+      const users = Array.from(byUserId.values()).sort((a, b) =>
+        a.updatedAt < b.updatedAt ? 1 : -1,
+      );
+      const audit = auditRows.map((a) => ({
+        id: a.id,
+        at: a.at,
+        actorEmail: a.actor_email,
+        targetProfileId: a.target_profile_id,
+        targetEmail: a.target_email,
+        action: a.action,
+        detail: a.detail,
+      }));
+      return { users, audit };
+    } catch (err) {
+      console.warn("[DirectoryServer] Postgres admin list fallback:", err);
+    }
+  }
+
   const store = readStore();
   const users = Object.values(store.users)
+    .filter((u) => !isDemoSeedUserId(u.userId))
     .map((u) => ({
       ...u,
       subscription: effectiveSubscription(u.subscription),
@@ -516,6 +812,57 @@ export async function adminGrantPlan(params: {
       }
     } catch (err) {
       console.warn("[DirectoryServer] Supabase DB grant fallback:", err);
+    }
+  }
+
+  if (hasSupabasePostgres()) {
+    try {
+      const sql = await getPg();
+      const allRows = await sql<DbDirectoryRow[]>`SELECT * FROM public.directory_users`;
+      const users = allRows.map(fromDbRow);
+      const norm = normalizeProfileId(params.targetIdentifier);
+      const lower = params.targetIdentifier.trim().toLowerCase();
+      const target = users.find(
+        (u) =>
+          u.userId === params.targetIdentifier ||
+          u.profileId === norm ||
+          u.email.toLowerCase() === lower,
+      );
+      if (!target) {
+        throw new Error("User not found");
+      }
+      const result = applyPlanGrant(target, {
+        plan: params.plan,
+        durationDays: params.durationDays,
+        actorEmail: params.actorEmail,
+      });
+      const row = toDbRow(result.user);
+      await sql`
+        INSERT INTO public.directory_users (
+          user_id, profile_id, email, full_name, subject, city,
+          is_admin, banned, ban_reason, banned_at, subscription, created_at, updated_at
+        ) VALUES (
+          ${row.user_id}, ${row.profile_id}, ${row.email}, ${row.full_name}, ${row.subject}, ${row.city},
+          ${row.is_admin}, ${row.banned}, ${row.ban_reason}, ${row.banned_at},
+          ${sql.json(row.subscription)}, ${row.created_at}, ${row.updated_at}
+        )
+        ON CONFLICT (user_id) DO UPDATE SET
+          subscription = EXCLUDED.subscription,
+          updated_at = EXCLUDED.updated_at
+      `;
+      await sql`
+        INSERT INTO public.admin_audit_log (
+          id, at, actor_email, target_profile_id, target_email, action, detail
+        ) VALUES (
+          ${result.audit.id}, ${result.audit.at}, ${result.audit.actorEmail},
+          ${result.audit.targetProfileId}, ${result.audit.targetEmail},
+          ${result.audit.action}, ${result.audit.detail}
+        )
+      `;
+      return result;
+    } catch (err) {
+      if (err instanceof Error && err.message === "User not found") throw err;
+      console.warn("[DirectoryServer] Postgres grant fallback:", err);
     }
   }
 
@@ -578,6 +925,59 @@ export async function adminSetBan(params: {
       }
     } catch (err) {
       console.warn("[DirectoryServer] Supabase DB ban fallback:", err);
+    }
+  }
+
+  if (hasSupabasePostgres()) {
+    try {
+      const sql = await getPg();
+      const allRows = await sql<DbDirectoryRow[]>`SELECT * FROM public.directory_users`;
+      const users = allRows.map(fromDbRow);
+      const norm = normalizeProfileId(params.targetIdentifier);
+      const lower = params.targetIdentifier.trim().toLowerCase();
+      const target = users.find(
+        (u) =>
+          u.userId === params.targetIdentifier ||
+          u.profileId === norm ||
+          u.email.toLowerCase() === lower,
+      );
+      if (!target) {
+        throw new Error("User not found");
+      }
+      const result = applyBanState(target, {
+        banned: params.banned,
+        reason: params.reason,
+        actorEmail: params.actorEmail,
+      });
+      const row = toDbRow(result.user);
+      await sql`
+        INSERT INTO public.directory_users (
+          user_id, profile_id, email, full_name, subject, city,
+          is_admin, banned, ban_reason, banned_at, subscription, created_at, updated_at
+        ) VALUES (
+          ${row.user_id}, ${row.profile_id}, ${row.email}, ${row.full_name}, ${row.subject}, ${row.city},
+          ${row.is_admin}, ${row.banned}, ${row.ban_reason}, ${row.banned_at},
+          ${sql.json(row.subscription)}, ${row.created_at}, ${row.updated_at}
+        )
+        ON CONFLICT (user_id) DO UPDATE SET
+          banned = EXCLUDED.banned,
+          ban_reason = EXCLUDED.ban_reason,
+          banned_at = EXCLUDED.banned_at,
+          updated_at = EXCLUDED.updated_at
+      `;
+      await sql`
+        INSERT INTO public.admin_audit_log (
+          id, at, actor_email, target_profile_id, target_email, action, detail
+        ) VALUES (
+          ${result.audit.id}, ${result.audit.at}, ${result.audit.actorEmail},
+          ${result.audit.targetProfileId}, ${result.audit.targetEmail},
+          ${result.audit.action}, ${result.audit.detail}
+        )
+      `;
+      return result;
+    } catch (err) {
+      if (err instanceof Error && err.message === "User not found") throw err;
+      console.warn("[DirectoryServer] Postgres ban fallback:", err);
     }
   }
 

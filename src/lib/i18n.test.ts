@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { accountError } from "./account-errors";
 import { formatGrantedDurationLabel, formatGrantedPeriodRange } from "./admin-logic";
-import { translate, type Language } from "./app-settings";
+import { DEFAULT_SETTINGS, translate, type Language } from "./app-settings";
 import { allLangStrings } from "./i18n-all";
 import { planContent } from "./plan-content";
 import { resetCopy } from "./reset-copy";
@@ -51,6 +51,8 @@ const CORE_UI_KEYS = [
   "auth_signin_title",
   "onb_title",
   "onb_save",
+  "rep_pro_locked",
+  "wl_pro_locked",
 ];
 
 describe("Full 7-language i18n coverage", () => {
@@ -142,5 +144,29 @@ describe("Full 7-language i18n coverage", () => {
       seen.add(msg);
     }
     assert.equal(seen.size, 7);
+  });
+
+  test("DEFAULT_SETTINGS defaults new accounts to English", () => {
+    assert.equal(DEFAULT_SETTINGS.language, "en");
+  });
+
+  test("Premium Pro comparison table and perks include Report and Hourly Workload across all 7 languages", () => {
+    for (const lang of ALL_LANGS) {
+      const { plans, comparison } = planContent(lang);
+      const proPlan = plans.find((p) => p.id === "pro");
+      assert.ok(proPlan);
+      assert.ok(proPlan.perks.length >= 10, `${lang} Pro perks should include report & workload`);
+      const proOnlyRows = comparison.features.filter(
+        (f) => !f.free && !f.premium && f.pro === true,
+      );
+      assert.ok(
+        proOnlyRows.length >= 6,
+        `${lang} comparison should list Pro-only rows including Report and Hourly Workload`,
+      );
+      const faqText = FAQ[lang].flatMap((g) => g.items.map((i) => `${i.q} ${i.a}`)).join(" ");
+      assert.ok(faqText.length > 200);
+      assert.match(faqText, /HTML/);
+      assert.match(faqText, /Premium Pro/);
+    }
   });
 });

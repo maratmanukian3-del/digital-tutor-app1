@@ -9,6 +9,8 @@ import {
   buildPayDuePatch,
   buildPoints,
   cancelLesson,
+  clearStudentFinances,
+  clearStudentPaymentHistory,
   createDemoStudents,
   currentDueDate,
   daysBetweenIso,
@@ -17,6 +19,7 @@ import {
   isPaymentPaid,
   lessonsOnDate,
   lessonsToday,
+  loadScopedStudents,
   nextPaymentDate,
   paidForCycle,
   paymentAmount,
@@ -28,11 +31,14 @@ import {
   remainingPayment,
   removePaymentRecord,
   rescheduleLesson,
+  resetStudentCurrentPayment,
   restoreLesson,
   setLessonDateDone,
   studentDebt,
+  studentsStorageKey,
   sumMoney,
   todayLessonExceptions,
+  updatePaymentRecord,
   type Student,
 } from "./tutor-data";
 
@@ -263,9 +269,10 @@ describe("Partial payments, payment history, workload & financial report", () =>
 
     const removedId = part2.paymentHistory![0].id;
     const afterRemove = removePaymentRecord(part2, removedId, now);
-    expect(paidForCycle(afterRemove, now)).toBe(400);
-    expect(isPaymentPaid(afterRemove, now)).toBe(false);
-    expect(studentDebt(afterRemove, now)).toBe(600);
+    expect(afterRemove.paymentHistory).toHaveLength(1);
+    expect(paidForCycle(afterRemove, now)).toBe(1000);
+    expect(isPaymentPaid(afterRemove, now)).toBe(true);
+    expect(studentDebt(afterRemove, now)).toBe(0);
   });
 
   test("buildHourlyWorkload aggregates lesson counts and identifies peak hour cleanly", () => {
@@ -423,5 +430,164 @@ describe("Partial payments, payment history, workload & financial report", () =>
     expect(custom.records).toHaveLength(1);
     expect(custom.records[0]?.id).toBe("p2");
     expect(custom.totalAmount).toBe(1000);
+  });
+
+  test("studentsStorageKey isolates accounts and loadScopedStudents defaults to empty for fresh accounts", () => {
+    const keyA = studentsStorageKey("user-a");
+    const keyB = studentsStorageKey("user-b");
+    const keyGuest = studentsStorageKey(null);
+    assert.notEqual(keyA, keyB);
+    assert.notEqual(keyA, keyGuest);
+
+    assert.deepEqual(loadScopedStudents(null, "2026-11-29"), []);
+    assert.deepEqual(loadScopedStudents("not-json", "2026-11-29"), []);
+    assert.deepEqual(loadScopedStudents("{}", "2026-11-29"), []);
+
+    const saved = JSON.stringify([student({ id: "s1", price: 500, done: false })]);
+    const loaded = loadScopedStudents(saved, "2026-11-29");
+    expect(loaded).toHaveLength(1);
+    expect(loaded[0]?.done).toBe(false);
+  });
+
+  test("updatePaymentRecord changes an accidental 2000 payment to 1500 and back to 2000 accurately", () => {
+    const now = date("2026-11-29");
+    const due = "2026-11-29";
+    const s0 = student({ payDue: due, payAmount: 2000 });
+    const recorded = recordPayment(s0, 2000, "2026-11-29", "Ошибочная сумма", now);
+    const payId = recorded.paymentHistory![0].id;
+
+    expect(isPaymentPaid(recorded, now)).toBe(true);
+    expect(paidForCycle(recorded, now)).toBe(2000);
+    expect(remainingPayment(recorded, now)).toBe(0);
+
+    // Edit 2000 -> 1500
+    const editedDown = updatePaymentRecord(
+      recorded,
+      payId,
+      { amount: 1500, date: "2026-11-28", note: "Частичная оплата" },
+      now,
+    );
+    expect(paidForCycle(editedDown, now)).toBe(1500);
+    expect(remainingPayment(editedDown, now)).toBe(500);
+    expect(isPaymentPaid(editedDown, now)).toBe(false);
+    expect(editedDown.paidUntil).toBe(undefined);
+    expect(editedDown.paymentHistory![0]?.date).toBe("2026-11-28");
+    expect(editedDown.paymentHistory![0]?.note).toBe("Частичная оплата");
+
+    // Invalid <= 0 edit is ignored safely
+    const ignored = updatePaymentRecord(editedDown, payId, { amount: 0 }, now);
+    expect(paidForCycle(ignored, now)).toBe(1500);
+
+    // Edit 1500 -> 2000 marks period paid again
+    const editedUp = updatePaymentRecord(editedDown, payId, { amount: 2000 }, now);
+    expect(paidForCycle(editedUp, now)).toBe(2000);
+    expect(remainingPayment(editedUp, now)).toBe(0);
+    expect(isPaymentPaid(editedUp, now)).toBe(true);
+    expect(editedUp.paidUntil).toBe(due);
+  });
+
+  test("clearStudentPaymentHistory clears the history list without deleting current payment status", () => {
+    const now = date("2026-11-29");
+    const due = "2026-11-29";
+
+    // Full paid student: clearing history keeps paid status & 0 debt
+    const fullPaid = recordPayment(student({ payDue: due, payAmount: 2000 }), 2000, due, "", now);
+    const fullClearedHist = clearStudentPaymentHistory(fullPaid, now);
+    expect(fullClearedHist.paymentHistory).toHaveLength(0);
+    expect(isPaymentPaid(fullClearedHist, now)).toBe(true);
+    expect(paidForCycle(fullClearedHist, now)).toBe(2000);
+    expect(remainingPayment(fullClearedHist, now)).toBe(0);
+
+    // Partial paid student: clearing history preserves 1500 paid in cycle, then clearAllFinances wipes all
+    const partialPaid = recordPayment(
+      student({ payDue: due, payAmount: 2000 }),
+      1500,
+      due,
+      "",
+      now,
+    );
+    const partialClearedHist = clearStudentPaymentHistory(partialPaid, now);
+    expect(partialClearedHist.paymentHistory).toHaveLength(0);
+    expect(paidForCycle(partialClearedHist, now)).toBe(1500);
+    expect(remainingPayment(partialClearedHist, now)).toBe(500);
+
+    const completelyCleared = clearStudentFinances(partialClearedHist);
+    expect(paidForCycle(completelyCleared, now)).toBe(0);
+    expect(completelyCleared.cyclePaidCarry).toBe(undefined);
+  });
+
+  test("resetStudentCurrentPayment removes full or partial current payment so a new amount can be recorded", () => {
+    const now = date("2026-11-29");
+    const due = "2026-11-29";
+    const priorEntry = {
+      id: "old-1",
+      date: "2026-10-29",
+      amount: 2000,
+      cycleDue: "2026-10-29",
+    };
+
+    const s0 = student({
+      payDue: due,
+      payAmount: 2000,
+      paymentHistory: [priorEntry],
+    });
+
+    // Accidental full 2000 payment recorded
+    const withAccidentalFull = recordPayment(s0, 2000, due, "", now);
+    expect(isPaymentPaid(withAccidentalFull, now)).toBe(true);
+    expect(paidForCycle(withAccidentalFull, now)).toBe(2000);
+
+    // Clear current period payment cleanly without erasing tariff or prior month history
+    const clearedFull = resetStudentCurrentPayment(withAccidentalFull, now);
+    expect(isPaymentPaid(clearedFull, now)).toBe(false);
+    expect(paidForCycle(clearedFull, now)).toBe(0);
+    expect(remainingPayment(clearedFull, now)).toBe(2000);
+    expect(clearedFull.paidUntil).toBe(undefined);
+    expect(clearedFull.payAmount).toBe(2000);
+    expect(clearedFull.payDue).toBe(due);
+    expect(clearedFull.paymentHistory).toHaveLength(1);
+    expect(clearedFull.paymentHistory![0]?.id).toBe("old-1");
+
+    // Re-record corrected partial 1500 payment
+    const reRecorded = recordPayment(clearedFull, 1500, due, "", now);
+    expect(paidForCycle(reRecorded, now)).toBe(1500);
+    expect(remainingPayment(reRecorded, now)).toBe(500);
+    expect(isPaymentPaid(reRecorded, now)).toBe(false);
+
+    // Also clears partial carry if history was cleared earlier
+    const withCarry = clearStudentPaymentHistory(reRecorded, now);
+    expect(paidForCycle(withCarry, now)).toBe(1500);
+    const clearedCarry = resetStudentCurrentPayment(withCarry, now);
+    expect(paidForCycle(clearedCarry, now)).toBe(0);
+    expect(clearedCarry.cyclePaidCarry).toBe(undefined);
+  });
+
+  test("removePaymentRecord removes only the history row while keeping full or partial current payment intact", () => {
+    const now = date("2026-11-30");
+    const due = "2026-11-30";
+
+    // Partial payment: deleting single record from History keeps 1500 paid & 500 remaining
+    const partial = recordPayment(student({ payDue: due, payAmount: 2000 }), 1500, due, "", now);
+    const partialId = partial.paymentHistory![0].id;
+    const partialAfterDelete = removePaymentRecord(partial, partialId, now);
+    expect(partialAfterDelete.paymentHistory).toHaveLength(0);
+    expect(paidForCycle(partialAfterDelete, now)).toBe(1500);
+    expect(remainingPayment(partialAfterDelete, now)).toBe(500);
+    expect(isPaymentPaid(partialAfterDelete, now)).toBe(false);
+
+    // Full payment: deleting single record from History keeps paid status & 0 debt
+    const full = recordPayment(student({ payDue: due, payAmount: 2000 }), 2000, due, "", now);
+    const fullId = full.paymentHistory![0].id;
+    const fullAfterDelete = removePaymentRecord(full, fullId, now);
+    expect(fullAfterDelete.paymentHistory).toHaveLength(0);
+    expect(paidForCycle(fullAfterDelete, now)).toBe(2000);
+    expect(remainingPayment(fullAfterDelete, now)).toBe(0);
+    expect(isPaymentPaid(fullAfterDelete, now)).toBe(true);
+
+    // And "Убрать оплату" on the main card still wipes the carried payment cleanly to 0
+    const wipedFromCard = resetStudentCurrentPayment(fullAfterDelete, now);
+    expect(paidForCycle(wipedFromCard, now)).toBe(0);
+    expect(isPaymentPaid(wipedFromCard, now)).toBe(false);
+    expect(remainingPayment(wipedFromCard, now)).toBe(2000);
   });
 });

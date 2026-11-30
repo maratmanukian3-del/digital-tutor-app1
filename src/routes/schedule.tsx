@@ -1,10 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { HourlyWorkloadChart } from "@/components/HourlyWorkloadChart";
 import { formatIsoToDisplay } from "@/components/ui/date-picker";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
+import { useSubscription } from "@/lib/subscription";
 import { eachDay, lessonsOnDate, money, sumMoney, useTutorData } from "@/lib/tutor-data";
 
 export const Route = createFileRoute("/schedule")({
@@ -35,6 +36,7 @@ const weeksInMonth = (y: number, m: number) => Math.ceil(daysInMonth(y, m) / 7);
 function SchedulePage() {
   const { t, settings } = useSettings();
   const { activeStudents: students } = useTutorData();
+  const { isPro } = useSubscription();
   const cur = CURRENCY_SYMBOL[settings.currency];
   const locale = LOCALES[settings.language];
   const order = settings.weekStart === "sun" ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 0];
@@ -331,7 +333,35 @@ function SchedulePage() {
           className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8"
           style={{ animationDelay: "0.18s" }}
         >
-          <HourlyWorkloadChart students={students} from={from} to={to} cur={cur} />
+          {isPro ? (
+            <HourlyWorkloadChart students={students} from={from} to={to} cur={cur} />
+          ) : (
+            <div data-testid="workload-pro-locked">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/15">
+                    <CalendarClock className="size-4 text-accent" />
+                  </div>
+                  <h2 className="font-display text-lg font-bold sm:text-xl">{t("wl_title")}</h2>
+                </div>
+                <span className="rounded bg-accent/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
+                  Pro
+                </span>
+              </div>
+              <div className="flex flex-col items-start gap-4 rounded-xl border border-dashed border-border p-6">
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Lock className="size-4 shrink-0 text-accent" />
+                  <span>{t("wl_pro_locked")}</span>
+                </p>
+                <Link
+                  to="/premium"
+                  className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+                >
+                  {t("pay_pro_cta")}
+                </Link>
+              </div>
+            </div>
+          )}
         </section>
       </main>
     </div>

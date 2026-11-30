@@ -6,6 +6,7 @@ import {
   FREE_SUBSCRIPTION,
   generateProfileId,
   isAdminEmail,
+  isPlanLockedByAdmin,
   isSixDigitProfileId,
   normalizeProfileId,
   type AdminAuditEntry,
@@ -28,7 +29,15 @@ function readLocalDirectory(): Record<string, DirectoryUser> {
   if (typeof window === "undefined") return {};
   try {
     const raw = window.localStorage.getItem(LOCAL_DIR_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, DirectoryUser>) : {};
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, DirectoryUser>;
+    const cleaned: Record<string, DirectoryUser> = {};
+    for (const [k, u] of Object.entries(parsed)) {
+      if (!k.startsWith("seed-tutor-") && !u.userId?.startsWith("seed-tutor-")) {
+        cleaned[k] = u;
+      }
+    }
+    return cleaned;
   } catch {
     return {};
   }
@@ -136,11 +145,11 @@ export async function syncUserWithDirectory(input: {
     banned: admin ? false : (existing?.banned ?? false),
     banReason: admin ? "" : (existing?.banReason ?? ""),
     bannedAt: admin ? null : (existing?.bannedAt ?? null),
-    subscription: existing?.subscription?.grantedByAdmin
-      ? effectiveSubscription(existing.subscription)
+    subscription: isPlanLockedByAdmin(existing?.subscription)
+      ? effectiveSubscription(existing!.subscription)
       : input.subscription
         ? effectiveSubscription(input.subscription)
-        : (existing?.subscription ?? { ...FREE_SUBSCRIPTION }),
+        : effectiveSubscription(existing?.subscription ?? { ...FREE_SUBSCRIPTION }),
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   };
