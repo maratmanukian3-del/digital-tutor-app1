@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+
 export type StudentFile = {
   id: string;
   name: string;
@@ -28,6 +30,17 @@ function openDB(): Promise<IDBDatabase> {
   });
 }
 
+const MAX_CLOUD_DATA_URL_BYTES = 512 * 1024;
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise<string>((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : "");
+    reader.onerror = () => resolve("");
+    reader.readAsDataURL(file);
+  });
+}
+
 /** Сохранить файл в IndexedDB с возвратом метаданных StudentFile */
 export async function saveStudentFile(file: File): Promise<StudentFile> {
   const id = `f_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -48,14 +61,15 @@ export async function saveStudentFile(file: File): Promise<StudentFile> {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
+    if (file.size <= MAX_CLOUD_DATA_URL_BYTES) {
+      const dataUrl = await readFileAsDataUrl(file);
+      if (dataUrl) metadata.dataUrl = dataUrl;
+    }
   } catch {
     // Резервный вариант, если IndexedDB недоступен: сохраняем как dataUrl (для небольших файлов)
     if (file.size < 3 * 1024 * 1024) {
-      metadata.dataUrl = await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.readAsDataURL(file);
-      });
+      const dataUrl = await readFileAsDataUrl(file);
+      if (dataUrl) metadata.dataUrl = dataUrl;
     }
   }
 
@@ -109,7 +123,7 @@ export async function downloadStudentFile(file: StudentFile): Promise<void> {
   }
 
   if (!blob) {
-    alert("Файл не найден на этом устройстве");
+    toast.error("Файл не найден на этом устройстве");
     return;
   }
 

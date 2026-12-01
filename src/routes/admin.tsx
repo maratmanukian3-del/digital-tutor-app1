@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  AlertCircle,
   ArrowLeft,
   Ban,
   Check,
@@ -59,6 +60,14 @@ const DURATION_PRESETS: { id: string; labelKey: string; days: number | null }[] 
   { id: "lifetime", labelKey: "sub_modal_forever_cap", days: null },
 ];
 
+const BAN_REASON_PRESET_KEYS = [
+  "adm_ban_preset_1",
+  "adm_ban_preset_2",
+  "adm_ban_preset_3",
+  "adm_ban_preset_4",
+  "adm_ban_preset_5",
+] as const;
+
 const inputClass =
   "w-full rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-sm outline-none focus:border-accent";
 
@@ -85,6 +94,7 @@ function AdminPage() {
   const [durationKey, setDurationKey] = useState<string>("30d");
   const [customDays, setCustomDays] = useState<string>("");
   const [banReason, setBanReason] = useState<string>("");
+  const [banError, setBanError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -135,6 +145,7 @@ function AdminPage() {
     if (!selectedUserId) return;
     setTargetPlan(selectedUserPlan === "free" ? "premium" : (selectedUserPlan ?? "premium"));
     setBanReason(selectedUserBanReason || "");
+    setBanError(null);
   }, [selectedUserId, selectedUserPlan, selectedUserBanReason]);
 
   const stats = useMemo(() => {
@@ -204,13 +215,21 @@ function AdminPage() {
 
   const handleToggleBan = async (banned: boolean) => {
     if (!selectedUser || !account.email) return;
+    const trimmedReason = banReason.trim();
+    if (banned && !trimmedReason) {
+      const msg = t("adm_err_ban_reason");
+      setBanError(msg);
+      toast.error(msg);
+      return;
+    }
+    setBanError(null);
     setBusy(true);
     try {
       const res = await adminToggleUserBan({
         actorEmail: account.email,
         targetIdentifier: selectedUser.profileId,
         banned,
-        reason: banReason,
+        reason: banned ? trimmedReason : "",
       });
       setUsers((prev) => prev.map((u) => (u.userId === res.user.userId ? res.user : u)));
       setAudit((prev) => [res.audit, ...prev]);
@@ -630,40 +649,89 @@ function AdminPage() {
 
                   {selectedUser.isAdmin ? (
                     <p className="mt-2 text-xs text-muted-foreground">{t("adm_ban_protected")}</p>
+                  ) : selectedUser.banned ? (
+                    <>
+                      <div className="mt-3 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs">
+                        <div className="font-semibold uppercase tracking-wide text-destructive">
+                          {t("adm_ban_current_reason")}
+                        </div>
+                        <div className="mt-1 font-medium text-foreground">
+                          {selectedUser.banReason || t("banned_reason_fallback")}
+                        </div>
+                      </div>
+                      <div className="mt-3">
+                        <Button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleToggleBan(false)}
+                          className="w-full rounded-xl bg-accent font-bold text-accent-foreground hover:bg-accent/90"
+                        >
+                          {t("adm_unban_btn")}
+                        </Button>
+                      </div>
+                    </>
                   ) : (
                     <>
+                      <div className="mt-3">
+                        <span className="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          {t("adm_ban_presets_label")}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {BAN_REASON_PRESET_KEYS.map((key) => {
+                            const label = t(key);
+                            const active = banReason.trim() === label;
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                onClick={() => {
+                                  setBanReason(label);
+                                  setBanError(null);
+                                }}
+                                className={`rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors ${
+                                  active
+                                    ? "border-destructive bg-destructive/15 text-destructive"
+                                    : "border-border bg-background/40 text-muted-foreground hover:border-destructive/40 hover:text-foreground"
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                       <label className="mt-3 block">
                         <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                          {t("adm_ban_reason_label")}
+                          {t("adm_ban_reason_label")} <span className="text-destructive">*</span>
                         </span>
                         <input
+                          required
+                          aria-invalid={Boolean(banError)}
                           value={banReason}
-                          onChange={(e) => setBanReason(e.target.value)}
+                          onChange={(e) => {
+                            setBanReason(e.target.value);
+                            if (banError) setBanError(null);
+                          }}
                           placeholder={t("adm_ban_reason_ph")}
-                          className={inputClass}
+                          className={`${inputClass} ${banError ? "border-destructive focus:border-destructive" : ""}`}
                         />
                       </label>
+                      {banError ? (
+                        <div className="mt-2 flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                          <AlertCircle className="size-3.5 shrink-0" />
+                          <span>{banError}</span>
+                        </div>
+                      ) : null}
                       <div className="mt-3">
-                        {selectedUser.banned ? (
-                          <Button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void handleToggleBan(false)}
-                            className="w-full rounded-xl bg-accent font-bold text-accent-foreground hover:bg-accent/90"
-                          >
-                            {t("adm_unban_btn")}
-                          </Button>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            disabled={busy}
-                            onClick={() => void handleToggleBan(true)}
-                            className="w-full rounded-xl font-bold"
-                          >
-                            {t("adm_ban_btn").replace("{id}", selectedUser.profileId)}
-                          </Button>
-                        )}
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          disabled={busy}
+                          onClick={() => void handleToggleBan(true)}
+                          className="w-full rounded-xl font-bold"
+                        >
+                          {t("adm_ban_btn").replace("{id}", selectedUser.profileId)}
+                        </Button>
                       </div>
                     </>
                   )}

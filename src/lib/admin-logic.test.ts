@@ -155,11 +155,26 @@ describe("Profile ID & Admin Logic", () => {
     assert.equal(effectiveSubscription(sub, new Date("2026-06-08T00:00:00.000Z")).plan, "free");
   });
 
-  test("applyBanState toggles ban with reason and prevents banning admins", () => {
+  test("applyBanState requires a non-empty reason, toggles ban, and prevents banning admins", () => {
     const user = makeUser();
+    assert.throws(() =>
+      applyBanState(user, {
+        banned: true,
+        reason: "",
+        actorEmail: "maratmanukian3@gmail.com",
+      }),
+    );
+    assert.throws(() =>
+      applyBanState(user, {
+        banned: true,
+        reason: "   ",
+        actorEmail: "maratmanukian3@gmail.com",
+      }),
+    );
+
     const banned = applyBanState(user, {
       banned: true,
-      reason: "Нарушение правил",
+      reason: "  Нарушение правил  ",
       actorEmail: "maratmanukian3@gmail.com",
     });
     assert.equal(banned.user.banned, true);
@@ -178,6 +193,7 @@ describe("Profile ID & Admin Logic", () => {
     assert.throws(() =>
       applyBanState(adminUser, {
         banned: true,
+        reason: "Нарушение правил",
         actorEmail: "maratmanukian3@gmail.com",
       }),
     );

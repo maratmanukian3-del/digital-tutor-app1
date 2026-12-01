@@ -81,7 +81,7 @@ export function AuthDialog({
   initialMode?: "in" | "up";
 }) {
   const { t, settings } = useSettings();
-  const { account, signUp, signIn, resendVerification, markOnboarded } = useAccount();
+  const { account, onboardedReady, signUp, signIn, markOnboarded } = useAccount();
 
   const { profile, update, loaded } = useProfile();
   const navigate = useNavigate();
@@ -89,32 +89,40 @@ export function AuthDialog({
 
   const copy = resetCopy(settings.language);
   const [busy, setBusy] = useState(false);
-  const [resending, setResending] = useState(false);
-  const [message, setMessage] = useState("");
-  const [canResend, setCanResend] = useState(false);
   const [forgot, setForgot] = useState(false);
-  const [rememberedEmails, setRememberedEmails] = useState<string[]>(() => getRememberedEmails());
+  const [rememberedEmails, setRememberedEmails] = useState<string[]>([]);
   const [step, setStep] = useState<"auth" | "onboarding">(
-    account && !account.onboarded ? "onboarding" : "auth",
+    account && onboardedReady && !account.onboarded ? "onboarding" : "auth",
   );
-  const [mode, setMode] = useState<"in" | "up">(
-    initialMode ?? (account || getLastRememberedEmail() ? "in" : "up"),
-  );
+  const [mode, setMode] = useState<"in" | "up">(initialMode ?? (account ? "in" : "up"));
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState(() => account?.email || getLastRememberedEmail());
+  const [email, setEmail] = useState(() => account?.email || "");
   const [password, setPassword] = useState("");
   const [policy, setPolicy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const cloudConfigured = isSupabaseCloudConfigured();
+  const [cloudConfigured, setCloudConfigured] = useState(true);
 
-  // Automatically switch to onboarding step if an account is present but not onboarded yet
+  useEffect(() => {
+    setCloudConfigured(isSupabaseCloudConfigured());
+    const saved = getRememberedEmails();
+    setRememberedEmails(saved);
+    const last = getLastRememberedEmail();
+    if (!account && !initialMode && last) {
+      setMode("in");
+    }
+    if (!account?.email && last) {
+      setEmail((prev) => prev || last);
+    }
+  }, [account, initialMode]);
+
+  // Automatically switch to onboarding step only after profile onboarding status resolves to false
   const accountId = account?.id;
   const accountOnboarded = account?.onboarded;
   useEffect(() => {
-    if (accountId && !accountOnboarded) {
+    if (!busy && onboardedReady && accountId && !accountOnboarded) {
       setStep("onboarding");
     }
-  }, [accountId, accountOnboarded]);
+  }, [busy, onboardedReady, accountId, accountOnboarded]);
 
   const splitFullName = (name?: string) => {
     const parts = (name || "").trim().split(/\s+/);
@@ -171,7 +179,6 @@ export function AuthDialog({
 
   const submitAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    setMessage("");
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
@@ -193,13 +200,8 @@ export function AuthDialog({
     setBusy(true);
     try {
       if (mode === "up") {
-        const signedIn = await signUp(trimmedEmail, password);
+        await signUp(trimmedEmail, password);
         setError(null);
-        if (!signedIn) {
-          setMessage(copy.verify);
-          setCanResend(true);
-          return;
-        }
         setStep("onboarding");
       } else {
         const onboarded = await signIn(trimmedEmail, password);
@@ -211,34 +213,9 @@ export function AuthDialog({
         }
       }
     } catch (err: unknown) {
-      const errText = accountError(err, settings.language);
-      setError(errText);
-      const isUnconfirmed =
-        (err &&
-          typeof err === "object" &&
-          "code" in err &&
-          (err as { code: string }).code === "email_not_confirmed") ||
-        (errText && errText === copy.verify);
-      if (isUnconfirmed) {
-        setCanResend(true);
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleResend = async () => {
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail) return;
-    setResending(true);
-    setError(null);
-    try {
-      await resendVerification(trimmedEmail);
-      setMessage(t("auth_resent"));
-    } catch (err: unknown) {
       setError(accountError(err, settings.language));
     } finally {
-      setResending(false);
+      setBusy(false);
     }
   };
 
@@ -422,7 +399,6 @@ export function AuthDialog({
               setMode("in");
               setShowPassword(false);
               setError(null);
-              setMessage("");
             }}
             className={`rounded-lg px-3 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
               mode === "in"
@@ -440,7 +416,6 @@ export function AuthDialog({
               setMode("up");
               setShowPassword(false);
               setError(null);
-              setMessage("");
             }}
             className={`rounded-lg px-3 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
               mode === "up"
@@ -579,38 +554,6 @@ export function AuthDialog({
           </div>
         ) : null}
 
-        {message && (
-          <div className="space-y-2">
-            <p
-              role="status"
-              className="rounded-xl border border-accent/30 bg-accent/10 p-3 text-xs text-accent"
-            >
-              {message}
-            </p>
-            {canResend && (
-              <button
-                type="button"
-                disabled={resending}
-                onClick={handleResend}
-                className="w-full text-center text-xs font-semibold text-accent hover:underline disabled:opacity-50"
-              >
-                {resending ? t("auth_sending") : t("auth_resend_btn")}
-              </button>
-            )}
-          </div>
-        )}
-
-        {canResend && !message && (
-          <button
-            type="button"
-            disabled={resending}
-            onClick={handleResend}
-            className="w-full text-center text-xs font-semibold text-accent hover:underline disabled:opacity-50"
-          >
-            {resending ? t("auth_sending") : t("auth_resend_btn")}
-          </button>
-        )}
-
         <Button
           disabled={busy}
           type="submit"
@@ -636,7 +579,6 @@ export function AuthDialog({
           setMode(mode === "in" ? "up" : "in");
           setShowPassword(false);
           setError(null);
-          setMessage("");
         }}
         className="mt-4 w-full text-center text-xs text-muted-foreground hover:text-foreground"
       >

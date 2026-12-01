@@ -21,6 +21,7 @@ import { resetAccountCopy } from "@/lib/reset-account-copy";
 import { useSubscription } from "@/lib/subscription";
 import { useAccount } from "@/lib/account";
 import { useTutorData } from "@/lib/tutor-data";
+import { AppAndSyncSection } from "@/components/InstallAppTrigger";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -292,6 +293,8 @@ function SettingsPage() {
             ))}
           </div>
         </section>
+
+        <AppAndSyncSection />
 
         <section
           className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8"

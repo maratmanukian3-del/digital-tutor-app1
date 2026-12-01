@@ -334,6 +334,14 @@ export function applyPlanGrant(
   return { user, audit };
 }
 
+export function validateBanReason(reason?: string | null): string {
+  const trimmed = (reason ?? "").trim();
+  if (!trimmed) {
+    throw new Error("Ban reason is required");
+  }
+  return trimmed;
+}
+
 export function applyBanState(
   target: DirectoryUser,
   params: { banned: boolean; reason?: string; actorEmail: string; now?: Date },
@@ -343,7 +351,7 @@ export function applyBanState(
   }
   const now = params.now ?? new Date();
   const isoNow = now.toISOString();
-  const reason = params.banned ? (params.reason ?? "").trim() : "";
+  const reason = params.banned ? validateBanReason(params.reason) : "";
 
   const user: DirectoryUser = {
     ...target,
@@ -360,11 +368,7 @@ export function applyBanState(
     targetProfileId: target.profileId,
     targetEmail: target.email,
     action: params.banned ? "ban" : "unban",
-    detail: params.banned
-      ? reason
-        ? `Заблокирован (${reason})`
-        : "Заблокирован"
-      : "Разблокирован",
+    detail: params.banned ? `Заблокирован (${reason})` : "Разблокирован",
   };
 
   return { user, audit };

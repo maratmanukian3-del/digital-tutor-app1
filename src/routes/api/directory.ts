@@ -116,11 +116,15 @@ export const Route = createFileRoute("/api/directory")({
           }
 
           if (action === "ban" || action === "unban") {
+            const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+            if (action === "ban" && !reason) {
+              return json({ error: "Ban reason is required" }, 400);
+            }
             const result = await adminSetBan({
               actorEmail: actor.email,
               targetIdentifier,
               banned: action === "ban",
-              reason: typeof body.reason === "string" ? body.reason : "",
+              reason,
             });
             return json(result);
           }

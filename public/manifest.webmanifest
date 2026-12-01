@@ -1,12 +1,14 @@
 {
   "id": "/",
   "name": "Digital Tutor",
-  "short_name": "Digital Tutor",
+  "short_name": "DigitalTutor",
   "description": "Ученики, уроки и финансы репетитора",
   "lang": "ru",
-  "start_url": "/dashboard",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "prefer_related_applications": false,
   "theme_color": "#0a0a1a",
   "background_color": "#0a0a1a",
   "icons": [

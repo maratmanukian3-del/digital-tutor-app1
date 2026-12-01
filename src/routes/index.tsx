@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { AuthDialog } from "@/components/AuthDialog";
+import { InstallAppTrigger } from "@/components/InstallAppTrigger";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { SEO } from "@/components/SEO";
 import { useAccount } from "@/lib/account";
@@ -128,7 +129,7 @@ function Index() {
   const [authOpen, setAuthOpen] = useState(Boolean(signup));
   const [authMode, setAuthMode] = useState<"in" | "up">("up");
   const [showLanding, setShowLanding] = useState(false);
-  const { account, ready, unlocked } = useAccount();
+  const { account, ready, unlocked, onboardedReady } = useAccount();
   const { recovery } = useAuth();
   const navigate = useNavigate();
   const [returning, setReturning] = useState<boolean | null>(null);
@@ -148,7 +149,7 @@ function Index() {
     askPassword: settings.askPassword,
     unlocked,
   });
-  const needsOnboarding = Boolean(account && !account.onboarded && !recovery);
+  const needsOnboarding = Boolean(account && onboardedReady && !account.onboarded && !recovery);
   const canRevealLanding = canRevealLandingOnEntry({ entry, signedIn: Boolean(account) });
   const renderLanding = shouldRenderLanding({
     entry,
@@ -165,10 +166,10 @@ function Index() {
       void navigate({ to: "/reset-password", replace: true });
       return;
     }
-    if (entry === "dashboard" && !authOpen && !needsOnboarding) {
+    if (entry === "dashboard" && !authOpen && onboardedReady && !needsOnboarding) {
       void navigate({ to: "/dashboard", replace: true });
     }
-  }, [entry, authOpen, needsOnboarding, recovery, navigate]);
+  }, [entry, authOpen, onboardedReady, needsOnboarding, recovery, navigate]);
 
   const openAuth = (mode: "in" | "up") => {
     setAuthMode(mode);
@@ -203,7 +204,7 @@ function Index() {
             </div>
           </div>
         ) : null}
-        {entry === "signin" || authOpen ? (
+        {entry === "signin" || authOpen || (Boolean(account) && !onboardedReady) ? (
           <AuthDialog
             initialMode={authOpen && !account ? authMode : "in"}
             onClose={() => {
@@ -288,13 +289,16 @@ function Index() {
             className="animate-rise mt-8 flex w-full flex-col items-center gap-3 sm:mt-12 sm:w-auto sm:gap-4"
             style={{ animationDelay: "0.2s", animationDuration: "0.8s" }}
           >
-            <button
-              onClick={() => openAuth("up")}
-              className="group relative inline-flex w-full max-w-xs items-center justify-center overflow-hidden rounded-xl bg-accent px-8 py-4 text-sm font-bold tracking-wide text-accent-foreground transition-transform active:scale-95 sm:w-auto sm:px-10"
-            >
-              <span className="relative z-10">{t("landing_hero_cta")}</span>
-              <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-foreground/10 to-transparent transition-transform duration-500 group-hover:translate-x-full" />
-            </button>
+            <div className="flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:justify-center">
+              <button
+                onClick={() => openAuth("up")}
+                className="group relative inline-flex w-full max-w-xs items-center justify-center overflow-hidden rounded-xl bg-accent px-8 py-4 text-sm font-bold tracking-wide text-accent-foreground transition-transform active:scale-95 sm:w-auto sm:px-10"
+              >
+                <span className="relative z-10">{t("landing_hero_cta")}</span>
+                <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-foreground/10 to-transparent transition-transform duration-500 group-hover:translate-x-full" />
+              </button>
+              <InstallAppTrigger variant="landing" />
+            </div>
             <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">
               {t("landing_hero_free_note")}
             </span>
@@ -391,7 +395,7 @@ function Index() {
                 <p className="mt-1 text-sm text-muted-foreground">{plan.tagline}</p>
                 <div className="mt-6 flex items-end gap-2">
                   <span className="font-display text-3xl font-extrabold">
-                    {plan.month.toLocaleString()} ₴
+                    {plan.month.toLocaleString("en-US")} ₴
                   </span>
                   <span className="pb-1 text-xs font-semibold uppercase tracking-wider text-accent">
                     {pricing.perMonth}

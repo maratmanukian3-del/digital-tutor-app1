@@ -297,6 +297,11 @@ export async function adminToggleUserBan(params: {
   banned: boolean;
   reason?: string;
 }): Promise<{ user: DirectoryUser; audit: AdminAuditEntry }> {
+  const trimmedReason = (params.reason ?? "").trim();
+  if (params.banned && !trimmedReason) {
+    throw new Error("Ban reason is required");
+  }
+
   const headers = await buildDirectoryHeaders({
     "content-type": "application/json",
     "x-actor-email": params.actorEmail,
@@ -307,7 +312,7 @@ export async function adminToggleUserBan(params: {
     body: JSON.stringify({
       action: params.banned ? "ban" : "unban",
       targetIdentifier: params.targetIdentifier,
-      reason: params.reason ?? "",
+      reason: trimmedReason,
     }),
   });
 
@@ -317,6 +322,11 @@ export async function adminToggleUserBan(params: {
     writeLocalAudit([data.audit, ...readLocalAudit()]);
     emitDirectoryUpdated();
     return data;
+  }
+
+  if (res.status === 400 || res.status === 403 || res.status === 409) {
+    const errPayload = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(errPayload.error || "Action failed");
   }
 
   const dir = readLocalDirectory();
@@ -333,7 +343,7 @@ export async function adminToggleUserBan(params: {
   }
   const result = applyBanState(target, {
     banned: params.banned,
-    reason: params.reason,
+    reason: trimmedReason,
     actorEmail: params.actorEmail,
   });
   upsertLocalUser(result.user);

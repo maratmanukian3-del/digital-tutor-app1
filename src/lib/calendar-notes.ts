@@ -23,12 +23,15 @@ function enqueueRemoteSave(userId: string, notes: Record<string, string>) {
     .catch(() => undefined)
     .then(async () => {
       try {
-        await supabase.from("user_data").upsert({
-          user_id: userId,
-          key: CALENDAR_NOTES_STORAGE_KEY,
-          value: json,
-          updated_at: new Date().toISOString(),
-        });
+        await supabase.from("user_data").upsert(
+          {
+            user_id: userId,
+            key: CALENDAR_NOTES_STORAGE_KEY,
+            value: json,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,key" },
+        );
       } catch {
         /* ignore offline errors */
       }
@@ -55,14 +58,21 @@ export async function syncCalendarNotesFromCloud(
   if (!userId) return local;
   const startVersion = mutationVersion;
   try {
+    await writeQueue.catch(() => undefined);
+    if (mutationVersion !== startVersion) return loadCalendarNotes(userId);
     const { data, error } = await supabase
       .from("user_data")
       .select("value")
       .eq("user_id", userId)
       .eq("key", CALENDAR_NOTES_STORAGE_KEY)
       .maybeSingle();
-    if (error || !data || mutationVersion !== startVersion) return loadCalendarNotes(userId);
-    const remote = normalizeNotesMap((data as { value: Json }).value);
+    if (error || mutationVersion !== startVersion) return loadCalendarNotes(userId);
+    const remote = data ? normalizeNotesMap((data as { value: Json }).value) : {};
+    if (Object.keys(remote).length === 0 && Object.keys(local).length > 0) {
+      enqueueRemoteSave(userId, local);
+      return local;
+    }
+    if (!data) return local;
     if (typeof window !== "undefined") {
       try {
         window.localStorage.setItem(

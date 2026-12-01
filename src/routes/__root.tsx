@@ -25,6 +25,7 @@ import { AppNav } from "../components/AppNav";
 import { AuthDialog } from "../components/AuthDialog";
 import { SubscriptionGrantModal } from "../components/SubscriptionGrantModal";
 import { configureSupabaseRuntime } from "../integrations/supabase/client";
+import { configureApkRuntime } from "../lib/pwa-install";
 
 function NotFoundComponent() {
   return (
@@ -86,7 +87,7 @@ function ErrorComponent({ error, reset }: import("@tanstack/react-router").Error
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   loader: () => {
     if (typeof process === "undefined") {
-      return { url: "", key: "" };
+      return { url: "", key: "", apkUrl: "" };
     }
     return {
       url: process.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"] || "",
@@ -94,6 +95,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ||
         process.env["SUPABASE_PUBLISHABLE_KEY"] ||
         "",
+      apkUrl: process.env["VITE_APK_DOWNLOAD_URL"] || process.env["APK_DOWNLOAD_URL"] || "",
     };
   },
   head: () => ({
@@ -168,8 +170,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootShell({ children }: { children: ReactNode }) {
   const publicEnv = Route.useLoaderData();
   configureSupabaseRuntime(publicEnv);
+  configureApkRuntime(publicEnv?.apkUrl);
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
@@ -193,7 +196,15 @@ function SuspendedScreen() {
         </div>
         <h1 className="mt-4 font-display text-2xl font-extrabold">{t("banned_title")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("banned_sub")}</p>
-        <div className="mt-4 rounded-xl border border-border/70 bg-background/60 p-3 text-left text-xs">
+        <div className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-3.5 text-left text-xs">
+          <div className="font-semibold uppercase tracking-wide text-destructive">
+            {t("banned_reason_label")}
+          </div>
+          <div className="mt-1 text-sm font-semibold text-foreground">
+            {account.banReason || t("banned_reason_fallback")}
+          </div>
+        </div>
+        <div className="mt-3 rounded-xl border border-border/70 bg-background/60 p-3 text-left text-xs">
           <div>
             <span className="text-muted-foreground">Email: </span>
             <span className="font-semibold">{account.email}</span>
@@ -202,12 +213,6 @@ function SuspendedScreen() {
             <span className="text-muted-foreground">{t("profile_id_label")}: </span>
             <span className="font-mono font-bold">{account.profileId}</span>
           </div>
-          {account.banReason ? (
-            <div className="mt-1">
-              <span className="text-muted-foreground">{t("banned_reason_label")}: </span>
-              <span className="font-semibold text-destructive">{account.banReason}</span>
-            </div>
-          ) : null}
         </div>
         <button
           type="button"
@@ -227,7 +232,7 @@ function RootContent() {
   });
   const navigate = useNavigate();
   const { recovery } = useAuth();
-  const { account, ready, unlocked } = useAccount();
+  const { account, ready, unlocked, onboardedReady } = useAccount();
   const { settings } = useSettings();
 
   useEffect(() => {
@@ -272,7 +277,7 @@ function RootContent() {
       <main key={pathname} className={showNav ? "animate-page-enter" : undefined}>
         <Outlet />
       </main>
-      {ready && account?.onboarded && showNav ? <SubscriptionGrantModal /> : null}
+      {ready && onboardedReady && account?.onboarded && showNav ? <SubscriptionGrantModal /> : null}
       <NotificationsRunner />
       <Toaster />
     </>
@@ -283,6 +288,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const publicEnv = Route.useLoaderData();
   configureSupabaseRuntime(publicEnv);
+  configureApkRuntime(publicEnv?.apkUrl);
   const pathname = useRouterState({
     select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname,
   });
@@ -339,13 +345,14 @@ function AccessGate({ appRoute }: { appRoute: boolean }) {
 
 /** Открывает диалог заполнения профиля, если пользователь авторизован, но ещё не заполнил данные */
 function OnboardingGate() {
-  const { account, ready } = useAccount();
+  const { account, ready, onboardedReady } = useAccount();
   const { recovery } = useAuth();
   const pathname = useRouterState({
     select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname,
   });
   if (
     !ready ||
+    !onboardedReady ||
     !account ||
     recovery ||
     account.onboarded ||

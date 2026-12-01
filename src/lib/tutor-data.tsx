@@ -12,8 +12,14 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useAuth } from "./auth";
 import { useSettings } from "./app-settings";
-import { clearCalendarNotes } from "./calendar-notes";
+import {
+  findLegacyBrowserData,
+  mergeStudentLists,
+  shouldPushLocalOverRemote,
+} from "./browser-migration";
+import { clearCalendarNotes, syncCalendarNotesFromCloud } from "./calendar-notes";
 import { accountCacheKey } from "./cloud-state-values";
+import { CLOUD_SYNC_REQUEST_EVENT, notifyCloudSynced } from "./sync-events";
 import { useSubscription } from "./subscription";
 import type { StudentFile } from "./file-storage";
 
@@ -1304,6 +1310,7 @@ type Ctx = {
   clearAllFinances: () => void;
   clearAllStudents: () => void;
   seedDemoStudents: () => void;
+  syncNow: () => Promise<boolean>;
   /** Уроки на сегодня */
   lessons: ScheduledStudent[];
   todayExceptions: LessonException[];
@@ -1321,23 +1328,145 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
   const { studentLimit } = useSubscription();
   const [now, setNow] = useState(() => new Date());
   const userId = user?.id ?? null;
+  const userEmail = user?.email ?? null;
   const scopedKey = studentsStorageKey(userId);
   const scopedKeyRef = useRef(scopedKey);
   const userIdRef = useRef<string | null>(userId);
   const pendingWriteRef = useRef<Promise<void>>(Promise.resolve());
   const mutationVersionRef = useRef(0);
+  const studentsRef = useRef<Student[]>(students);
+  studentsRef.current = students;
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(id);
   }, []);
 
+  const pushStudentsToCloud = useCallback((id: string, list: Student[]) => {
+    const json = JSON.parse(JSON.stringify(list)) as Json;
+    pendingWriteRef.current = pendingWriteRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        try {
+          const { error } = await supabase.from("user_data").upsert(
+            {
+              user_id: id,
+              key: STORAGE_KEY,
+              value: json,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "user_id,key" },
+          );
+          if (!error) {
+            notifyCloudSynced(STORAGE_KEY);
+          }
+        } catch {
+          /* ignore offline write error */
+        }
+      });
+    return pendingWriteRef.current;
+  }, []);
+
+  const syncFromCloud = useCallback(async (): Promise<boolean> => {
+    const activeId = userIdRef.current;
+    const activeKey = scopedKeyRef.current;
+    if (!activeId) return false;
+    const startVersion = mutationVersionRef.current;
+    try {
+      await pendingWriteRef.current.catch(() => undefined);
+      if (userIdRef.current !== activeId || mutationVersionRef.current !== startVersion) {
+        return false;
+      }
+
+      const { data, error } = await supabase
+        .from("user_data")
+        .select("value")
+        .eq("user_id", activeId)
+        .eq("key", STORAGE_KEY)
+        .maybeSingle();
+
+      if (userIdRef.current !== activeId || mutationVersionRef.current !== startVersion) {
+        return false;
+      }
+      if (error) return false;
+
+      const migratedFlagKey = `digital-tutor.migrated-students.${activeId}`;
+      const alreadyMigrated = window.localStorage.getItem(migratedFlagKey) === "true";
+      const legacy = !alreadyMigrated
+        ? findLegacyBrowserData(window.localStorage, userEmail, activeId)
+        : null;
+
+      const remoteVal = data ? (data as { value: Json }).value : null;
+      const currentLocal = studentsRef.current;
+
+      if (shouldPushLocalOverRemote(currentLocal, remoteVal)) {
+        const mergedLocal = legacy?.students.length
+          ? mergeStudentLists(currentLocal, legacy.students)
+          : currentLocal;
+        if (mergedLocal.length !== currentLocal.length) {
+          setStudents(mergedLocal);
+          try {
+            window.localStorage.setItem(activeKey, JSON.stringify(mergedLocal));
+          } catch {
+            /* ignore */
+          }
+        }
+        if (legacy) {
+          try {
+            window.localStorage.setItem(migratedFlagKey, "true");
+          } catch {
+            /* ignore */
+          }
+        }
+        await pushStudentsToCloud(activeId, mergedLocal);
+        void syncCalendarNotesFromCloud(activeId);
+        return true;
+      }
+
+      if (Array.isArray(remoteVal)) {
+        const hydratedRemote = loadScopedStudents(JSON.stringify(remoteVal), iso(new Date()));
+        const nextStudents = legacy?.students.length
+          ? mergeStudentLists(hydratedRemote, legacy.students)
+          : hydratedRemote;
+        setStudents(nextStudents);
+        try {
+          window.localStorage.setItem(activeKey, JSON.stringify(nextStudents));
+          if (legacy) window.localStorage.setItem(migratedFlagKey, "true");
+        } catch {
+          /* ignore */
+        }
+        if (legacy?.students.length && nextStudents.length > hydratedRemote.length) {
+          await pushStudentsToCloud(activeId, nextStudents);
+        } else {
+          notifyCloudSynced(STORAGE_KEY);
+        }
+        void syncCalendarNotesFromCloud(activeId);
+        return true;
+      }
+
+      if (legacy?.students.length) {
+        setStudents(legacy.students);
+        try {
+          window.localStorage.setItem(activeKey, JSON.stringify(legacy.students));
+          window.localStorage.setItem(migratedFlagKey, "true");
+        } catch {
+          /* ignore */
+        }
+        await pushStudentsToCloud(activeId, legacy.students);
+      }
+
+      void syncCalendarNotesFromCloud(activeId);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [userEmail, pushStudentsToCloud]);
+
   useEffect(() => {
     if (authLoading) return;
     let active = true;
     scopedKeyRef.current = scopedKey;
     userIdRef.current = userId;
-    const startVersion = mutationVersionRef.current;
 
     // Remove legacy unscoped keys so prior accounts never leak into scoped caches
     try {
@@ -1357,72 +1486,63 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
     try {
       const raw = window.localStorage.getItem(scopedKey);
       localStudents = loadScopedStudents(raw, iso(new Date()));
+      const migratedFlagKey = `digital-tutor.migrated-students.${userId}`;
+      if (localStudents.length === 0 && window.localStorage.getItem(migratedFlagKey) !== "true") {
+        const legacy = findLegacyBrowserData(window.localStorage, userEmail, userId);
+        if (legacy?.students.length) {
+          localStudents = loadScopedStudents(JSON.stringify(legacy.students), iso(new Date()));
+        }
+      }
     } catch {
       localStudents = DEFAULT_STUDENTS;
     }
     setStudents(localStudents);
+    studentsRef.current = localStudents;
 
-    void (async () => {
-      try {
-        const { data, error } = await supabase
-          .from("user_data")
-          .select("value")
-          .eq("user_id", userId)
-          .eq("key", STORAGE_KEY)
-          .maybeSingle();
-        if (
-          !active ||
-          userIdRef.current !== userId ||
-          mutationVersionRef.current !== startVersion
-        ) {
-          return;
-        }
-        if (error || !data) return;
-        const remoteVal = (data as { value: Json }).value;
-        if (!Array.isArray(remoteVal)) return;
-        const hydrated = loadScopedStudents(JSON.stringify(remoteVal), iso(new Date()));
-        setStudents(hydrated);
-        try {
-          window.localStorage.setItem(scopedKey, JSON.stringify(hydrated));
-        } catch {
-          /* ignore */
-        }
-      } catch {
-        /* keep local cache when offline */
-      }
-    })();
+    void syncFromCloud();
+
+    const onFocusOrVisible = () => {
+      if (!active || document.visibilityState === "hidden") return;
+      void syncFromCloud();
+    };
+    const onOnline = () => {
+      if (!active) return;
+      void syncFromCloud();
+    };
+    const onSyncReq = () => {
+      if (!active) return;
+      void syncFromCloud();
+    };
+
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+    window.addEventListener("online", onOnline);
+    window.addEventListener(CLOUD_SYNC_REQUEST_EVENT, onSyncReq);
 
     return () => {
       active = false;
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener(CLOUD_SYNC_REQUEST_EVENT, onSyncReq);
     };
-  }, [authLoading, userId, scopedKey]);
+  }, [authLoading, userId, userEmail, scopedKey, syncFromCloud]);
 
-  const persist = useCallback((next: Student[]) => {
-    const id = userIdRef.current;
-    if (!id) return next;
-    mutationVersionRef.current += 1;
-    try {
-      window.localStorage.setItem(scopedKeyRef.current, JSON.stringify(next));
-    } catch {
-      /* ignore */
-    }
-    const json = JSON.parse(JSON.stringify(next)) as Json;
-    pendingWriteRef.current = pendingWriteRef.current
-      .catch(() => undefined)
-      .then(async () => {
-        try {
-          await supabase.from("user_data").upsert({
-            user_id: id,
-            key: STORAGE_KEY,
-            value: json,
-            updated_at: new Date().toISOString(),
-          });
-        } catch {
-          /* ignore offline write error */
-        }
-      });
-    return next;
-  }, []);
+  const persist = useCallback(
+    (next: Student[]) => {
+      const id = userIdRef.current;
+      if (!id) return next;
+      mutationVersionRef.current += 1;
+      try {
+        window.localStorage.setItem(scopedKeyRef.current, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      void pushStudentsToCloud(id, next);
+      return next;
+    },
+    [pushStudentsToCloud],
+  );
 
   const updateStudent = useCallback(
     (id: string, patch: Partial<Student>) => {
@@ -1667,6 +1787,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
       clearAllFinances,
       clearAllStudents,
       seedDemoStudents,
+      syncNow: syncFromCloud,
       lessons,
       todayExceptions,
       income: {
@@ -1708,6 +1829,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
     clearAllFinances,
     clearAllStudents,
     seedDemoStudents,
+    syncFromCloud,
   ]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
