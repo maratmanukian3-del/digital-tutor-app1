@@ -178,6 +178,448 @@ export const LANDING_FAQ_COPY: Record<Language, { title: string; subtitle: strin
   },
 };
 
+export type InternalRouteKey =
+  | "dashboard"
+  | "students"
+  | "finances"
+  | "schedule"
+  | "calendar"
+  | "profile"
+  | "settings"
+  | "admin"
+  | "u"
+  | "auth"
+  | "resetPassword"
+  | "terms"
+  | "privacy"
+  | "refund";
+
+export const ROUTE_SEO: Record<
+  InternalRouteKey,
+  Record<Language, { title: string; description: string }>
+> = {
+  dashboard: {
+    ru: {
+      title: "Кабинет репетитора — Digital Tutor",
+      description: "Расписание на сегодня и статистика дохода репетитора.",
+    },
+    uk: {
+      title: "Кабінет репетитора — Digital Tutor",
+      description: "Розклад на сьогодні та статистика доходу репетитора.",
+    },
+    en: {
+      title: "Tutor Dashboard — Digital Tutor",
+      description: "Today's lessons and tutoring income overview.",
+    },
+    zh: {
+      title: "教师工作台 — Digital Tutor",
+      description: "今日课程安排与教学收入统计。",
+    },
+    fr: {
+      title: "Tableau de bord — Digital Tutor",
+      description: "Cours du jour et suivi des revenus du professeur.",
+    },
+    es: {
+      title: "Panel del tutor — Digital Tutor",
+      description: "Clases de hoy y resumen de ingresos.",
+    },
+    de: {
+      title: "Tutor-Übersicht — Digital Tutor",
+      description: "Heutige Stunden und Einnahmenübersicht.",
+    },
+  },
+  students: {
+    ru: {
+      title: "Ученики и задания — Digital Tutor",
+      description: "Карточки учеников, расписание и домашние задания.",
+    },
+    uk: {
+      title: "Учні та завдання — Digital Tutor",
+      description: "Картки учнів, розклад і домашні завдання.",
+    },
+    en: {
+      title: "Students & Homework — Digital Tutor",
+      description: "Student records, lesson rates, and homework status.",
+    },
+    zh: {
+      title: "学生与作业 — Digital Tutor",
+      description: "学生档案、课时费与作业进度管理。",
+    },
+    fr: {
+      title: "Élèves et devoirs — Digital Tutor",
+      description: "Fiches élèves, tarifs et suivi des devoirs.",
+    },
+    es: {
+      title: "Alumnos y tareas — Digital Tutor",
+      description: "Fichas de alumnos, tarifas y estado de tareas.",
+    },
+    de: {
+      title: "Schüler & Aufgaben — Digital Tutor",
+      description: "Schülerkarten, Stundensätze und Hausaufgaben.",
+    },
+  },
+  finances: {
+    ru: {
+      title: "Финансы репетитора — Digital Tutor",
+      description: "Оплаты учеников, долги и финансовые отчёты.",
+    },
+    uk: {
+      title: "Фінанси репетитора — Digital Tutor",
+      description: "Оплати учнів, борги й фінансові звіти.",
+    },
+    en: {
+      title: "Finances — Digital Tutor",
+      description: "Student payments, balances, and income reports.",
+    },
+    zh: {
+      title: "财务管理 — Digital Tutor",
+      description: "学生付款记录、欠款与财务报表。",
+    },
+    fr: {
+      title: "Finances — Digital Tutor",
+      description: "Paiements des élèves, soldes et rapports financiers.",
+    },
+    es: {
+      title: "Finanzas — Digital Tutor",
+      description: "Pagos de alumnos, saldos e informes financieros.",
+    },
+    de: {
+      title: "Finanzen — Digital Tutor",
+      description: "Schülerzahlungen, offene Beträge und Finanzberichte.",
+    },
+  },
+  schedule: {
+    ru: {
+      title: "Расписание уроков — Digital Tutor",
+      description: "Недельное и месячное расписание занятий.",
+    },
+    uk: {
+      title: "Розклад занять — Digital Tutor",
+      description: "Тижневий і місячний розклад занять.",
+    },
+    en: {
+      title: "Lesson Schedule — Digital Tutor",
+      description: "Weekly and monthly teaching schedule and workload.",
+    },
+    zh: {
+      title: "课程表 — Digital Tutor",
+      description: "按周与按月的教学安排与课时负载。",
+    },
+    fr: {
+      title: "Emploi du temps — Digital Tutor",
+      description: "Planning hebdomadaire et mensuel des cours.",
+    },
+    es: {
+      title: "Horario de clases — Digital Tutor",
+      description: "Agenda semanal y mensual de clases.",
+    },
+    de: {
+      title: "Stundenplan — Digital Tutor",
+      description: "Wöchentlicher und monatlicher Unterrichtsplan.",
+    },
+  },
+  calendar: {
+    ru: {
+      title: "Календарь заметок — Digital Tutor",
+      description: "Календарь занятий и заметок на каждый день.",
+    },
+    uk: {
+      title: "Календар нотаток — Digital Tutor",
+      description: "Календар занять і нотаток на кожен день.",
+    },
+    en: {
+      title: "Calendar & Notes — Digital Tutor",
+      description: "Yearly calendar with daily lesson notes and plans.",
+    },
+    zh: {
+      title: "日历笔记 — Digital Tutor",
+      description: "按天记录教学计划与课程备注。",
+    },
+    fr: {
+      title: "Calendrier et notes — Digital Tutor",
+      description: "Calendrier annuel avec notes de cours quotidiennes.",
+    },
+    es: {
+      title: "Calendario y notas — Digital Tutor",
+      description: "Calendario anual con notas diarias de clase.",
+    },
+    de: {
+      title: "Kalender & Notizen — Digital Tutor",
+      description: "Jahreskalender mit täglichen Unterrichtsnotizen.",
+    },
+  },
+  profile: {
+    ru: {
+      title: "Профиль репетитора — Digital Tutor",
+      description: "Личные данные, контакты и публичная страница.",
+    },
+    uk: {
+      title: "Профіль репетитора — Digital Tutor",
+      description: "Особисті дані, контакти й публічна сторінка.",
+    },
+    en: {
+      title: "Tutor Profile — Digital Tutor",
+      description: "Personal details, contacts, and public tutor page.",
+    },
+    zh: {
+      title: "教师资料 — Digital Tutor",
+      description: "个人信息、联系方式与公开名片页。",
+    },
+    fr: {
+      title: "Profil du professeur — Digital Tutor",
+      description: "Informations personnelles, contacts et page publique.",
+    },
+    es: {
+      title: "Perfil del tutor — Digital Tutor",
+      description: "Datos personales, contacto y página pública.",
+    },
+    de: {
+      title: "Tutorprofil — Digital Tutor",
+      description: "Persönliche Angaben, Kontakte und öffentliche Seite.",
+    },
+  },
+  settings: {
+    ru: {
+      title: "Настройки — Digital Tutor",
+      description: "Язык, тема, валюта, уведомления и управление аккаунтом.",
+    },
+    uk: {
+      title: "Налаштування — Digital Tutor",
+      description: "Мова, тема, валюта, сповіщення й керування акаунтом.",
+    },
+    en: {
+      title: "Settings — Digital Tutor",
+      description: "Language, theme, currency, alerts, and account controls.",
+    },
+    zh: {
+      title: "设置 — Digital Tutor",
+      description: "语言、主题、货币、通知与账号管理。",
+    },
+    fr: {
+      title: "Paramètres — Digital Tutor",
+      description: "Langue, thème, devise, notifications et gestion du compte.",
+    },
+    es: {
+      title: "Configuración — Digital Tutor",
+      description: "Idioma, tema, moneda, avisos y gestión de cuenta.",
+    },
+    de: {
+      title: "Einstellungen — Digital Tutor",
+      description: "Sprache, Design, Währung, Hinweise und Kontoverwaltung.",
+    },
+  },
+  admin: {
+    ru: {
+      title: "Админ-панель — Digital Tutor",
+      description: "Управление пользователями, тарифами и блокировками.",
+    },
+    uk: {
+      title: "Адмін-панель — Digital Tutor",
+      description: "Керування користувачами, тарифами та блокуваннями.",
+    },
+    en: {
+      title: "Admin Panel — Digital Tutor",
+      description: "User directory, subscription grants, and moderation.",
+    },
+    zh: {
+      title: "管理后台 — Digital Tutor",
+      description: "用户目录、订阅授权与账号审核管理。",
+    },
+    fr: {
+      title: "Administration — Digital Tutor",
+      description: "Gestion des utilisateurs, forfaits et modération.",
+    },
+    es: {
+      title: "Panel de administración — Digital Tutor",
+      description: "Gestión de usuarios, planes y moderación.",
+    },
+    de: {
+      title: "Admin-Bereich — Digital Tutor",
+      description: "Nutzerverwaltung, Tarifvergabe und Moderation.",
+    },
+  },
+  u: {
+    ru: {
+      title: "Публичный профиль репетитора — Digital Tutor",
+      description: "Открытая карточка репетитора: предмет, опыт и контакты.",
+    },
+    uk: {
+      title: "Публічний профіль репетитора — Digital Tutor",
+      description: "Відкрита картка репетитора: предмет, досвід і контакти.",
+    },
+    en: {
+      title: "Tutor Public Profile — Digital Tutor",
+      description: "Public tutor card with subject, experience, and contact links.",
+    },
+    zh: {
+      title: "教师公开主页 — Digital Tutor",
+      description: "教师公开名片：科目、教学经验与联系方式。",
+    },
+    fr: {
+      title: "Profil public du professeur — Digital Tutor",
+      description: "Fiche publique du professeur : matière, expérience et contact.",
+    },
+    es: {
+      title: "Perfil público del tutor — Digital Tutor",
+      description: "Ficha pública del tutor: materia, experiencia y contacto.",
+    },
+    de: {
+      title: "Öffentliches Tutorprofil — Digital Tutor",
+      description: "Öffentliches Profil mit Fach, Erfahrung und Kontakt.",
+    },
+  },
+  auth: {
+    ru: {
+      title: "Вход и регистрация — Digital Tutor",
+      description: "Войдите в кабинет репетитора или создайте аккаунт.",
+    },
+    uk: {
+      title: "Вхід і реєстрація — Digital Tutor",
+      description: "Увійдіть у кабінет репетитора або створіть акаунт.",
+    },
+    en: {
+      title: "Sign in — Digital Tutor",
+      description: "Sign in to your tutor workspace or create an account.",
+    },
+    zh: {
+      title: "登录与注册 — Digital Tutor",
+      description: "登录您的教师工作台或创建新账号。",
+    },
+    fr: {
+      title: "Connexion — Digital Tutor",
+      description: "Connectez-vous à votre espace professeur ou créez un compte.",
+    },
+    es: {
+      title: "Iniciar sesión — Digital Tutor",
+      description: "Accede a tu espacio de tutor o crea una cuenta.",
+    },
+    de: {
+      title: "Anmelden — Digital Tutor",
+      description: "Melden Sie sich im Tutor-Arbeitsbereich an oder registrieren Sie sich.",
+    },
+  },
+  resetPassword: {
+    ru: {
+      title: "Восстановление пароля — Digital Tutor",
+      description: "Смена пароля аккаунта Digital Tutor.",
+    },
+    uk: {
+      title: "Відновлення пароля — Digital Tutor",
+      description: "Зміна пароля акаунта Digital Tutor.",
+    },
+    en: {
+      title: "Reset Password — Digital Tutor",
+      description: "Set a new password for your Digital Tutor account.",
+    },
+    zh: {
+      title: "重置密码 — Digital Tutor",
+      description: "为您的 Digital Tutor 账号设置新密码。",
+    },
+    fr: {
+      title: "Réinitialiser le mot de passe — Digital Tutor",
+      description: "Définissez un nouveau mot de passe pour votre compte.",
+    },
+    es: {
+      title: "Restablecer contraseña — Digital Tutor",
+      description: "Establece una nueva contraseña para tu cuenta.",
+    },
+    de: {
+      title: "Passwort zurücksetzen — Digital Tutor",
+      description: "Neues Passwort für Ihr Digital Tutor-Konto festlegen.",
+    },
+  },
+  terms: {
+    ru: {
+      title: "Условия использования — Digital Tutor",
+      description: "Правила использования сервиса Digital Tutor и подписок.",
+    },
+    uk: {
+      title: "Умови використання — Digital Tutor",
+      description: "Правила користування сервісом Digital Tutor і підписками.",
+    },
+    en: {
+      title: "Terms of Use — Digital Tutor",
+      description: "Terms of service and subscription rules for Digital Tutor.",
+    },
+    zh: {
+      title: "使用条款 — Digital Tutor",
+      description: "Digital Tutor 服务条款与订阅规则。",
+    },
+    fr: {
+      title: "Conditions d'utilisation — Digital Tutor",
+      description: "Conditions générales d'utilisation et d'abonnement.",
+    },
+    es: {
+      title: "Términos de uso — Digital Tutor",
+      description: "Condiciones de servicio y suscripción de Digital Tutor.",
+    },
+    de: {
+      title: "Nutzungsbedingungen — Digital Tutor",
+      description: "Nutzungsbedingungen und Abonnementregeln für Digital Tutor.",
+    },
+  },
+  privacy: {
+    ru: {
+      title: "Политика конфиденциальности — Digital Tutor",
+      description: "Как Digital Tutor хранит, защищает и удаляет данные.",
+    },
+    uk: {
+      title: "Політика конфіденційності — Digital Tutor",
+      description: "Як Digital Tutor зберігає, захищає та видаляє дані.",
+    },
+    en: {
+      title: "Privacy Policy — Digital Tutor",
+      description: "How Digital Tutor handles, protects, and deletes account data.",
+    },
+    zh: {
+      title: "隐私政策 — Digital Tutor",
+      description: "Digital Tutor 如何处理、保护和删除账号数据。",
+    },
+    fr: {
+      title: "Politique de confidentialité — Digital Tutor",
+      description: "Comment Digital Tutor traite, protège et supprime vos données.",
+    },
+    es: {
+      title: "Política de privacidad — Digital Tutor",
+      description: "Cómo Digital Tutor protege y elimina los datos de tu cuenta.",
+    },
+    de: {
+      title: "Datenschutzerklärung — Digital Tutor",
+      description: "Wie Digital Tutor Kontodaten schützt und löscht.",
+    },
+  },
+  refund: {
+    ru: {
+      title: "Возврат и отмена подписки — Digital Tutor",
+      description: "Условия отмены подписки и возврата платежей в Digital Tutor.",
+    },
+    uk: {
+      title: "Повернення та скасування — Digital Tutor",
+      description: "Умови скасування підписки та повернення коштів.",
+    },
+    en: {
+      title: "Refund & Cancellation Policy — Digital Tutor",
+      description: "Subscription cancellation and 14-day refund policy.",
+    },
+    zh: {
+      title: "退款与取消政策 — Digital Tutor",
+      description: "Digital Tutor 订阅取消与 14 天退款说明。",
+    },
+    fr: {
+      title: "Remboursement et annulation — Digital Tutor",
+      description: "Règles d'annulation d'abonnement et de remboursement.",
+    },
+    es: {
+      title: "Reembolsos y cancelación — Digital Tutor",
+      description: "Política de cancelación de suscripción y reembolsos.",
+    },
+    de: {
+      title: "Rückerstattung & Kündigung — Digital Tutor",
+      description: "Bedingungen für Abo-Kündigung und 14-Tage-Rückerstattung.",
+    },
+  },
+};
+
 export function resolveSiteOrigin(options?: {
   env?: Record<string, string | undefined>;
   requestUrl?: string;

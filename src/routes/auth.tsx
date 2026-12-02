@@ -1,5 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AuthDialog } from "@/components/AuthDialog";
+import { SEO } from "@/components/SEO";
+import { useSettings } from "@/lib/app-settings";
+import { ROUTE_SEO } from "@/lib/seo";
 export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
@@ -23,8 +26,15 @@ export const Route = createFileRoute("/auth")({
 });
 function AuthPage() {
   const navigate = useNavigate();
+  const { settings } = useSettings();
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <SEO
+        title={ROUTE_SEO.auth[settings.language].title}
+        description={ROUTE_SEO.auth[settings.language].description}
+        path="/auth"
+        noIndex
+      />
       <Link to="/" className="p-6 font-display text-xl">
         Digital Tutor
       </Link>

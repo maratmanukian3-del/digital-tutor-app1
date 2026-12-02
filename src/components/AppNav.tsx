@@ -19,6 +19,7 @@ import { useAccount } from "@/lib/account";
 import { useSettings } from "@/lib/app-settings";
 import { partitionMobileNavItems } from "@/lib/nav-layout";
 import { Clock } from "@/components/Clock";
+import { NotificationCenter } from "@/components/NotificationCenter";
 import { Button } from "@/components/ui/button";
 
 function useNavItems() {
@@ -187,7 +188,7 @@ export function AppNav() {
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-16 sm:px-6">
             <button
               onClick={() => setOpen(true)}
-              aria-label="menu"
+              aria-label={t("nav_menu_aria")}
               className="rounded-lg border border-border/70 p-2 text-muted-foreground hover:text-foreground"
             >
               <Menu className="size-4" />
@@ -196,6 +197,7 @@ export function AppNav() {
             <div className="ml-auto">
               <div className="flex items-center gap-2">
                 <Clock />
+                <NotificationCenter />
                 <ProfileButton />
               </div>
             </div>
@@ -233,6 +235,7 @@ export function AppNav() {
           <Brand />
           <div className="flex items-center gap-2 md:order-3">
             <Clock />
+            <NotificationCenter />
             <ProfileButton />
           </div>
           <div className="w-full overflow-x-auto md:order-2 md:w-auto">{pill}</div>
@@ -251,6 +254,7 @@ export function AppNav() {
           <Brand />
           <div className="ml-auto flex items-center gap-2">
             <Clock />
+            <NotificationCenter />
             <ProfileButton />
           </div>
         </div>
@@ -263,7 +267,7 @@ export function AppNav() {
 
       {/* Mobile docked bottom tab bar */}
       <nav
-        aria-label="Mobile navigation"
+        aria-label={t("mob_nav_aria")}
         className="fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-surface/95 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.2)] backdrop-blur-xl md:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-5 gap-1">

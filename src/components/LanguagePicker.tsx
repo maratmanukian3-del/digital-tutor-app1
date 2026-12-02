@@ -4,6 +4,16 @@ import { Check, ChevronDown, Globe } from "lucide-react";
 import { LANGUAGES, type Language } from "@/lib/app-settings";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
+const PICKER_LABEL: Record<Language, string> = {
+  ru: "Язык",
+  uk: "Мова",
+  en: "Language",
+  zh: "语言",
+  fr: "Langue",
+  es: "Idioma",
+  de: "Sprache",
+};
+
 export function LanguagePicker({
   value,
   onChange,
@@ -13,13 +23,14 @@ export function LanguagePicker({
 }) {
   const [open, setOpen] = useState(false);
   const active = LANGUAGES.find((l) => l.id === value) ?? LANGUAGES[2];
+  const pickerLabel = PICKER_LABEL[value] ?? PICKER_LABEL.en;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label="Language"
+          aria-label={pickerLabel}
           aria-expanded={open}
           aria-haspopup="listbox"
           className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent/70 hover:bg-surface/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap shrink-0"
@@ -37,7 +48,7 @@ export function LanguagePicker({
         align="end"
         sideOffset={8}
         role="listbox"
-        aria-label="Language"
+        aria-label={pickerLabel}
         className="w-48 rounded-2xl border border-border bg-surface/95 p-1.5 text-foreground shadow-2xl shadow-black/40 ring-1 ring-accent/20 backdrop-blur-xl"
       >
         <div className="flex flex-col gap-0.5">

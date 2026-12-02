@@ -23,6 +23,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { StudentPaymentHistoryDialog } from "@/components/StudentPaymentHistoryDialog";
+import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { DatePickerField, formatIsoToDisplay } from "@/components/ui/date-picker";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
@@ -35,7 +36,7 @@ import {
   type FinanceFilter,
 } from "@/lib/finance-view";
 import { buildTelegramUrl, formatReminderTemplate } from "@/lib/reminders";
-import { HTML_LANG_BY_LANGUAGE } from "@/lib/seo";
+import { HTML_LANG_BY_LANGUAGE, ROUTE_SEO } from "@/lib/seo";
 import { useSubscription } from "@/lib/subscription";
 import {
   addDays,
@@ -293,6 +294,12 @@ function FinancesPage() {
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
+      <SEO
+        title={ROUTE_SEO.finances[settings.language].title}
+        description={ROUTE_SEO.finances[settings.language].description}
+        path="/finances"
+        noIndex
+      />
       <main className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-12">
         <div className="animate-rise flex flex-wrap items-end justify-between gap-4">
           <div>

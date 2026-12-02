@@ -16,9 +16,11 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { QuickHomeworkDialog, RescheduleLessonDialog } from "@/components/DashboardDialogs";
+import { SEO } from "@/components/SEO";
 import { SubscriptionNoticeBanner } from "@/components/SubscriptionNoticeBanner";
 import { formatIsoToDisplay } from "@/components/ui/date-picker";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
+import { ROUTE_SEO } from "@/lib/seo";
 import { useSubscription } from "@/lib/subscription";
 import {
   addDays,
@@ -358,6 +360,12 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
+      <SEO
+        title={ROUTE_SEO.dashboard[settings.language].title}
+        description={ROUTE_SEO.dashboard[settings.language].description}
+        path="/dashboard"
+        noIndex
+      />
       <main className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-12">
         <SubscriptionNoticeBanner />
 

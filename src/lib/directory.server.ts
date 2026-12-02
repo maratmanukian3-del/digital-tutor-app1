@@ -996,3 +996,214 @@ export async function adminSetBan(params: {
   writeStore(store);
   return result;
 }
+
+export async function applyBillingSubscriptionUpdate(params: {
+  userId?: string;
+  email?: string;
+  subscription: SubscriptionInfo;
+}): Promise<{ updated: boolean; user?: DirectoryUser }> {
+  const cleanId = (params.userId ?? "").trim();
+  const cleanEmail = (params.email ?? "").trim().toLowerCase();
+  const nextSub = effectiveSubscription({
+    ...params.subscription,
+    demo: false,
+    grantedByAdmin: false,
+  });
+
+  if (hasSupabaseServiceDb()) {
+    try {
+      const db = await getAdminDb();
+      let row: DbDirectoryRow | null = null;
+      if (cleanId) {
+        const res = await db
+          .from("directory_users" as never)
+          .select("*")
+          .eq("user_id", cleanId)
+          .maybeSingle();
+        row = res.data as unknown as DbDirectoryRow | null;
+      }
+      if (!row && cleanEmail) {
+        const res = await db
+          .from("directory_users" as never)
+          .select("*")
+          .eq("email", cleanEmail)
+          .maybeSingle();
+        row = res.data as unknown as DbDirectoryRow | null;
+      }
+      if (!row && !cleanId) {
+        return { updated: false };
+      }
+      const now = new Date().toISOString();
+      const targetUserId = row?.user_id ?? cleanId;
+      const targetEmail = row?.email ?? cleanEmail;
+      if (!targetUserId || !targetEmail) {
+        return { updated: false };
+      }
+      const nextUser: DirectoryUser = row
+        ? { ...fromDbRow(row), subscription: nextSub, updatedAt: now }
+        : {
+            userId: targetUserId,
+            profileId: ensureUniqueProfileId(targetUserId, []),
+            email: targetEmail,
+            fullName: "",
+            subject: "",
+            city: "",
+            isAdmin: isAdminEmail(targetEmail),
+            banned: false,
+            banReason: "",
+            bannedAt: null,
+            subscription: nextSub,
+            createdAt: now,
+            updatedAt: now,
+          };
+      await db.from("directory_users" as never).upsert(toDbRow(nextUser) as never);
+      return { updated: true, user: nextUser };
+    } catch (err) {
+      console.warn("[DirectoryServer] Supabase billing subscription update failed:", err);
+    }
+  }
+
+  if (hasSupabasePostgres()) {
+    try {
+      const sql = await getPg();
+      const rows = cleanId
+        ? await sql<
+            DbDirectoryRow[]
+          >`SELECT * FROM public.directory_users WHERE user_id = ${cleanId} LIMIT 1`
+        : [];
+      let row = rows[0] ?? null;
+      if (!row && cleanEmail) {
+        const byEmail = await sql<DbDirectoryRow[]>`
+          SELECT * FROM public.directory_users WHERE lower(email) = ${cleanEmail} LIMIT 1
+        `;
+        row = byEmail[0] ?? null;
+      }
+      if (!row && (!cleanId || !cleanEmail)) {
+        return { updated: false };
+      }
+      const now = new Date().toISOString();
+      const nextUser: DirectoryUser = row
+        ? { ...fromDbRow(row), subscription: nextSub, updatedAt: now }
+        : {
+            userId: cleanId,
+            profileId: ensureUniqueProfileId(cleanId, []),
+            email: cleanEmail,
+            fullName: "",
+            subject: "",
+            city: "",
+            isAdmin: isAdminEmail(cleanEmail),
+            banned: false,
+            banReason: "",
+            bannedAt: null,
+            subscription: nextSub,
+            createdAt: now,
+            updatedAt: now,
+          };
+      const dbRow = toDbRow(nextUser);
+      await sql`
+        INSERT INTO public.directory_users (
+          user_id, profile_id, email, full_name, subject, city,
+          is_admin, banned, ban_reason, banned_at, subscription, created_at, updated_at
+        ) VALUES (
+          ${dbRow.user_id}, ${dbRow.profile_id}, ${dbRow.email}, ${dbRow.full_name}, ${dbRow.subject}, ${dbRow.city},
+          ${dbRow.is_admin}, ${dbRow.banned}, ${dbRow.ban_reason}, ${dbRow.banned_at},
+          ${sql.json(dbRow.subscription)}, ${dbRow.created_at}, ${dbRow.updated_at}
+        )
+        ON CONFLICT (user_id) DO UPDATE SET
+          subscription = EXCLUDED.subscription,
+          updated_at = EXCLUDED.updated_at
+      `;
+      return { updated: true, user: nextUser };
+    } catch (err) {
+      console.warn("[DirectoryServer] Postgres billing subscription update failed:", err);
+    }
+  }
+
+  const store = readStore();
+  const target =
+    (cleanId ? store.users[cleanId] : undefined) ??
+    (cleanEmail
+      ? Object.values(store.users).find((u) => u.email.toLowerCase() === cleanEmail)
+      : undefined);
+  if (!target) {
+    return { updated: false };
+  }
+  const updated: DirectoryUser = {
+    ...target,
+    subscription: nextSub,
+    updatedAt: new Date().toISOString(),
+  };
+  store.users[target.userId] = updated;
+  writeStore(store);
+  return { updated: true, user: updated };
+}
+
+export async function deleteDirectoryUserAndData(params: {
+  userId: string;
+  email?: string | null;
+}): Promise<{ ok: true }> {
+  const cleanId = params.userId.trim();
+  const cleanEmail = (params.email ?? "").trim().toLowerCase();
+
+  if (hasSupabaseServiceDb()) {
+    try {
+      const db = await getAdminDb();
+      if (cleanId) {
+        await db.from("user_data").delete().eq("user_id", cleanId);
+        await db.from("profiles").delete().eq("id", cleanId);
+        await db
+          .from("directory_users" as never)
+          .delete()
+          .eq("user_id", cleanId);
+        const { error } = await db.auth.admin.deleteUser(cleanId);
+        if (error) {
+          console.warn("[DirectoryServer] auth.admin.deleteUser warning:", error.message);
+        }
+      } else if (cleanEmail) {
+        await db
+          .from("directory_users" as never)
+          .delete()
+          .eq("email", cleanEmail);
+      }
+      return { ok: true };
+    } catch (err) {
+      console.warn("[DirectoryServer] Supabase delete user fallback:", err);
+    }
+  }
+
+  if (hasSupabasePostgres()) {
+    try {
+      const sql = await getPg();
+      await sql.begin(async (tx) => {
+        if (cleanId) {
+          await tx`DELETE FROM public.user_data WHERE user_id = ${cleanId}::uuid`;
+          await tx`DELETE FROM public.profiles WHERE id = ${cleanId}::uuid`;
+          await tx`DELETE FROM public.directory_users WHERE user_id = ${cleanId}`;
+          await tx`DELETE FROM auth.identities WHERE user_id = ${cleanId}::uuid`;
+          await tx`DELETE FROM auth.users WHERE id = ${cleanId}::uuid`;
+        } else if (cleanEmail) {
+          await tx`DELETE FROM public.directory_users WHERE lower(email) = ${cleanEmail}`;
+        }
+      });
+      return { ok: true };
+    } catch (err) {
+      console.warn("[DirectoryServer] Postgres delete user fallback:", err);
+    }
+  }
+
+  const store = readStore();
+  let changed = false;
+  for (const [key, user] of Object.entries(store.users)) {
+    if (
+      (cleanId && (key === cleanId || user.userId === cleanId)) ||
+      (cleanEmail && user.email.toLowerCase() === cleanEmail)
+    ) {
+      delete store.users[key];
+      changed = true;
+    }
+  }
+  if (changed) {
+    writeStore(store);
+  }
+  return { ok: true };
+}

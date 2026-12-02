@@ -13,12 +13,31 @@ import {
   PREMIUM_SEO,
   resolveAbsoluteUrl,
   resolveSiteOrigin,
+  ROUTE_SEO,
+  type InternalRouteKey,
 } from "./seo";
 import { FAQ } from "./faq";
+import { legalDocument, legalNavCopy, type LegalDocId } from "./legal-content";
 import { planContent } from "./plan-content";
 import type { Language } from "./app-settings";
 
 const ALL_LANGUAGES: Language[] = ["ru", "uk", "en", "zh", "fr", "es", "de"];
+const ALL_INTERNAL_ROUTES: InternalRouteKey[] = [
+  "dashboard",
+  "students",
+  "finances",
+  "schedule",
+  "calendar",
+  "profile",
+  "settings",
+  "admin",
+  "u",
+  "auth",
+  "resetPassword",
+  "terms",
+  "privacy",
+  "refund",
+];
 
 interface MockElement {
   tagName: string;
@@ -101,7 +120,8 @@ function createMockDocument() {
   };
 }
 
-test("LANDING_SEO, PREMIUM_SEO, and LANDING_FAQ_COPY provide complete metadata for all 7 languages", () => {
+test("LANDING_SEO, PREMIUM_SEO, ROUTE_SEO, legal docs, and LANDING_FAQ_COPY provide complete metadata for all 7 languages", () => {
+  const legalDocs: LegalDocId[] = ["terms", "privacy", "refund"];
   for (const lang of ALL_LANGUAGES) {
     const minTitle = lang === "zh" ? 15 : 20;
     const minDesc = lang === "zh" ? 35 : 70;
@@ -116,6 +136,22 @@ test("LANDING_SEO, PREMIUM_SEO, and LANDING_FAQ_COPY provide complete metadata f
 
     assert.ok(LANDING_FAQ_COPY[lang].title.length > 0, `faq title for ${lang}`);
     assert.ok(LANDING_FAQ_COPY[lang].subtitle.length > 0, `faq subtitle for ${lang}`);
+
+    for (const routeKey of ALL_INTERNAL_ROUTES) {
+      assert.ok(
+        ROUTE_SEO[routeKey][lang].title.includes("Digital Tutor"),
+        `${routeKey} title ${lang}`,
+      );
+      assert.ok(ROUTE_SEO[routeKey][lang].description.length > 10, `${routeKey} desc ${lang}`);
+    }
+
+    const nav = legalNavCopy(lang);
+    assert.ok(nav.tabTerms.length > 0 && nav.tabPrivacy.length > 0 && nav.tabRefund.length > 0);
+    for (const docId of legalDocs) {
+      const doc = legalDocument(docId, lang);
+      assert.ok(doc.title.length > 10, `${docId} title ${lang}`);
+      assert.ok(doc.sections.length >= 3, `${docId} sections ${lang}`);
+    }
   }
 });
 

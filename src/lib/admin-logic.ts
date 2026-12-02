@@ -373,3 +373,35 @@ export function applyBanState(
 
   return { user, audit };
 }
+
+export function formatAdminAuditDetail(
+  entry: Pick<AdminAuditEntry, "action" | "detail">,
+  t: (key: string) => string,
+): string {
+  if (entry.action === "revoke_plan") {
+    return t("adm_audit_revoked");
+  }
+  if (entry.action === "unban") {
+    return t("adm_audit_unbanned");
+  }
+  if (entry.action === "ban") {
+    const match = /^Заблокирован\s*\(([\s\S]+)\)$/.exec(entry.detail);
+    if (match?.[1]) {
+      return t("adm_audit_banned").replace("{reason}", match[1]);
+    }
+    return entry.detail;
+  }
+  if (entry.action === "grant_plan") {
+    const foreverMatch = /^Выдан\s+(Premium Pro|Premium)\s+бессрочно$/.exec(entry.detail);
+    if (foreverMatch) {
+      return t("adm_audit_granted_forever").replace("{plan}", foreverMatch[1]);
+    }
+    const daysMatch = /^Выдан\s+(Premium Pro|Premium)\s+на\s+(\d+)\s+дн\.$/.exec(entry.detail);
+    if (daysMatch) {
+      return t("adm_audit_granted_days")
+        .replace("{plan}", daysMatch[1])
+        .replace("{n}", daysMatch[2]);
+    }
+  }
+  return entry.detail;
+}

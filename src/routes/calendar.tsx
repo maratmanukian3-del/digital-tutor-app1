@@ -2,10 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { SEO } from "@/components/SEO";
 import { formatIsoToDisplay } from "@/components/ui/date-picker";
 import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/app-settings";
 import { calendarLabels } from "@/lib/calendar-labels";
+import { ROUTE_SEO } from "@/lib/seo";
 import {
   CALENDAR_NOTES_UPDATED_EVENT,
   loadCalendarNotes,
@@ -154,6 +156,12 @@ function CalendarPage() {
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
+      <SEO
+        title={ROUTE_SEO.calendar[settings.language].title}
+        description={ROUTE_SEO.calendar[settings.language].description}
+        path="/calendar"
+        noIndex
+      />
       <main className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-12">
         <h1 className="animate-rise font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
           {t("calendar_title")}
@@ -167,7 +175,7 @@ function CalendarPage() {
             <div className="mb-5 flex items-center justify-between gap-3">
               <button
                 onClick={() => shiftMonth(-1)}
-                aria-label="prev"
+                aria-label={t("period_prev")}
                 className="rounded-full border border-border p-2 transition-colors hover:bg-accent/10"
               >
                 <ChevronLeft className="size-4" />
@@ -188,7 +196,7 @@ function CalendarPage() {
               </div>
               <button
                 onClick={() => shiftMonth(1)}
-                aria-label="next"
+                aria-label={t("period_next")}
                 className="rounded-full border border-border p-2 transition-colors hover:bg-accent/10"
               >
                 <ChevronRight className="size-4" />

@@ -4,9 +4,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/app-settings";
 import { resetCopy } from "@/lib/reset-copy";
+import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { ForgotPassword } from "@/components/ForgotPassword";
 import { accountError } from "@/lib/account-errors";
+import { ROUTE_SEO } from "@/lib/seo";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
@@ -102,6 +104,12 @@ function ResetPasswordPage() {
   }
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12 text-foreground">
+      <SEO
+        title={ROUTE_SEO.resetPassword[settings.language].title}
+        description={ROUTE_SEO.resetPassword[settings.language].description}
+        path="/reset-password"
+        noIndex
+      />
       <section className="w-full max-w-md rounded-2xl bg-surface p-7 ring-1 ring-border">
         <Link to="/" className="font-display text-lg font-bold">
           Digital Tutor

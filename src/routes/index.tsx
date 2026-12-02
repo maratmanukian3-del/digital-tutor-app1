@@ -466,13 +466,16 @@ function Index() {
           <div className="font-display text-sm font-bold tracking-tight text-foreground/40">
             Digital Tutor © 2026
           </div>
-          <div className="flex gap-6 text-xs font-medium text-muted-foreground/60">
-            <a href="#" className="transition-colors hover:text-foreground">
+          <div className="flex flex-wrap justify-center gap-4 text-xs font-medium text-muted-foreground/60 sm:gap-6">
+            <Link to="/terms" className="transition-colors hover:text-foreground">
               {t("landing_footer_terms")}
-            </a>
-            <a href="#" className="transition-colors hover:text-foreground">
+            </Link>
+            <Link to="/privacy" className="transition-colors hover:text-foreground">
               {t("landing_footer_privacy")}
-            </a>
+            </Link>
+            <Link to="/refund" className="transition-colors hover:text-foreground">
+              {t("landing_footer_refund")}
+            </Link>
           </div>
         </div>
       </footer>

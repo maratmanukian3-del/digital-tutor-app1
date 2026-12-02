@@ -1,5 +1,6 @@
 import { createClient, type AuthChangeEvent, type Session, type User } from "@supabase/supabase-js";
 import type { Database, Json } from "./types";
+import { normalizeSupabaseUrl, resolvePublicSupabaseEnv } from "@/lib/supabase-env";
 
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith("sb_publishable_") || value.startsWith("sb_secret_");
@@ -388,31 +389,27 @@ let _supabase: ReturnType<typeof createClient<Database>> | undefined;
 let _supabaseIsCloud = false;
 
 function readEnvSupabaseConfig(): RuntimeSupabaseConfig {
-  const rawUrl =
-    (typeof import.meta !== "undefined" && import.meta.env?.["VITE_SUPABASE_URL"]) ||
-    (typeof process !== "undefined" && process.env?.["VITE_SUPABASE_URL"]) ||
-    (typeof process !== "undefined" && process.env?.["SUPABASE_URL"]) ||
-    runtimeSupabaseConfig?.url ||
-    "";
-  const url = rawUrl ? rawUrl.replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "") : "";
-  const key = (
-    (typeof import.meta !== "undefined" && import.meta.env?.["VITE_SUPABASE_PUBLISHABLE_KEY"]) ||
-    (typeof process !== "undefined" && process.env?.["VITE_SUPABASE_PUBLISHABLE_KEY"]) ||
-    (typeof process !== "undefined" && process.env?.["SUPABASE_PUBLISHABLE_KEY"]) ||
-    runtimeSupabaseConfig?.key ||
-    ""
-  ).trim();
+  const importMetaEnv =
+    typeof import.meta !== "undefined"
+      ? (import.meta.env as Record<string, string | undefined>)
+      : undefined;
+  const fromImportMeta = resolvePublicSupabaseEnv(importMetaEnv);
+  const fromProcess =
+    typeof process !== "undefined"
+      ? resolvePublicSupabaseEnv(process.env as Record<string, string | undefined>)
+      : { url: "", key: "" };
+
+  const url = normalizeSupabaseUrl(
+    fromImportMeta.url || fromProcess.url || runtimeSupabaseConfig?.url,
+  );
+  const key = (fromImportMeta.key || fromProcess.key || runtimeSupabaseConfig?.key || "").trim();
   return { url, key };
 }
 
 export function configureSupabaseRuntime(
   config: Partial<RuntimeSupabaseConfig> | null | undefined,
 ) {
-  const url =
-    config?.url
-      ?.replace(/\/rest\/v1\/?$/, "")
-      .replace(/\/+$/, "")
-      .trim() ?? "";
+  const url = normalizeSupabaseUrl(config?.url);
   const key = config?.key?.trim() ?? "";
   if (!url || !key) return;
   const changed = runtimeSupabaseConfig?.url !== url || runtimeSupabaseConfig?.key !== key;

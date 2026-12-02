@@ -1,8 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   AlertTriangle,
   BellRing,
   ChevronDown,
+  Coins,
   Globe,
   Lock,
   Moon,
@@ -15,13 +16,16 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { LANGUAGES, PALETTES, useSettings, type Settings } from "@/lib/app-settings";
+import { CURRENCIES, currencyName, currencySymbol } from "@/lib/currencies";
 import { FAQ } from "@/lib/faq";
 import { notify, requestNotificationPermission } from "@/lib/notifications";
 import { resetAccountCopy } from "@/lib/reset-account-copy";
+import { ROUTE_SEO } from "@/lib/seo";
 import { useSubscription } from "@/lib/subscription";
 import { useAccount } from "@/lib/account";
 import { useTutorData } from "@/lib/tutor-data";
 import { AppAndSyncSection } from "@/components/InstallAppTrigger";
+import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -200,13 +204,22 @@ function NotificationsSection() {
 
 function SettingsPage() {
   const { settings, update, reset, t } = useSettings();
-  const { account, signOut } = useAccount();
+  const { account, signOut, deleteAccount } = useAccount();
   const { clearAllStudents } = useTutorData();
+  const navigate = useNavigate();
   const accountCopy = resetAccountCopy(settings.language);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
+      <SEO
+        title={ROUTE_SEO.settings[settings.language].title}
+        description={ROUTE_SEO.settings[settings.language].description}
+        path="/settings"
+        noIndex
+      />
       <main className="mx-auto max-w-3xl px-3.5 py-6 sm:px-6 sm:py-12">
         <h1 className="animate-rise font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
           {t("settings_title")}
@@ -302,17 +315,60 @@ function SettingsPage() {
         >
           <h2 className="mb-4 font-display text-lg font-bold">{t("settings_general")}</h2>
           <div className="divide-y divide-border/60">
-            <Row title={t("settings_currency")}>
-              <Segmented
-                value={settings.currency}
-                onChange={(v) => update({ currency: v as Settings["currency"] })}
-                options={[
-                  { id: "UAH", label: "₴ UAH" },
-                  { id: "USD", label: "$ USD" },
-                  { id: "EUR", label: "€ EUR" },
-                ]}
-              />
-            </Row>
+            <div className="py-4 first:pt-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <Coins className="size-4 text-accent" />
+                  <span>{t("settings_currency")}</span>
+                </div>
+                <span className="rounded-lg border border-accent/30 bg-accent/10 px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
+                  {currencySymbol(settings.currency)} {settings.currency}
+                </span>
+              </div>
+              <p className="mt-1 mb-3 text-xs text-muted-foreground">
+                {t("settings_currency_hint")}
+              </p>
+              <div
+                data-testid="currency-grid"
+                className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
+              >
+                {CURRENCIES.map((c) => {
+                  const active = settings.currency === c.code;
+                  const label = currencyName(c.code, settings.language);
+                  return (
+                    <button
+                      key={c.code}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => update({ currency: c.code })}
+                      className={`flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${
+                        active
+                          ? "border-accent bg-accent/15 text-foreground"
+                          : "border-border bg-background/40 text-muted-foreground hover:border-accent/50 hover:text-foreground"
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex min-w-8 shrink-0 items-center justify-center rounded-lg px-1.5 py-1 font-mono text-xs font-bold ${
+                          active
+                            ? "bg-accent text-accent-foreground"
+                            : "bg-surface text-foreground ring-1 ring-border/70"
+                        }`}
+                      >
+                        {c.symbol}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs font-bold leading-tight text-foreground">
+                          {c.code}
+                        </span>
+                        <span className="block truncate text-[11px] leading-tight text-muted-foreground">
+                          {label}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <Row title={t("settings_week")}>
               <Segmented
                 value={settings.weekStart}
@@ -350,6 +406,17 @@ function SettingsPage() {
                   >
                     <Trash2 className="size-3.5" />
                     {accountCopy.clearBtn}
+                  </button>
+                </Row>
+                <Row title={t("settings_delete_title")} hint={t("settings_delete_hint")}>
+                  <button
+                    type="button"
+                    data-testid="delete-account-btn"
+                    onClick={() => setConfirmDelete(true)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-destructive/50 bg-destructive/10 px-4 py-2 text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
+                  >
+                    <Trash2 className="size-3.5" />
+                    {t("settings_delete_btn")}
                   </button>
                 </Row>
               </>
@@ -472,6 +539,64 @@ function SettingsPage() {
             >
               <Trash2 className="mr-1.5 size-4" />
               {accountCopy.clearBtn}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={confirmDelete}
+        onOpenChange={(open) => {
+          if (!deletingAccount) setConfirmDelete(open);
+        }}
+      >
+        <DialogContent
+          data-testid="confirm-delete-account-dialog"
+          className="w-[calc(100vw-2rem)] max-w-md rounded-3xl border border-destructive/40 bg-surface p-6 text-foreground shadow-2xl sm:p-7"
+        >
+          <DialogHeader className="items-center text-center sm:text-center">
+            <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-destructive/15 text-destructive ring-1 ring-destructive/30">
+              <AlertTriangle className="size-6" />
+            </div>
+            <DialogTitle className="font-display text-xl font-extrabold">
+              {t("settings_delete_confirm")}
+            </DialogTitle>
+            <DialogDescription className="pt-1 text-sm leading-relaxed text-muted-foreground">
+              {t("settings_delete_warn")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-2 flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deletingAccount}
+              onClick={() => setConfirmDelete(false)}
+              className="flex-1 rounded-full"
+            >
+              {accountCopy.clearCancel}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deletingAccount}
+              data-testid="confirm-delete-account-btn"
+              onClick={async () => {
+                setDeletingAccount(true);
+                try {
+                  await deleteAccount();
+                  setConfirmDelete(false);
+                  toast.success(t("settings_delete_done"));
+                  void navigate({ to: "/", replace: true });
+                } catch {
+                  toast.error(t("settings_delete_err"));
+                } finally {
+                  setDeletingAccount(false);
+                }
+              }}
+              className="flex-1 rounded-full font-bold"
+            >
+              <Trash2 className="mr-1.5 size-4" />
+              {deletingAccount ? t("settings_delete_busy") : t("settings_delete_btn")}
             </Button>
           </DialogFooter>
         </DialogContent>

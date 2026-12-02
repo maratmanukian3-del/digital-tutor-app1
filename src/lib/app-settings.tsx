@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, type ReactN
 import { useAuth } from "./auth";
 import { accountCacheKey } from "./cloud-state-values";
 import { useCloudState } from "./cloud-store";
+import { CURRENCY_SYMBOL, resolveCurrencyCode, type CurrencyCode } from "./currencies";
 import { allLangStrings } from "./i18n-all";
 import { extraLangStrings } from "./i18n-extra";
 import { resolveInitialGuestLanguage } from "./device-language";
@@ -28,7 +29,7 @@ export type Settings = {
   theme: Theme;
   palette: Palette;
   language: Language;
-  currency: "UAH" | "USD" | "EUR";
+  currency: CurrencyCode;
   compact: boolean;
   weekStart: "mon" | "sun";
   /** За сколько минут напоминать об уроке (0 — выключено) */
@@ -1230,7 +1231,14 @@ const VALID_LANGUAGES = new Set<Language>(["ru", "uk", "en", "zh", "fr", "es", "
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const { value: settings, save, loaded } = useCloudState(STORAGE_KEY, DEFAULTS);
+  const { value: rawSettings, save, loaded } = useCloudState(STORAGE_KEY, DEFAULTS);
+  const settings = useMemo<Settings>(
+    () => ({
+      ...rawSettings,
+      currency: resolveCurrencyCode(rawSettings.currency, DEFAULTS.currency),
+    }),
+    [rawSettings],
+  );
 
   useEffect(() => {
     if (!loaded || typeof window === "undefined") return;
@@ -1315,8 +1323,4 @@ export function useSettings() {
   return ctx;
 }
 
-export const CURRENCY_SYMBOL: Record<Settings["currency"], string> = {
-  UAH: "₴",
-  USD: "$",
-  EUR: "€",
-};
+export { CURRENCY_SYMBOL, type CurrencyCode };

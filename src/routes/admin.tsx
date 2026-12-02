@@ -20,15 +20,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { downloadCsvFile } from "@/lib/csv-export";
 
+import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "@/lib/account";
 import {
+  formatAdminAuditDetail,
   matchesUserQuery,
   type AdminAuditEntry,
   type DirectoryUser,
   type PlanId,
 } from "@/lib/admin-logic";
 import { LOCALES, useSettings } from "@/lib/app-settings";
+import { ROUTE_SEO } from "@/lib/seo";
 import {
   adminGrantUserPlan,
   adminToggleUserBan,
@@ -158,6 +161,12 @@ function AdminPage() {
   if (!account?.isAdmin) {
     return (
       <div className="min-h-screen bg-background px-4 py-16 text-foreground">
+        <SEO
+          title={ROUTE_SEO.admin[settings.language].title}
+          description={ROUTE_SEO.admin[settings.language].description}
+          path="/admin"
+          noIndex
+        />
         <div className="mx-auto max-w-md rounded-3xl bg-surface p-8 text-center ring-1 ring-border">
           <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-destructive/15 text-destructive">
             <ShieldAlert className="size-6" />
@@ -252,6 +261,12 @@ function AdminPage() {
 
   return (
     <div className="min-h-screen bg-background pb-32 text-foreground">
+      <SEO
+        title={ROUTE_SEO.admin[settings.language].title}
+        description={ROUTE_SEO.admin[settings.language].description}
+        path="/admin"
+        noIndex
+      />
       <main className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-12">
         <div className="animate-rise flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -759,7 +774,9 @@ function AdminPage() {
                     <span className="rounded-md border border-border bg-background/70 px-2 py-0.5 font-mono font-bold">
                       {entry.targetProfileId}
                     </span>
-                    <span className="font-semibold text-foreground">{entry.detail}</span>
+                    <span className="font-semibold text-foreground">
+                      {formatAdminAuditDetail(entry, t)}
+                    </span>
                     <span className="text-muted-foreground">({entry.targetEmail})</span>
                   </div>
                   <span className="text-muted-foreground">

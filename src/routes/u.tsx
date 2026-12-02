@@ -3,9 +3,10 @@ import { BookOpen, Clock, Eye, TrendingUp, UserRound, Users } from "lucide-react
 import { useEffect, useMemo, useState } from "react";
 
 import { SEO } from "@/components/SEO";
-import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
+import { LOCALES, useSettings } from "@/lib/app-settings";
+import { currencySymbol } from "@/lib/currencies";
 import { decodePublicProfile, type PublicProfileData } from "@/lib/public-profile";
-import { buildTutorProfileJsonLd } from "@/lib/seo";
+import { buildTutorProfileJsonLd, ROUTE_SEO } from "@/lib/seo";
 
 export const Route = createFileRoute("/u")({
   ssr: false,
@@ -82,7 +83,7 @@ function PublicProfilePage() {
     }
   }, [data]);
 
-  const cur = data ? (CURRENCY_SYMBOL[data.cur as "UAH"] ?? "") : "";
+  const cur = data ? currencySymbol(data.cur) : "";
 
   const experience = useMemo(() => {
     if (!data?.since) return "";
@@ -106,15 +107,15 @@ function PublicProfilePage() {
   const maxWeek = week ? Math.max(1, ...week) : 1;
   const hiddenText = t("pub_hidden");
 
+  const fallbackSeo = ROUTE_SEO.u[settings.language];
   const profileName = data?.pub ? data.n || t("pub_title") : t("pub_title");
   const profileSubject = data?.pub && data.subj ? data.subj : undefined;
-  const profileTitle = profileSubject
-    ? `${profileName} (${profileSubject}) — Digital Tutor`
-    : `${profileName} — Digital Tutor`;
-  const profileDescription =
-    data?.pub && data.b
-      ? data.b.slice(0, 155)
-      : "Публичная статистика репетитора: ученики, предмет, часы занятий и активность в Digital Tutor.";
+  const profileTitle = data?.pub
+    ? profileSubject
+      ? `${profileName} (${profileSubject}) — Digital Tutor`
+      : `${profileName} — Digital Tutor`
+    : fallbackSeo.title;
+  const profileDescription = data?.pub && data.b ? data.b.slice(0, 155) : fallbackSeo.description;
 
   return (
     <div className="min-h-screen bg-background px-4 py-16 text-foreground sm:px-6">

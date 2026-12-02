@@ -1324,7 +1324,7 @@ const DataContext = createContext<Ctx | null>(null);
 export function TutorDataProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const [students, setStudents] = useState<Student[]>(DEFAULT_STUDENTS);
-  const { settings } = useSettings();
+  const { settings, t } = useSettings();
   const { studentLimit } = useSubscription();
   const [now, setNow] = useState(() => new Date());
   const userId = user?.id ?? null;
@@ -1575,7 +1575,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
         ...prev,
         {
           id: `s${Date.now()}`,
-          name: "Новый ученик",
+          name: t("new_student"),
           age: 0,
           level: "",
           price: 0,
@@ -1591,7 +1591,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
         },
       ]),
     );
-  }, [persist]);
+  }, [persist, t]);
 
   const addStudentWithDetails = useCallback(
     (draft: QuickStudentDraft) => {
@@ -1601,7 +1601,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
           ...prev,
           {
             id: `s${Date.now()}`,
-            name: draft.name.trim() || "Новый ученик",
+            name: draft.name.trim() || t("new_student"),
             age: 0,
             level: draft.level.trim(),
             price: money(draft.price),
@@ -1620,7 +1620,7 @@ export function TutorDataProvider({ children }: { children: ReactNode }) {
         ]),
       );
     },
-    [persist],
+    [persist, t],
   );
 
   const removeStudent = useCallback(

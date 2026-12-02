@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseCloudConfigured, supabase } from "@/integrations/supabase/client";
 import {
   applyBanState,
   applyPlanGrant,
@@ -101,6 +101,31 @@ export function getLocalUserStatus(userId: string, email?: string | null): Direc
   return null;
 }
 
+export function removeLocalDirectoryUser(
+  userId: string,
+  email?: string | null,
+  emitEvent = true,
+): void {
+  const dir = readLocalDirectory();
+  const lower = email?.trim().toLowerCase() ?? "";
+  let changed = false;
+  for (const [k, u] of Object.entries(dir)) {
+    if (
+      (userId && (k === userId || u.userId === userId)) ||
+      (lower && u.email.toLowerCase() === lower)
+    ) {
+      delete dir[k];
+      changed = true;
+    }
+  }
+  if (changed) {
+    writeLocalDirectory(dir);
+    if (emitEvent) {
+      emitDirectoryUpdated();
+    }
+  }
+}
+
 async function buildDirectoryHeaders(
   extra?: Record<string, string>,
 ): Promise<Record<string, string>> {
@@ -159,17 +184,19 @@ export async function syncUserWithDirectory(input: {
       "content-type": "application/json",
       "x-actor-email": input.email,
     });
-    const res = await fetch("/api/directory", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ action: "sync", ...input }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { status?: DirectoryUser };
-      if (data.status) {
-        upsertLocalUser(data.status);
-        emitDirectoryUpdated();
-        return data.status;
+    if (!isSupabaseCloudConfigured() || headers["authorization"]) {
+      const res = await fetch("/api/directory", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ action: "sync", ...input }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { status?: DirectoryUser };
+        if (data.status) {
+          upsertLocalUser(data.status);
+          emitDirectoryUpdated();
+          return data.status;
+        }
       }
     }
   } catch {
@@ -190,12 +217,14 @@ export async function fetchUserDirectoryStatus(
     if (userId) params.set("userId", userId);
     if (email) params.set("email", email);
     const headers = await buildDirectoryHeaders(email ? { "x-actor-email": email } : undefined);
-    const res = await fetch(`/api/directory?${params.toString()}`, { headers });
-    if (res.ok) {
-      const data = (await res.json()) as { status?: DirectoryUser | null };
-      if (data.status) {
-        upsertLocalUser(data.status);
-        return data.status;
+    if (!isSupabaseCloudConfigured() || headers["authorization"]) {
+      const res = await fetch(`/api/directory?${params.toString()}`, { headers });
+      if (res.ok) {
+        const data = (await res.json()) as { status?: DirectoryUser | null };
+        if (data.status) {
+          upsertLocalUser(data.status);
+          return data.status;
+        }
       }
     }
   } catch {

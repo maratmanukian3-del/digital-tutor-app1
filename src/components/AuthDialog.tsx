@@ -1,4 +1,4 @@
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AlertCircle, Eye, EyeOff, X } from "lucide-react";
 
@@ -15,7 +15,6 @@ import {
   getLastRememberedEmail,
   getRememberedEmails,
 } from "@/lib/remembered-accounts";
-import { isSupabaseCloudConfigured } from "@/integrations/supabase/client";
 
 const inputClass =
   "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-accent";
@@ -100,10 +99,8 @@ export function AuthDialog({
   const [password, setPassword] = useState("");
   const [policy, setPolicy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [cloudConfigured, setCloudConfigured] = useState(true);
 
   useEffect(() => {
-    setCloudConfigured(isSupabaseCloudConfigured());
     const saved = getRememberedEmails();
     setRememberedEmails(saved);
     const last = getLastRememberedEmail();
@@ -333,7 +330,7 @@ export function AuthDialog({
             <input
               className={inputClass}
               value={form.phone}
-              placeholder="+380..."
+              placeholder={t("p_phone_hint")}
               onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
             />
           </label>
@@ -433,19 +430,8 @@ export function AuthDialog({
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">{t("auth_sub")}</p>
 
-      {!cloudConfigured ? (
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
-          <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-400" />
-          <span className="leading-relaxed">
-            {settings.language === "ru"
-              ? "База данных Supabase не подключена в настройках хостинга — аккаунты сохраняются только в этом браузере."
-              : "Supabase environment variables are not configured on this host — accounts are saved locally in this browser only."}
-          </span>
-        </div>
-      ) : null}
-
       {mode === "in" && rememberedEmails.length > 0 ? (
-        <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Saved accounts on this device">
+        <div className="mt-4 flex flex-wrap gap-1.5" aria-label={t("auth_saved_accounts")}>
           {rememberedEmails.map((savedEmail) => {
             const active = email.trim().toLowerCase() === savedEmail;
             return (
@@ -469,7 +455,7 @@ export function AuthDialog({
                 </button>
                 <button
                   type="button"
-                  aria-label={`Remove ${savedEmail}`}
+                  aria-label={t("auth_remove_saved").replace("{email}", savedEmail)}
                   onClick={() => {
                     const updated = forgetRememberedEmail(savedEmail);
                     setRememberedEmails(updated);
@@ -536,15 +522,28 @@ export function AuthDialog({
         </div>
 
         {mode === "up" ? (
-          <label className="flex items-start gap-2 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
-              checked={policy}
-              onChange={(e) => setPolicy(e.target.checked)}
-              className="mt-0.5 size-4 accent-current"
-            />
-            <span>{t("auth_policy")}</span>
-          </label>
+          <div className="space-y-1.5">
+            <label className="flex items-start gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={policy}
+                onChange={(e) => setPolicy(e.target.checked)}
+                className="mt-0.5 size-4 accent-current"
+              />
+              <span>{t("auth_policy")}</span>
+            </label>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 pl-6 text-[11px] text-muted-foreground/80">
+              <Link to="/terms" className="underline underline-offset-2 hover:text-foreground">
+                {t("landing_footer_terms")}
+              </Link>
+              <Link to="/privacy" className="underline underline-offset-2 hover:text-foreground">
+                {t("landing_footer_privacy")}
+              </Link>
+              <Link to="/refund" className="underline underline-offset-2 hover:text-foreground">
+                {t("landing_footer_refund")}
+              </Link>
+            </div>
+          </div>
         ) : null}
 
         {error ? (

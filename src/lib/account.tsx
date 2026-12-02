@@ -9,9 +9,15 @@ import {
   fetchUserDirectoryStatus,
   getLocalUserStatus,
   syncUserWithDirectory,
+  removeLocalDirectoryUser,
 } from "./directory-client";
 import { RETURNING_ACCOUNT_KEY } from "./entry-state";
-import { recordRememberedEmail } from "./remembered-accounts";
+import { clearAllStudentFiles } from "./file-storage";
+import {
+  forgetRememberedEmail,
+  getRememberedEmails,
+  recordRememberedEmail,
+} from "./remembered-accounts";
 
 export type Account = {
   id: string;
@@ -34,6 +40,7 @@ type Ctx = {
   signIn: (email: string, password: string) => Promise<boolean>;
   markOnboarded: () => Promise<void>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
 };
 
 const AccountContext = createContext<Ctx | null>(null);
@@ -405,6 +412,142 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         setOnboardedReady(true);
         setBanned(false);
         setBanReason("");
+      },
+      deleteAccount: async () => {
+        if (!user) return;
+        const targetId = user.id;
+        const targetEmail = (user.email ?? "").trim().toLowerCase();
+
+        const headers: Record<string, string> = {
+          "content-type": "application/json",
+        };
+        try {
+          const { data } = await supabase.auth.getSession();
+          const token = data?.session?.access_token;
+          if (token) {
+            headers["authorization"] = `Bearer ${token}`;
+          }
+        } catch {
+          /* ignore */
+        }
+        if (targetEmail) {
+          headers["x-actor-email"] = targetEmail;
+        }
+
+        const resp = await fetch("/api/account", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ action: "delete-account" }),
+        });
+
+        if (!resp.ok) {
+          const payload = (await resp.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(payload?.error || "Failed to delete account");
+        }
+
+        await queryClient.cancelQueries();
+        queryClient.clear();
+        setLocalUser(null);
+        if (isSupabaseCloudConfigured()) {
+          try {
+            await supabase.auth.stopAutoRefresh();
+          } catch {
+            /* ignore */
+          }
+          try {
+            for (const key of Object.keys(localStorage)) {
+              if (/^sb-.*-auth-token/.test(key)) {
+                localStorage.removeItem(key);
+              }
+            }
+          } catch {
+            /* ignore */
+          }
+        } else {
+          try {
+            await supabase.auth.signOut();
+          } catch {
+            /* ignore */
+          }
+        }
+
+        try {
+          for (const key of Object.keys(localStorage)) {
+            if (
+              key.endsWith(`.${targetId}`) ||
+              key === `tutorflow.pubviews.${targetId}` ||
+              key === "tutorflow.notifications.fired"
+            ) {
+              localStorage.removeItem(key);
+            }
+          }
+
+          removeLocalDirectoryUser(targetId, targetEmail, false);
+          const remaining = targetEmail
+            ? forgetRememberedEmail(targetEmail)
+            : getRememberedEmails();
+          if (remaining.length === 0) {
+            localStorage.removeItem(RETURNING_ACCOUNT_KEY);
+          }
+
+          // Clean local mock auth fallback storage if present
+          const mockAccountsRaw = localStorage.getItem("digital-tutor.mock-accounts");
+          if (mockAccountsRaw) {
+            try {
+              const accounts = JSON.parse(mockAccountsRaw) as Record<
+                string,
+                { id?: string; email?: string }
+              >;
+              for (const [k, acc] of Object.entries(accounts)) {
+                if (
+                  acc?.id === targetId ||
+                  (targetEmail && acc?.email?.toLowerCase() === targetEmail)
+                ) {
+                  delete accounts[k];
+                }
+              }
+              localStorage.setItem("digital-tutor.mock-accounts", JSON.stringify(accounts));
+            } catch {
+              /* ignore */
+            }
+          }
+          const mockDbRaw = localStorage.getItem("digital-tutor.mock-db");
+          if (mockDbRaw) {
+            try {
+              const db = JSON.parse(mockDbRaw) as {
+                profiles?: Record<string, unknown>;
+                user_data?: Record<string, { user_id?: string }>;
+              };
+              if (db.profiles) {
+                delete db.profiles[targetId];
+              }
+              if (db.user_data) {
+                for (const [k, row] of Object.entries(db.user_data)) {
+                  if (row?.user_id === targetId || k.startsWith(`${targetId}:`)) {
+                    delete db.user_data[k];
+                  }
+                }
+              }
+              localStorage.setItem("digital-tutor.mock-db", JSON.stringify(db));
+            } catch {
+              /* ignore */
+            }
+          }
+          localStorage.removeItem("digital-tutor.mock-session");
+        } catch {
+          /* ignore */
+        }
+
+        sessionStorage.removeItem("tutorflow.unlocked");
+        sessionStorage.removeItem("digital-tutor.recovery");
+        await clearAllStudentFiles();
+
+        setUnlocked(false);
+        setOnboarded(false);
+        setOnboardedReady(true);
+        setBanned(false);
+        setBanReason("");
+        setProfileId("");
       },
     }),
     [

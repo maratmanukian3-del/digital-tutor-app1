@@ -3,8 +3,10 @@ import { CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Lock } from "l
 import { useMemo, useState } from "react";
 
 import { HourlyWorkloadChart } from "@/components/HourlyWorkloadChart";
+import { SEO } from "@/components/SEO";
 import { formatIsoToDisplay } from "@/components/ui/date-picker";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
+import { ROUTE_SEO } from "@/lib/seo";
 import { useSubscription } from "@/lib/subscription";
 import { eachDay, lessonsOnDate, money, sumMoney, useTutorData } from "@/lib/tutor-data";
 
@@ -164,6 +166,12 @@ function SchedulePage() {
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
+      <SEO
+        title={ROUTE_SEO.schedule[settings.language].title}
+        description={ROUTE_SEO.schedule[settings.language].description}
+        path="/schedule"
+        noIndex
+      />
       <main className="mx-auto max-w-4xl px-3.5 py-6 sm:px-6 sm:py-12">
         <h1 className="animate-rise font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
           {t("schedule_title")}

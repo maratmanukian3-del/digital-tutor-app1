@@ -13,7 +13,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { AuthProvider, useAuth } from "../lib/auth";
-import { SettingsProvider, useSettings } from "../lib/app-settings";
+import { SettingsProvider, useSettings, type Language } from "../lib/app-settings";
 import { TutorDataProvider } from "../lib/tutor-data";
 import { ProfileProvider } from "../lib/profile";
 import { AccountProvider, useAccount } from "../lib/account";
@@ -26,22 +26,78 @@ import { AuthDialog } from "../components/AuthDialog";
 import { SubscriptionGrantModal } from "../components/SubscriptionGrantModal";
 import { configureSupabaseRuntime } from "../integrations/supabase/client";
 import { configureApkRuntime } from "../lib/pwa-install";
+import { resolvePublicSupabaseEnv } from "../lib/supabase-env";
+
+const ERROR_FALLBACK_COPY: Record<
+  Language,
+  { title: string; sub: string; retry: string; home: string }
+> = {
+  ru: {
+    title: "Страница не загрузилась",
+    sub: "Произошла ошибка. Попробуйте обновить страницу или вернуться на главную.",
+    retry: "Повторить",
+    home: "На главную",
+  },
+  uk: {
+    title: "Сторінка не завантажилась",
+    sub: "Сталася помилка. Спробуйте оновити сторінку або повернутися на головну.",
+    retry: "Спробувати ще раз",
+    home: "На головну",
+  },
+  en: {
+    title: "This page didn't load",
+    sub: "Something went wrong on our end. You can try refreshing or head back home.",
+    retry: "Try again",
+    home: "Go home",
+  },
+  zh: {
+    title: "页面加载失败",
+    sub: "发生了一些问题，请尝试刷新页面或返回首页。",
+    retry: "重试",
+    home: "返回首页",
+  },
+  fr: {
+    title: "La page ne s'est pas chargée",
+    sub: "Un problème est survenu. Essayez d'actualiser ou de revenir à l'accueil.",
+    retry: "Réessayer",
+    home: "Retour à l'accueil",
+  },
+  es: {
+    title: "Esta página no cargó",
+    sub: "Algo salió mal. Puedes intentar recargar o volver al inicio.",
+    retry: "Intentar de nuevo",
+    home: "Ir al inicio",
+  },
+  de: {
+    title: "Diese Seite wurde nicht geladen",
+    sub: "Etwas ist schiefgelaufen. Versuchen Sie es erneut oder kehren Sie zur Startseite zurück.",
+    retry: "Erneut versuchen",
+    home: "Zur Startseite",
+  },
+};
+
+function readFallbackLanguage(): Language {
+  if (typeof document !== "undefined") {
+    const attr = document.documentElement.getAttribute("lang");
+    if (attr && attr in ERROR_FALLBACK_COPY) return attr as Language;
+  }
+  return "en";
+}
 
 function NotFoundComponent() {
+  const { t } = useSettings();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{t("not_found_title")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t("not_found_sub")}</p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            {t("not_found_home")}
           </Link>
         </div>
       </div>
@@ -52,16 +108,13 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: import("@tanstack/react-router").ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const copy = ERROR_FALLBACK_COPY[readFallbackLanguage()];
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{copy.title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{copy.sub}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -70,13 +123,13 @@ function ErrorComponent({ error, reset }: import("@tanstack/react-router").Error
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            {copy.retry}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            {copy.home}
           </a>
         </div>
       </div>
@@ -89,12 +142,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     if (typeof process === "undefined") {
       return { url: "", key: "", apkUrl: "" };
     }
+    const { url, key } = resolvePublicSupabaseEnv(process.env);
     return {
-      url: process.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"] || "",
-      key:
-        process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ||
-        process.env["SUPABASE_PUBLISHABLE_KEY"] ||
-        "",
+      url,
+      key,
       apkUrl: process.env["VITE_APK_DOWNLOAD_URL"] || process.env["APK_DOWNLOAD_URL"] || "",
     };
   },
@@ -206,7 +257,7 @@ function SuspendedScreen() {
         </div>
         <div className="mt-3 rounded-xl border border-border/70 bg-background/60 p-3 text-left text-xs">
           <div>
-            <span className="text-muted-foreground">Email: </span>
+            <span className="text-muted-foreground">{t("auth_email")}: </span>
             <span className="font-semibold">{account.email}</span>
           </div>
           <div className="mt-1">
@@ -359,7 +410,10 @@ function OnboardingGate() {
     account.banned ||
     pathname === "/" ||
     pathname === "/auth" ||
-    pathname === "/reset-password"
+    pathname === "/reset-password" ||
+    pathname === "/terms" ||
+    pathname === "/privacy" ||
+    pathname === "/refund"
   ) {
     return null;
   }

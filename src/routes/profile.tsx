@@ -15,10 +15,12 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { SEO } from "@/components/SEO";
 import { useSettings } from "@/lib/app-settings";
 import { useAccount } from "@/lib/account";
 import { useProfile } from "@/lib/profile";
 import { encodePublicProfile, type PublicProfileData } from "@/lib/public-profile";
+import { ROUTE_SEO } from "@/lib/seo";
 import {
   addDays,
   rangeCount,
@@ -197,6 +199,13 @@ function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
+      <SEO
+        title={ROUTE_SEO.profile[settings.language].title}
+        description={ROUTE_SEO.profile[settings.language].description}
+        type="profile"
+        path="/profile"
+        noIndex
+      />
       <main className="mx-auto max-w-3xl px-3.5 py-6 sm:px-6 sm:py-12">
         <div className="animate-rise flex flex-wrap items-center justify-between gap-3">
           <div>
