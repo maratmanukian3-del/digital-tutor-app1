@@ -468,6 +468,36 @@ export const ROUTE_SEO: Record<
       description: "Öffentliches Profil mit Fach, Erfahrung und Kontakt.",
     },
   },
+  s: {
+    ru: {
+      title: "Кабинет ученика — Digital Tutor",
+      description: "Ближайшие уроки, домашнее задание и состояние оплаты.",
+    },
+    uk: {
+      title: "Кабінет учня — Digital Tutor",
+      description: "Найближчі уроки, домашнє завдання та стан оплати.",
+    },
+    en: {
+      title: "Student & Parent Portal — Digital Tutor",
+      description: "Upcoming lessons, current homework, and payment balance.",
+    },
+    zh: {
+      title: "学生与家长主页 — Digital Tutor",
+      description: "近期课程安排、当前作业与付款余额。",
+    },
+    fr: {
+      title: "Espace élève & parent — Digital Tutor",
+      description: "Prochains cours, devoirs actuels et suivi des paiements.",
+    },
+    es: {
+      title: "Portal del alumno y familia — Digital Tutor",
+      description: "Próximas clases, tareas actuales y estado de pagos.",
+    },
+    de: {
+      title: "Schüler- & Elternportal — Digital Tutor",
+      description: "Kommende Stunden, aktuelle Hausaufgaben und Zahlungsstatus.",
+    },
+  },
   auth: {
     ru: {
       title: "Вход и регистрация — Digital Tutor",

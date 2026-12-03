@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { BookOpen, CalendarDays, Check } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { AlertTriangle, BookOpen, CalendarDays, Check } from "lucide-react";
 
 import { DatePickerField } from "@/components/ui/date-picker";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSettings } from "@/lib/app-settings";
-import { addDays, iso, type ScheduledStudent, type Student } from "@/lib/tutor-data";
+import { findDateConflictsForLesson, formatTimeInterval } from "@/lib/lesson-time";
+import { addDays, iso, lessonsOnDate, type ScheduledStudent, type Student } from "@/lib/tutor-data";
 
 export function QuickHomeworkDialog({
   student,
@@ -98,11 +99,13 @@ export function QuickHomeworkDialog({
 
 export function RescheduleLessonDialog({
   lesson,
+  students = [],
   now,
   onOpenChange,
   onReschedule,
 }: {
   lesson: ScheduledStudent | null;
+  students?: Student[];
   now: Date;
   onOpenChange: (open: boolean) => void;
   onReschedule: (studentId: string, toDate: string, toTime: string) => void;
@@ -117,6 +120,19 @@ export function RescheduleLessonDialog({
       setToTime(lesson.time || "15:00");
     }
   }, [lesson, now]);
+
+  const dateConflicts = useMemo(() => {
+    if (!lesson || !toDate) return [];
+    const targetDay = new Date(`${toDate}T12:00:00`);
+    if (!Number.isFinite(targetDay.getTime())) return [];
+    const dayLessons = lessonsOnDate(students, targetDay);
+    return findDateConflictsForLesson({
+      studentId: lesson.id,
+      targetTime: toTime || lesson.time,
+      durationMin: lesson.durationMin,
+      dayLessons,
+    });
+  }, [lesson, toDate, toTime, students]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -138,7 +154,10 @@ export function RescheduleLessonDialog({
           </DialogTitle>
           {lesson ? (
             <p className="text-xs text-muted-foreground">
-              {lesson.name} · <span className="tabular-nums">{lesson.time}</span>
+              {lesson.name} ·{" "}
+              <span className="tabular-nums">
+                {formatTimeInterval(lesson.time, lesson.durationMin)}
+              </span>
             </p>
           ) : null}
         </DialogHeader>
@@ -157,7 +176,14 @@ export function RescheduleLessonDialog({
             </div>
 
             <label className="grid gap-1.5 text-xs font-semibold text-muted-foreground">
-              <span>{t("lesson_new_time")}</span>
+              <span className="flex items-baseline justify-between gap-2">
+                <span>{t("lesson_new_time")}</span>
+                {lesson ? (
+                  <span className="text-[11px] font-medium tabular-nums text-accent">
+                    {formatTimeInterval(toTime || lesson.time, lesson.durationMin)}
+                  </span>
+                ) : null}
+              </span>
               <input
                 type="time"
                 value={toTime}
@@ -166,6 +192,27 @@ export function RescheduleLessonDialog({
               />
             </label>
           </div>
+
+          {dateConflicts.length > 0 ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200 [.light_&]:text-amber-900"
+            >
+              <div className="flex items-center gap-1.5 font-bold text-amber-300 [.light_&]:text-amber-950">
+                <AlertTriangle className="size-4 shrink-0" />
+                <span>{t("conflict_title")}</span>
+              </div>
+              <ul className="mt-1 space-y-0.5 text-amber-200/90 [.light_&]:text-amber-900">
+                {dateConflicts.map((c) => (
+                  <li key={c.otherId} className="tabular-nums">
+                    {t("conflict_reschedule")
+                      .replace("{name}", c.otherName)
+                      .replace("{range}", c.otherRange)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           <div className="mt-1 flex flex-wrap-reverse justify-end gap-2">
             <button

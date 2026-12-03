@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "@/lib/account";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
+import { formatTimeInterval } from "@/lib/lesson-time";
 import {
   buildNotificationAlerts,
   computeUnreadCounts,
@@ -115,18 +116,19 @@ export function NotificationCenter() {
       alert.kind === "lesson_tomorrow" ||
       alert.kind === "lesson_unmarked"
     ) {
+      const interval = formatTimeInterval(alert.time, alert.durationMin);
       let timeText: string;
       if (alert.kind === "lesson_soon") {
         timeText =
           alert.minutesUntil !== null && alert.minutesUntil <= 1
             ? t("nc_lesson_soon_now")
-            : `${t("nc_lesson_in_min").replace("{min}", String(alert.minutesUntil ?? 0))} · ${alert.time}`;
+            : `${t("nc_lesson_in_min").replace("{min}", String(alert.minutesUntil ?? 0))} · ${interval}`;
       } else if (alert.kind === "lesson_today") {
-        timeText = t("nc_lesson_today_at").replace("{time}", alert.time);
+        timeText = t("nc_lesson_today_at").replace("{time}", interval);
       } else if (alert.kind === "lesson_tomorrow") {
-        timeText = t("nc_lesson_tomorrow_at").replace("{time}", alert.time);
+        timeText = t("nc_lesson_tomorrow_at").replace("{time}", interval);
       } else {
-        timeText = t("nc_lesson_unmarked").replace("{time}", alert.time);
+        timeText = t("nc_lesson_unmarked").replace("{time}", interval);
       }
 
       return {
@@ -194,7 +196,7 @@ export function NotificationCenter() {
         <div
           role="dialog"
           aria-label={t("nc_title")}
-          className="fixed inset-x-3 top-[3.75rem] z-50 overflow-hidden rounded-2xl border border-border bg-surface text-foreground shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[24rem]"
+          className="fixed inset-x-3 top-[3.75rem] z-50 overflow-hidden rounded-2xl border border-border bg-surface text-foreground ring-1 ring-foreground/15 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[24rem]"
         >
           <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
             <h2 className="font-display text-sm font-bold tracking-tight">{t("nc_title")}</h2>
@@ -261,7 +263,7 @@ export function NotificationCenter() {
             </div>
           </div>
 
-          <div className="max-h-[min(24rem,65vh)] overflow-y-auto">
+          <div className="max-h-[min(28rem,68vh)] overflow-y-auto pb-1.5">
             {tab === "alerts" ? (
               alerts.length === 0 ? (
                 <div className="px-4 py-8 text-center">

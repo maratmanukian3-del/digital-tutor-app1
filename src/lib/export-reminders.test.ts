@@ -41,6 +41,16 @@ describe("ICS & Google Calendar export", () => {
     assert.match(ics, /DTEND:20260601T163000/);
     assert.match(ics, /SUMMARY:Анна\\, Иванова \(English B1\\; Group\)/);
     assert.match(ics, /END:VCALENDAR/);
+
+    const customDurIcs = buildIcsCalendar(
+      [demoStudent({ durationMin: 45, weekdays: [1, 6], dayTimes: { 6: "11:00" } })],
+      new Date("2026-06-01T12:00:00"),
+      new Date("2026-06-07T12:00:00"),
+    );
+    assert.match(customDurIcs, /DTSTART:20260601T153000/);
+    assert.match(customDurIcs, /DTEND:20260601T161500/);
+    assert.match(customDurIcs, /DTSTART:20260606T110000/);
+    assert.match(customDurIcs, /DTEND:20260606T114500/);
   });
 
   test("builds Google Calendar template URL with encoded title and dates", () => {

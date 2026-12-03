@@ -20,6 +20,7 @@ import { SEO } from "@/components/SEO";
 import { SubscriptionNoticeBanner } from "@/components/SubscriptionNoticeBanner";
 import { formatIsoToDisplay } from "@/components/ui/date-picker";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
+import { formatTimeInterval } from "@/lib/lesson-time";
 import { ROUTE_SEO } from "@/lib/seo";
 import { useSubscription } from "@/lib/subscription";
 import {
@@ -209,7 +210,9 @@ function Analytics({
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold">{e.name}</span>
                       <span className="text-xs text-muted-foreground">
-                        <span className="tabular-nums">{e.time}</span>
+                        <span className="tabular-nums">
+                          {formatTimeInterval(e.time, e.durationMin)}
+                        </span>
                         {e.level ? ` · ${t("level")} ${e.level}` : ""}
                       </span>
                     </span>
@@ -525,7 +528,7 @@ function Dashboard() {
                 >
                   <div className="flex min-w-0 items-start gap-3 sm:contents">
                     <span className="shrink-0 pt-0.5 font-display text-sm font-bold tabular-nums text-accent sm:pt-0">
-                      {l.time}
+                      {formatTimeInterval(l.time, l.durationMin)}
                     </span>
                     <div className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{l.name}</span>
@@ -679,6 +682,7 @@ function Dashboard() {
 
       <RescheduleLessonDialog
         lesson={rescheduleTarget}
+        students={students}
         now={now}
         onOpenChange={(open) => !open && setRescheduleTarget(null)}
         onReschedule={(id, toDate, toTime) => {

@@ -7,6 +7,7 @@ import { formatIsoToDisplay } from "@/components/ui/date-picker";
 import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/app-settings";
 import { calendarLabels } from "@/lib/calendar-labels";
+import { formatTimeInterval } from "@/lib/lesson-time";
 import { ROUTE_SEO } from "@/lib/seo";
 import {
   CALENDAR_NOTES_UPDATED_EVENT,
@@ -99,6 +100,7 @@ function CalendarPage() {
       fromDate: string;
       toDate: string;
       toTime: string;
+      durationMin?: number;
     }[] = [];
 
     for (const s of activeStudents) {
@@ -112,6 +114,7 @@ function CalendarPage() {
           fromDate,
           toDate: target.toDate,
           toTime: target.toTime || s.time,
+          durationMin: s.durationMin,
         });
       }
     }
@@ -288,7 +291,9 @@ function CalendarPage() {
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-semibold tabular-nums text-accent">{l.time}</span>
+                          <span className="font-semibold tabular-nums text-accent">
+                            {formatTimeInterval(l.time, l.durationMin)}
+                          </span>
                           <span className="truncate font-semibold">{l.name}</span>
                         </div>
                         {l.level ? (
@@ -377,7 +382,8 @@ function CalendarPage() {
                       >
                         <span className="min-w-0 truncate">
                           <span className="font-semibold text-amber-300 tabular-nums">
-                            {formatIsoToDisplay(item.toDate)} · {item.toTime}
+                            {formatIsoToDisplay(item.toDate)} ·{" "}
+                            {formatTimeInterval(item.toTime, item.durationMin)}
                           </span>{" "}
                           <span className="font-semibold text-foreground">{item.studentName}</span>
                         </span>

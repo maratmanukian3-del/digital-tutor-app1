@@ -1,3 +1,4 @@
+import { normalizeDurationMin } from "./lesson-time";
 import {
   addDays,
   eachDay,
@@ -95,7 +96,9 @@ export function buildIcsCalendar(
     const dateKey = iso(dayDate);
     for (const l of lessonsOnDate(students, dayDate)) {
       const startDt = formatIcsLocalDateTime(dateKey, l.time);
-      const endCalc = addMinutesToTime(l.time, durationMin);
+      const itemDuration =
+        l.durationMin != null ? normalizeDurationMin(l.durationMin) : durationMin;
+      const endCalc = addMinutesToTime(l.time, itemDuration);
       const endDateIso =
         endCalc.dayOffset !== 0 ? iso(addDays(dayDate, endCalc.dayOffset)) : dateKey;
       const endDt = formatIcsLocalDateTime(endDateIso, endCalc.time);

@@ -20,6 +20,7 @@ import { AccountProvider, useAccount } from "../lib/account";
 import { SubscriptionProvider } from "../lib/subscription";
 
 import { NotificationsRunner } from "../lib/notifications";
+import { StudentPortalSync } from "../components/StudentPortalSync";
 import { Toaster } from "../components/ui/sonner";
 import { AppNav } from "../components/AppNav";
 import { AuthDialog } from "../components/AuthDialog";
@@ -330,6 +331,7 @@ function RootContent() {
       </main>
       {ready && onboardedReady && account?.onboarded && showNav ? <SubscriptionGrantModal /> : null}
       <NotificationsRunner />
+      <StudentPortalSync />
       <Toaster />
     </>
   );
@@ -344,7 +346,7 @@ function RootComponent() {
     select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname,
   });
 
-  if (pathname === "/u") {
+  if (pathname === "/u" || pathname === "/s") {
     return (
       <QueryClientProvider client={queryClient}>
         <AuthProvider>

@@ -245,6 +245,34 @@ describe("Per-date lesson cancel and reschedule", () => {
     expect(exceptions[1]?.toDate).toBe("2026-06-02");
     expect(exceptions[1]?.toTime).toBe("17:00");
   });
+
+  test("per-weekday dayTimes resolves distinct times by weekday and preserves durationMin", () => {
+    const mon = date("2026-06-01");
+    const sat = date("2026-06-06");
+    const s = student({
+      id: "multi",
+      time: "16:30",
+      durationMin: 45,
+      weekdays: [1, 6],
+      dayTimes: { 6: "11:00" },
+    });
+
+    const monLessons = lessonsOnDate([s], mon);
+    const satLessons = lessonsOnDate([s], sat);
+    expect(monLessons).toHaveLength(1);
+    expect(monLessons[0]?.time).toBe("16:30");
+    expect(monLessons[0]?.durationMin).toBe(45);
+
+    expect(satLessons).toHaveLength(1);
+    expect(satLessons[0]?.time).toBe("11:00");
+    expect(satLessons[0]?.durationMin).toBe(45);
+
+    const movedSat = rescheduleLesson(s, sat, "2026-06-06", "13:00");
+    expect(lessonsOnDate([movedSat], sat)[0]?.time).toBe("13:00");
+    const backToSatTime = rescheduleLesson(movedSat, sat, "2026-06-06", "11:00");
+    expect(Object.keys(backToSatTime.rescheduledLessons ?? {}).length).toBe(0);
+    expect(lessonsOnDate([backToSatTime], sat)[0]?.time).toBe("11:00");
+  });
 });
 
 describe("Partial payments, payment history, workload & financial report", () => {

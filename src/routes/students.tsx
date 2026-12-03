@@ -1,32 +1,58 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  AlertTriangle,
   BookOpenCheck,
-  Search,
-  Lock,
-  GraduationCap,
-  Pencil,
-  Trash2,
+  Check,
+  Clock,
+  Copy,
   Download,
+  ExternalLink,
   FileText,
+  GraduationCap,
+  Link2,
+  Lock,
+  Pencil,
+  RefreshCw,
+  Search,
   Send,
+  Trash2,
   UploadCloud,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
-import { ROUTE_SEO } from "@/lib/seo";
 import { SEO } from "@/components/SEO";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { useSubscription } from "@/lib/subscription";
-import { Link } from "@tanstack/react-router";
+import { useAccount } from "@/lib/account";
+import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
 import {
-  saveStudentFile,
   deleteStudentFile,
   downloadStudentFile,
   formatFileSize,
+  saveStudentFile,
   type StudentFile,
 } from "@/lib/file-storage";
+import {
+  DEFAULT_LESSON_DURATION_MIN,
+  findRecurringConflictsForStudent,
+  formatTimeInterval,
+  LESSON_DURATION_PRESETS,
+  normalizeDurationMin,
+  studentHasCustomDayTimes,
+  studentTimeForWeekday,
+  type RecurringScheduleConflict,
+} from "@/lib/lesson-time";
+import { useProfile } from "@/lib/profile";
+import { ROUTE_SEO } from "@/lib/seo";
+import {
+  buildStudentPortalShareMessage,
+  buildStudentPortalSnapshot,
+  buildStudentPortalUrl,
+  ensureStudentPortalToken,
+  generateStudentPortalToken,
+} from "@/lib/student-portal";
+import { publishStudentPortalSnapshot } from "@/lib/student-portal-client";
+import { useSubscription } from "@/lib/subscription";
 import {
   paymentAmount,
   studentDebt,
@@ -54,29 +80,146 @@ export const Route = createFileRoute("/students")({
   component: StudentsPage,
 });
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  hint,
+  asGroup = false,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  asGroup?: boolean;
+  children: React.ReactNode;
+}) {
+  const Tag = asGroup ? "div" : "label";
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {label}
+    <Tag className="block" {...(asGroup ? { role: "group", "aria-label": label } : {})}>
+      <span className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <span>{label}</span>
+        {hint ? (
+          <span className="text-[11px] font-medium normal-case tracking-normal text-accent tabular-nums">
+            {hint}
+          </span>
+        ) : null}
       </span>
       {children}
-    </label>
+    </Tag>
   );
 }
 
 const inputClass =
   "w-full rounded-xl border border-border bg-background px-4 py-2 text-sm outline-none transition-colors focus:border-accent";
 
+function sanitizeDayTimes(
+  dayTimes: Record<number, string> | undefined,
+  days: number[],
+  fallbackTime: string,
+  enabled: boolean,
+): Record<number, string> | undefined {
+  if (!enabled || !dayTimes || days.length === 0) return undefined;
+  const next: Record<number, string> = {};
+  for (const d of days) {
+    const val = (dayTimes[d] ?? "").trim();
+    if (val && val !== fallbackTime.trim()) {
+      next[d] = val;
+    }
+  }
+  return Object.keys(next).length > 0 ? next : undefined;
+}
+
 function EditCard({ student, onClose }: { student: Student; onClose: () => void }) {
   const { t, settings } = useSettings();
-  const { updateStudent, removeStudent } = useTutorData();
+  const { account } = useAccount();
+  const { profile } = useProfile();
+  const { activeStudents, updateStudent, removeStudent, now } = useTutorData();
   const [draft, setDraft] = useState(student);
+  const [customDayTimesOpen, setCustomDayTimesOpen] = useState(() =>
+    studentHasCustomDayTimes(student),
+  );
+  const [portalCopied, setPortalCopied] = useState(false);
   const days = studentWeekdays(draft);
   const cur = CURRENCY_SYMBOL[settings.currency];
   const locale = LOCALES[settings.language];
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const durationMin = normalizeDurationMin(draft.durationMin);
+  const effectiveDayTimes = customDayTimesOpen ? draft.dayTimes : undefined;
+  const draftForSchedule: Student = useMemo(
+    () => ({
+      ...draft,
+      durationMin,
+      dayTimes: effectiveDayTimes,
+    }),
+    [draft, durationMin, effectiveDayTimes],
+  );
+  const scheduleConflicts = useMemo(
+    () => findRecurringConflictsForStudent(draftForSchedule, activeStudents),
+    [draftForSchedule, activeStudents],
+  );
+
+  const portalEnabled = draft.portalEnabled !== false;
+  const effectiveToken = useMemo(
+    () => ensureStudentPortalToken(draft.portalToken),
+    [draft.portalToken],
+  );
+  const portalUrl = useMemo(() => {
+    const origin = typeof window === "undefined" ? "" : window.location.origin;
+    const snap = buildStudentPortalSnapshot({
+      student: { ...draftForSchedule, portalToken: effectiveToken, portalEnabled },
+      tutorUserId: account?.id,
+      tutorName: profile.fullName || profile.nickname || "Digital Tutor",
+      tutorSubject: profile.subject,
+      tutorEmail: profile.showContacts ? profile.email : "",
+      tutorPhone: profile.showContacts ? profile.phone : "",
+      currency: settings.currency,
+      language: settings.language,
+      now,
+    });
+    return buildStudentPortalUrl({ origin, snapshot: snap });
+  }, [
+    draftForSchedule,
+    effectiveToken,
+    portalEnabled,
+    account?.id,
+    profile,
+    settings.currency,
+    settings.language,
+    now,
+  ]);
+
+  const syncPortalTokenAndPublish = (nextDraft: Student) => {
+    const uid = account?.id;
+    if (!uid || !nextDraft.portalToken) return;
+    const snap = buildStudentPortalSnapshot({
+      student: nextDraft,
+      tutorUserId: uid,
+      tutorName: profile.fullName || profile.nickname || "Digital Tutor",
+      tutorSubject: profile.subject,
+      tutorEmail: profile.showContacts ? profile.email : "",
+      tutorPhone: profile.showContacts ? profile.phone : "",
+      currency: settings.currency,
+      language: settings.language,
+      now,
+    });
+    void publishStudentPortalSnapshot({
+      uid,
+      sid: nextDraft.id,
+      token: nextDraft.portalToken,
+      enabled: nextDraft.portalEnabled !== false,
+      snapshot: snap,
+    });
+  };
+
+  const ensureDraftTokenPersisted = () => {
+    if (draft.portalToken === effectiveToken && draft.portalEnabled === portalEnabled) {
+      return draft;
+    }
+    const next = { ...draft, portalToken: effectiveToken, portalEnabled };
+    setDraft(next);
+    updateStudent(student.id, { portalToken: effectiveToken, portalEnabled });
+    return next;
+  };
 
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -150,13 +293,64 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
             </span>
           ) : null}
         </Field>
-        <Field label={t("f_time")}>
+        <Field
+          label={t("f_time")}
+          hint={customDayTimesOpen ? undefined : formatTimeInterval(draft.time, durationMin)}
+        >
           <input
             type="time"
             className={inputClass}
             value={draft.time}
             onChange={(e) => setDraft({ ...draft, time: e.target.value })}
           />
+          {customDayTimesOpen ? (
+            <span className="mt-1 block text-[11px] text-muted-foreground">
+              {t("f_default_time_note")}
+            </span>
+          ) : null}
+        </Field>
+        <Field label={t("f_duration")} asGroup>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl bg-background p-1 ring-1 ring-border">
+              {LESSON_DURATION_PRESETS.map((preset) => {
+                const active = durationMin === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setDraft({ ...draft, durationMin: preset })}
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                      active
+                        ? "bg-accent text-accent-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="number"
+                min={15}
+                max={300}
+                step={5}
+                aria-label={t("f_duration")}
+                className="w-20 rounded-xl border border-border bg-background px-3 py-2 text-sm tabular-nums outline-none transition-colors focus:border-accent"
+                value={durationMin}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setDraft({
+                    ...draft,
+                    durationMin: Number.isFinite(val) ? val : DEFAULT_LESSON_DURATION_MIN,
+                  });
+                }}
+              />
+              <span className="text-xs font-medium text-muted-foreground">{t("min_short")}</span>
+            </div>
+          </div>
         </Field>
         <Field label={t("f_level")}>
           <input
@@ -274,8 +468,8 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
         </div>
 
         <div className="sm:col-span-2">
-          <Field label={t("f_weekdays")}>
-            <div className="flex flex-wrap gap-2">
+          <Field label={t("f_weekdays")} asGroup>
+            <div className="flex flex-wrap items-center gap-2">
               {[1, 2, 3, 4, 5, 6, 0].map((d) => {
                 const on = days.includes(d);
                 return (
@@ -283,13 +477,22 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
                     key={d}
                     type="button"
                     aria-pressed={on}
-                    onClick={() =>
+                    onClick={() => {
+                      const nextDays = on ? days.filter((x) => x !== d) : [...days, d].sort();
+                      const nextDayTimes = { ...(draft.dayTimes ?? {}) };
+                      if (!on && customDayTimesOpen && !nextDayTimes[d]) {
+                        nextDayTimes[d] = draft.time;
+                      }
+                      if (on) {
+                        delete nextDayTimes[d];
+                      }
                       setDraft({
                         ...draft,
                         weekday: undefined,
-                        weekdays: on ? days.filter((x) => x !== d) : [...days, d].sort(),
-                      })
-                    }
+                        weekdays: nextDays,
+                        dayTimes: nextDayTimes,
+                      });
+                    }}
                     className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       on
                         ? "border-accent bg-accent text-accent-foreground"
@@ -302,7 +505,97 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
               })}
             </div>
           </Field>
-          <p className="mt-1 text-[11px] text-muted-foreground">{t("weekdays_hint")}</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] text-muted-foreground">{t("weekdays_hint")}</p>
+            {days.length > 0 ? (
+              <button
+                type="button"
+                aria-pressed={customDayTimesOpen}
+                onClick={() => {
+                  const nextOpen = !customDayTimesOpen;
+                  setCustomDayTimesOpen(nextOpen);
+                  if (!nextOpen) {
+                    setDraft((prev) => ({ ...prev, dayTimes: undefined }));
+                  } else {
+                    setDraft((prev) => {
+                      const seeded: Record<number, string> = { ...(prev.dayTimes ?? {}) };
+                      for (const d of days) {
+                        if (!seeded[d]) seeded[d] = prev.time || "12:00";
+                      }
+                      return { ...prev, dayTimes: seeded };
+                    });
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  customDayTimesOpen
+                    ? "border-accent bg-accent/10 text-accent"
+                    : "border-border text-muted-foreground hover:border-accent/40 hover:text-foreground"
+                }`}
+              >
+                <Clock className="size-3.5" />
+                <span>{t("f_custom_day_times")}</span>
+              </button>
+            ) : null}
+          </div>
+
+          {customDayTimesOpen && days.length > 0 ? (
+            <div className="mt-3 grid gap-2 rounded-xl border border-border/70 bg-background/40 p-3 sm:grid-cols-2">
+              {days.map((d) => {
+                const dayTime = studentTimeForWeekday(draft, d);
+                return (
+                  <label
+                    key={d}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-surface/60 px-3 py-2"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-xs font-bold text-foreground">
+                        {t(`wd_${d}`)}
+                      </span>
+                      <span className="block text-[11px] tabular-nums text-muted-foreground">
+                        {formatTimeInterval(dayTime, durationMin)}
+                      </span>
+                    </span>
+                    <input
+                      type="time"
+                      aria-label={`${t(`wd_${d}`)} · ${t("f_time")}`}
+                      value={dayTime}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setDraft((prev) => ({
+                          ...prev,
+                          dayTimes: { ...(prev.dayTimes ?? {}), [d]: nextVal },
+                        }));
+                      }}
+                      className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-semibold tabular-nums text-foreground outline-none focus:border-accent"
+                    />
+                  </label>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {scheduleConflicts.length > 0 ? (
+            <div
+              role="alert"
+              className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200 [.light_&]:text-amber-900"
+            >
+              <div className="flex items-center gap-1.5 font-bold text-amber-300 [.light_&]:text-amber-950">
+                <AlertTriangle className="size-4 shrink-0" />
+                <span>{t("conflict_title")}</span>
+              </div>
+              <ul className="mt-1.5 space-y-1 text-amber-200/90 [.light_&]:text-amber-900">
+                {scheduleConflicts.map((c, idx) => (
+                  <li key={`${c.weekday}-${c.otherId}-${idx}`} className="tabular-nums">
+                    {t("conflict_item")
+                      .replace("{day}", t(`wd_s${c.weekday}`))
+                      .replace("{range}", c.range)
+                      .replace("{name}", c.otherName)
+                      .replace("{otherRange}", c.otherRange)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
         <div className="sm:col-span-2">
           <Field label={t("f_note")}>
@@ -313,12 +606,143 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
             />
           </Field>
         </div>
+        <div className="sm:col-span-2 rounded-xl border border-border/70 bg-background/40 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Link2 className="size-4 shrink-0 text-accent" />
+                <span>{t("sp_title")}</span>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">{t("sp_sub")}</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={portalEnabled}
+              aria-label={t("sp_enabled_label")}
+              onClick={() => {
+                const nextEnabled = !portalEnabled;
+                const next = {
+                  ...draft,
+                  portalToken: effectiveToken,
+                  portalEnabled: nextEnabled,
+                };
+                setDraft(next);
+                updateStudent(student.id, {
+                  portalToken: effectiveToken,
+                  portalEnabled: nextEnabled,
+                });
+                syncPortalTokenAndPublish(next);
+              }}
+              className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                portalEnabled ? "bg-accent" : "bg-border"
+              }`}
+            >
+              <span
+                className={`size-5 rounded-full bg-background transition-transform ${
+                  portalEnabled ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </button>
+          </div>
+
+          {!portalEnabled ? (
+            <p className="mt-2.5 text-xs font-medium text-destructive">{t("sp_disabled_hint")}</p>
+          ) : null}
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                const ensured = ensureDraftTokenPersisted();
+                syncPortalTokenAndPublish(ensured);
+                try {
+                  await navigator.clipboard.writeText(portalUrl);
+                } catch {
+                  /* fallback below */
+                }
+                setPortalCopied(true);
+                toast.success(t("sp_copied"));
+                setTimeout(() => setPortalCopied(false), 2000);
+              }}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-accent-foreground transition-opacity hover:opacity-90"
+            >
+              {portalCopied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+              <span>{portalCopied ? t("sp_copied") : t("sp_copy")}</span>
+            </button>
+
+            <a
+              href={portalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                const ensured = ensureDraftTokenPersisted();
+                syncPortalTokenAndPublish(ensured);
+              }}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-foreground transition-colors hover:border-accent/50 hover:text-accent"
+            >
+              <ExternalLink className="size-3.5" />
+              <span>{t("sp_open")}</span>
+            </a>
+
+            <a
+              href={`https://t.me/share/url?url=${encodeURIComponent(portalUrl)}&text=${encodeURIComponent(
+                buildStudentPortalShareMessage({
+                  studentName: draft.name,
+                  url: portalUrl,
+                  language: settings.language,
+                }),
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                const ensured = ensureDraftTokenPersisted();
+                syncPortalTokenAndPublish(ensured);
+              }}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-foreground transition-colors hover:border-accent/50 hover:text-accent"
+            >
+              <Send className="size-3.5" />
+              <span>{t("sp_share_tg")}</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => {
+                const freshToken = generateStudentPortalToken();
+                const next = { ...draft, portalToken: freshToken, portalEnabled: true };
+                setDraft(next);
+                updateStudent(student.id, { portalToken: freshToken, portalEnabled: true });
+                syncPortalTokenAndPublish(next);
+                toast.success(t("sp_rotated"));
+              }}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+            >
+              <RefreshCw className="size-3.5" />
+              <span>{t("sp_rotate")}</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
           onClick={() => {
-            updateStudent(student.id, draft);
+            const cleanDuration = normalizeDurationMin(draft.durationMin);
+            const cleanDayTimes = sanitizeDayTimes(
+              draft.dayTimes,
+              days,
+              draft.time,
+              customDayTimesOpen,
+            );
+            const nextDraft: Student = {
+              ...draft,
+              durationMin: cleanDuration,
+              dayTimes: cleanDayTimes,
+              portalToken: effectiveToken,
+              portalEnabled,
+            };
+            updateStudent(student.id, nextDraft);
+            syncPortalTokenAndPublish(nextDraft);
             onClose();
           }}
           className="rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
@@ -348,7 +772,9 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
 
 function StudentsPage() {
   const { t, settings } = useSettings();
-  const { students: allStudents, addStudent, updateStudent } = useTutorData();
+  const { account } = useAccount();
+  const { profile } = useProfile();
+  const { students: allStudents, addStudent, updateStudent, now } = useTutorData();
   const { studentLimit } = useSubscription();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
@@ -357,10 +783,59 @@ function StudentsPage() {
   const lockedIds = new Set(allStudents.slice(studentLimit).map((s) => s.id));
   const activeStudents = students.filter((s) => !lockedIds.has(s.id));
   const [editing, setEditing] = useState<string | null>(null);
+  const [copiedPortalId, setCopiedPortalId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<"students" | "homework">("students");
   const editingStudent = allStudents.find((s) => s.id === editing);
   const cur = CURRENCY_SYMBOL[settings.currency];
   const locale = LOCALES[settings.language];
+  const studentConflictsById = useMemo(() => {
+    const map = new Map<string, RecurringScheduleConflict[]>();
+    for (const s of activeStudents) {
+      const list = findRecurringConflictsForStudent(s, activeStudents);
+      if (list.length > 0) map.set(s.id, list);
+    }
+    return map;
+  }, [activeStudents]);
+
+  const handleQuickCopyPortal = async (s: Student) => {
+    const token = ensureStudentPortalToken(s.portalToken);
+    const enabled = s.portalEnabled !== false;
+    const studentWithToken: Student =
+      s.portalToken === token ? s : { ...s, portalToken: token, portalEnabled: enabled };
+    if (s.portalToken !== token) {
+      updateStudent(s.id, { portalToken: token, portalEnabled: enabled });
+    }
+    const snap = buildStudentPortalSnapshot({
+      student: studentWithToken,
+      tutorUserId: account?.id,
+      tutorName: profile.fullName || profile.nickname || "Digital Tutor",
+      tutorSubject: profile.subject,
+      tutorEmail: profile.showContacts ? profile.email : "",
+      tutorPhone: profile.showContacts ? profile.phone : "",
+      currency: settings.currency,
+      language: settings.language,
+      now,
+    });
+    const origin = typeof window === "undefined" ? "" : window.location.origin;
+    const url = buildStudentPortalUrl({ origin, snapshot: snap });
+    if (account?.id) {
+      void publishStudentPortalSnapshot({
+        uid: account.id,
+        sid: s.id,
+        token,
+        enabled,
+        snapshot: snap,
+      });
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      /* ignore clipboard restrictions */
+    }
+    setCopiedPortalId(s.id);
+    toast.success(t("sp_copied"));
+    setTimeout(() => setCopiedPortalId((curId) => (curId === s.id ? null : curId)), 2000);
+  };
 
   return (
     <div className="min-h-screen bg-background pb-28 text-foreground">
@@ -466,15 +941,26 @@ function StudentsPage() {
                       {s.level}
                     </span>
                   </div>
-                  <p className="mt-2 text-xs text-muted-foreground">
+                  <p className="mt-2 text-xs text-muted-foreground tabular-nums">
                     {s.age} {t("years")} · {s.price.toLocaleString(locale)} {cur} {t("per_lesson")}{" "}
                     (~{paymentAmount(s).toLocaleString(locale)} {cur}
-                    {t("st_per_mo_short")}) · {s.time}
+                    {t("st_per_mo_short")}) ·{" "}
+                    {studentHasCustomDayTimes(s)
+                      ? `${normalizeDurationMin(s.durationMin)} ${t("min_short")}`
+                      : `${formatTimeInterval(s.time, s.durationMin)}${
+                          normalizeDurationMin(s.durationMin) !== DEFAULT_LESSON_DURATION_MIN
+                            ? ` (${normalizeDurationMin(s.durationMin)} ${t("min_short")})`
+                            : ""
+                        }`}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                     {studentWeekdays(s).length
                       ? studentWeekdays(s)
-                          .map((d) => t(`wd_s${d}`))
+                          .map((d) =>
+                            studentHasCustomDayTimes(s)
+                              ? `${t(`wd_s${d}`)} ${formatTimeInterval(studentTimeForWeekday(s, d), s.durationMin)}`
+                              : t(`wd_s${d}`),
+                          )
                           .join(", ")
                       : t("weekday_none")}
 
@@ -483,6 +969,18 @@ function StudentsPage() {
                       {t("f_debt")}: {studentDebt(s).toLocaleString(locale)} {cur}
                     </span>
                   </p>
+                  {(studentConflictsById.get(s.id) ?? []).length > 0 ? (
+                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-amber-400 [.light_&]:text-amber-700">
+                      <AlertTriangle className="size-3.5 shrink-0" />
+                      <span className="truncate">
+                        {t("conflict_title")}:{" "}
+                        {studentConflictsById
+                          .get(s.id)!
+                          .map((c) => `${t(`wd_s${c.weekday}`)} · ${c.otherName}`)
+                          .join(", ")}
+                      </span>
+                    </p>
+                  ) : null}
                   {s.telegram ? (
                     <p className="mt-1.5 flex items-center gap-1.5 text-xs text-accent">
                       <Send className="size-3 shrink-0" />
@@ -514,13 +1012,27 @@ function StudentsPage() {
                     </div>
                   ) : null}
 
-                  <button
-                    onClick={() => setEditing(s.id)}
-                    className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent sm:min-h-0 sm:px-3"
-                  >
-                    <Pencil className="size-3.5" />
-                    {t("edit")}
-                  </button>
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => setEditing(s.id)}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent sm:min-h-0 sm:px-3"
+                    >
+                      <Pencil className="size-3.5" />
+                      {t("edit")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleQuickCopyPortal(s)}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent sm:min-h-0 sm:px-3"
+                    >
+                      {copiedPortalId === s.id ? (
+                        <Check className="size-3.5 text-accent" />
+                      ) : (
+                        <Link2 className="size-3.5" />
+                      )}
+                      <span>{copiedPortalId === s.id ? t("sp_copied") : t("sp_btn_short")}</span>
+                    </button>
+                  </div>
                 </div>
               ),
             )}

@@ -22,6 +22,7 @@ import { accountCacheKey } from "./cloud-state-values";
 import { CLOUD_SYNC_REQUEST_EVENT, notifyCloudSynced } from "./sync-events";
 import { useSubscription } from "./subscription";
 import type { StudentFile } from "./file-storage";
+import { normalizeDurationMin, studentTimeForWeekday } from "./lesson-time";
 
 export type { StudentFile };
 
@@ -45,6 +46,10 @@ export type Student = {
   level: string;
   price: number;
   time: string;
+  /** Длительность урока в минутах (по умолчанию 60) */
+  durationMin?: number;
+  /** Индивидуальное время начала по дням недели (0=Вс .. 6=Сб) */
+  dayTimes?: Record<number, string>;
   note: string;
   homework: string;
   /** ISO дата, когда задано домашнее задание */
@@ -84,6 +89,10 @@ export type Student = {
   since?: string;
   /** Прикрепленные файлы учебников, электронных книг и методичек */
   files?: StudentFile[];
+  /** Персональный токен ссылки-кабинета ученика/родителя */
+  portalToken?: string;
+  /** Доступ по ссылке-кабинету (по умолчанию true при наличии токена) */
+  portalEnabled?: boolean;
 };
 
 export type ScheduledStudent = Student & {
@@ -613,6 +622,7 @@ export type SeriesEntry = {
   id: string;
   name: string;
   time: string;
+  durationMin?: number;
   level: string;
   count: number;
   amount: number;
@@ -698,7 +708,8 @@ export function lessonsOnDate(students: Student[], date: Date): ScheduledStudent
     }
 
     if (studentWeekdays(s).includes(wd) && startedBy(s, date) && !s.rescheduledLessons?.[key]) {
-      out.push(s);
+      const dayTime = studentTimeForWeekday(s, wd);
+      out.push(dayTime === s.time ? s : { ...s, time: dayTime });
     }
   }
 
@@ -727,12 +738,13 @@ export function todayLessonExceptions(students: Student[], date = new Date()): L
   const exceptions: LessonException[] = [];
 
   for (const s of students) {
+    const origTime = studentTimeForWeekday(s, wd);
     const moved = s.rescheduledLessons?.[key];
     if (moved && moved.toDate !== key) {
       exceptions.push({
         student: s,
         type: "moved",
-        origTime: s.time,
+        origTime,
         toDate: moved.toDate,
         toTime: moved.toTime,
       });
@@ -748,7 +760,7 @@ export function todayLessonExceptions(students: Student[], date = new Date()): L
       exceptions.push({
         student: s,
         type: "cancelled",
-        origTime: s.time,
+        origTime,
       });
     }
   }
@@ -828,7 +840,11 @@ export function rescheduleLesson(
   toTime: string,
 ): Student {
   const fromKey = toDateKey(fromDate);
-  const nextTime = toTime.trim() || s.time;
+  const fromParsed = new Date(`${fromKey}T12:00:00`);
+  const baseTime = Number.isFinite(fromParsed.getTime())
+    ? studentTimeForWeekday(s, fromParsed.getDay())
+    : s.time;
+  const nextTime = toTime.trim() || baseTime;
   const completedLessons = { ...s.completedLessons };
   if (fromKey !== toDate) {
     delete completedLessons[fromKey];
@@ -843,12 +859,16 @@ export function rescheduleLesson(
   );
   if (incoming) {
     const [origFrom] = incoming;
-    if (origFrom === toDate && nextTime === s.time) {
+    const origParsed = new Date(`${origFrom}T12:00:00`);
+    const origBaseTime = Number.isFinite(origParsed.getTime())
+      ? studentTimeForWeekday(s, origParsed.getDay())
+      : s.time;
+    if (origFrom === toDate && nextTime === origBaseTime) {
       delete rescheduledLessons[origFrom];
     } else {
       rescheduledLessons[origFrom] = { toDate, toTime: nextTime };
     }
-  } else if (fromKey === toDate && nextTime === s.time) {
+  } else if (fromKey === toDate && nextTime === baseTime) {
     delete rescheduledLessons[fromKey];
   } else {
     rescheduledLessons[fromKey] = { toDate, toTime: nextTime };
@@ -918,6 +938,7 @@ export function buildPoints(
         id: l.id,
         name: l.name,
         time: l.time,
+        durationMin: normalizeDurationMin(l.durationMin),
         level: l.level,
         count: 1,
         amount: money(l.completedLessons?.[key] ?? l.price),

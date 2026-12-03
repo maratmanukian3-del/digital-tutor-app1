@@ -6,6 +6,7 @@ import { HourlyWorkloadChart } from "@/components/HourlyWorkloadChart";
 import { SEO } from "@/components/SEO";
 import { formatIsoToDisplay } from "@/components/ui/date-picker";
 import { CURRENCY_SYMBOL, LOCALES, useSettings } from "@/lib/app-settings";
+import { formatTimeInterval } from "@/lib/lesson-time";
 import { ROUTE_SEO } from "@/lib/seo";
 import { useSubscription } from "@/lib/subscription";
 import { eachDay, lessonsOnDate, money, sumMoney, useTutorData } from "@/lib/tutor-data";
@@ -129,6 +130,7 @@ function SchedulePage() {
         key: string;
         name: string;
         time: string;
+        durationMin?: number;
         level: string;
         homework: string;
         price: number;
@@ -139,7 +141,7 @@ function SchedulePage() {
     for (const dayDate of days) {
       if (dayDate.getDay() !== open) continue;
       for (const l of lessonsOnDate(students, dayDate)) {
-        const entryKey = `${l.id}::${l.time}::${l.rescheduledFrom ?? ""}`;
+        const entryKey = `${l.id}::${l.time}::${l.durationMin ?? 60}::${l.rescheduledFrom ?? ""}`;
         const existing = grouped.get(entryKey);
         if (existing) {
           existing.count += 1;
@@ -148,6 +150,7 @@ function SchedulePage() {
             key: entryKey,
             name: l.name,
             time: l.time,
+            durationMin: l.durationMin,
             level: l.level,
             homework: l.homework,
             price: l.price,
@@ -301,7 +304,7 @@ function SchedulePage() {
                         } first:pt-0 last:pb-0`}
                       >
                         <span className="shrink-0 font-display text-sm font-bold tabular-nums text-accent">
-                          {s.time}
+                          {formatTimeInterval(s.time, s.durationMin)}
                         </span>
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-semibold">

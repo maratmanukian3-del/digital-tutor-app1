@@ -23,6 +23,7 @@ export type NotificationAlert =
       studentName: string;
       subject: string;
       time: string;
+      durationMin?: number;
       dateKey: string;
       minutesUntil: number | null;
       href: "/dashboard";
@@ -316,6 +317,7 @@ export function buildNotificationAlerts(params: {
         studentName: lesson.name,
         subject: lesson.level,
         time: lesson.time,
+        durationMin: lesson.durationMin,
         dateKey: todayKey,
         minutesUntil: diff,
         href: "/dashboard",
@@ -330,6 +332,7 @@ export function buildNotificationAlerts(params: {
         studentName: lesson.name,
         subject: lesson.level,
         time: lesson.time,
+        durationMin: lesson.durationMin,
         dateKey: todayKey,
         minutesUntil: diff,
         href: "/dashboard",
@@ -349,6 +352,7 @@ export function buildNotificationAlerts(params: {
         studentName: lesson.name,
         subject: lesson.level,
         time: lesson.time,
+        durationMin: lesson.durationMin,
         dateKey: tomorrowKey,
         minutesUntil: null,
         href: "/dashboard",
