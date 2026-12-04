@@ -233,12 +233,32 @@ describe("Full 7-language i18n coverage", () => {
     assert.equal(DEFAULT_SETTINGS.language, "en");
   });
 
-  test("Premium Pro comparison table and perks include Report and Hourly Workload across all 7 languages", () => {
+  test("Free, Premium, and Premium Pro comparison table and perks scale progressively across all 7 languages", () => {
     for (const lang of ALL_LANGS) {
       const { plans, comparison } = planContent(lang);
+      const freePlan = plans.find((p) => p.id === "free");
+      const premiumPlan = plans.find((p) => p.id === "premium");
       const proPlan = plans.find((p) => p.id === "pro");
+      assert.ok(freePlan);
+      assert.ok(premiumPlan);
       assert.ok(proPlan);
+      assert.ok(
+        freePlan.perks.length >= 7,
+        `${lang} Free perks should include core + uploads + dayTimes + partial payments`,
+      );
+      assert.ok(premiumPlan.perks.length >= 7, `${lang} Premium perks should expand on Free`);
+      assert.ok(
+        premiumPlan.perks.some((p) => p.includes("/s")),
+        `${lang} Premium perks should include /s portal`,
+      );
       assert.ok(proPlan.perks.length >= 10, `${lang} Pro perks should include report & workload`);
+      const premiumStepUpRows = comparison.features.filter(
+        (f) => f.free === false && f.premium === true && f.pro === true,
+      );
+      assert.ok(
+        premiumStepUpRows.length >= 5,
+        `${lang} comparison should list at least 5 Premium-unlocked features over Free`,
+      );
       const proOnlyRows = comparison.features.filter(
         (f) => !f.free && !f.premium && f.pro === true,
       );

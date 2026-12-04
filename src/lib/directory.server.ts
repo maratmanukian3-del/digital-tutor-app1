@@ -1176,18 +1176,31 @@ export async function deleteDirectoryUserAndData(params: {
       const sql = await getPg();
       await sql.begin(async (tx) => {
         if (cleanId) {
+          await tx`DELETE FROM auth.refresh_tokens WHERE user_id = ${cleanId}::text`;
+          await tx`DELETE FROM auth.sessions WHERE user_id = ${cleanId}::uuid`;
           await tx`DELETE FROM public.user_data WHERE user_id = ${cleanId}::uuid`;
           await tx`DELETE FROM public.profiles WHERE id = ${cleanId}::uuid`;
           await tx`DELETE FROM public.directory_users WHERE user_id = ${cleanId}`;
           await tx`DELETE FROM auth.identities WHERE user_id = ${cleanId}::uuid`;
           await tx`DELETE FROM auth.users WHERE id = ${cleanId}::uuid`;
-        } else if (cleanEmail) {
+        }
+        if (cleanEmail) {
           await tx`DELETE FROM public.directory_users WHERE lower(email) = ${cleanEmail}`;
+          await tx`DELETE FROM public.admin_audit_log WHERE lower(target_email) = ${cleanEmail}`;
         }
       });
       return { ok: true };
     } catch (err) {
       console.warn("[DirectoryServer] Postgres delete user fallback:", err);
+    }
+  }
+
+  if (cleanId) {
+    try {
+      const { removeLocalPortalsForUser } = await import("./student-portal.server");
+      removeLocalPortalsForUser(cleanId);
+    } catch {
+      /* ignore local portal cache cleanup errors */
     }
   }
 

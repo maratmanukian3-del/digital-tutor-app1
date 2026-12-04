@@ -1,14 +1,26 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  CalendarClock,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  Lock,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import { SEO } from "@/components/SEO";
 import { formatIsoToDisplay } from "@/components/ui/date-picker";
 import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/app-settings";
+import { buildGoogleCalendarUrl, buildIcsCalendar, downloadIcsFile } from "@/lib/calendar-export";
 import { calendarLabels } from "@/lib/calendar-labels";
 import { formatTimeInterval } from "@/lib/lesson-time";
 import { ROUTE_SEO } from "@/lib/seo";
+import { useSubscription } from "@/lib/subscription";
 import {
   CALENDAR_NOTES_UPDATED_EVENT,
   loadCalendarNotes,
@@ -44,6 +56,7 @@ function CalendarPage() {
   const userId = user?.id ?? null;
   const { t, settings } = useSettings();
   const { activeStudents } = useTutorData();
+  const { capabilities } = useSubscription();
   const lang = settings.language;
   const labels = useMemo(() => calendarLabels(lang), [lang]);
   const today = new Date();
@@ -272,13 +285,47 @@ function CalendarPage() {
             </div>
 
             <div className="mb-5 rounded-xl border border-border/60 bg-background/40 p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {t("cal_day_lessons")}
-                </h3>
-                <span className="text-xs font-semibold tabular-nums text-accent">
-                  {dayLessons.length}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t("cal_day_lessons")}
+                  </h3>
+                  <span className="text-xs font-semibold tabular-nums text-accent">
+                    {dayLessons.length}
+                  </span>
+                </div>
+                {capabilities.calendarExport ? (
+                  <button
+                    type="button"
+                    disabled={activeStudents.length === 0}
+                    onClick={() => {
+                      const monthFrom = new Date(year, month, 1);
+                      const monthTo = new Date(year, month + 1, 0);
+                      const ics = buildIcsCalendar(activeStudents, monthFrom, monthTo, {
+                        calendarName: "Digital Tutor",
+                      });
+                      const fileSlug = `${year}-${String(month + 1).padStart(2, "0")}`;
+                      downloadIcsFile(`digital-tutor-${fileSlug}.ics`, ics);
+                      toast.success(t("cal_ics_exported"));
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-40"
+                  >
+                    <Download className="size-3 text-accent" />
+                    <span>{t("cal_export_ics")}</span>
+                  </button>
+                ) : (
+                  <Link
+                    to="/premium"
+                    title={t("prem_lock_cal")}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+                  >
+                    <Lock className="size-3 text-accent" />
+                    <span>{t("cal_export_ics")}</span>
+                    <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-accent">
+                      Premium
+                    </span>
+                  </Link>
+                )}
               </div>
               {dayLessons.length === 0 && dayExceptions.length === 0 ? (
                 <p className="mt-2 text-xs text-muted-foreground">{t("cal_no_lessons")}</p>
@@ -300,15 +347,35 @@ function CalendarPage() {
                           <div className="truncate text-xs text-muted-foreground">{l.level}</div>
                         ) : null}
                       </div>
-                      {l.rescheduledFrom ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
-                          <CalendarClock className="size-3" />
-                          {t("lesson_rescheduled_from").replace(
-                            "{date}",
-                            formatIsoToDisplay(l.rescheduledFrom),
-                          )}
-                        </span>
-                      ) : null}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {l.rescheduledFrom ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                            <CalendarClock className="size-3" />
+                            {t("lesson_rescheduled_from").replace(
+                              "{date}",
+                              formatIsoToDisplay(l.rescheduledFrom),
+                            )}
+                          </span>
+                        ) : null}
+                        {capabilities.calendarExport ? (
+                          <a
+                            href={buildGoogleCalendarUrl({
+                              title: l.level ? `${l.name} (${l.level})` : l.name,
+                              dateIso: selected,
+                              time: l.time,
+                              durationMin: l.durationMin,
+                              details: l.homework || undefined,
+                            })}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={t("cal_google")}
+                            className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-accent/50 hover:text-accent"
+                          >
+                            <ExternalLink className="size-3" />
+                            <span>{t("cal_google")}</span>
+                          </a>
+                        ) : null}
+                      </div>
                     </li>
                   ))}
                   {dayExceptions.map((ex) => (

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertTriangle, BookOpen, CalendarDays, Check } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { AlertTriangle, BookOpen, CalendarDays, Check, Lock } from "lucide-react";
 
 import { DatePickerField } from "@/components/ui/date-picker";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -101,12 +102,14 @@ export function RescheduleLessonDialog({
   lesson,
   students = [],
   now,
+  canCheckConflicts = true,
   onOpenChange,
   onReschedule,
 }: {
   lesson: ScheduledStudent | null;
   students?: Student[];
   now: Date;
+  canCheckConflicts?: boolean;
   onOpenChange: (open: boolean) => void;
   onReschedule: (studentId: string, toDate: string, toTime: string) => void;
 }) {
@@ -122,7 +125,7 @@ export function RescheduleLessonDialog({
   }, [lesson, now]);
 
   const dateConflicts = useMemo(() => {
-    if (!lesson || !toDate) return [];
+    if (!canCheckConflicts || !lesson || !toDate) return [];
     const targetDay = new Date(`${toDate}T12:00:00`);
     if (!Number.isFinite(targetDay.getTime())) return [];
     const dayLessons = lessonsOnDate(students, targetDay);
@@ -132,7 +135,7 @@ export function RescheduleLessonDialog({
       durationMin: lesson.durationMin,
       dayLessons,
     });
-  }, [lesson, toDate, toTime, students]);
+  }, [canCheckConflicts, lesson, toDate, toTime, students]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -193,7 +196,20 @@ export function RescheduleLessonDialog({
             </label>
           </div>
 
-          {dateConflicts.length > 0 ? (
+          {!canCheckConflicts ? (
+            <Link
+              to="/premium"
+              className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-background/40 px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+            >
+              <span className="flex items-center gap-1.5">
+                <Lock className="size-3.5 shrink-0 text-accent" />
+                <span>{t("prem_lock_reschedule")}</span>
+              </span>
+              <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-accent">
+                Premium
+              </span>
+            </Link>
+          ) : dateConflicts.length > 0 ? (
             <div
               role="alert"
               className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200 [.light_&]:text-amber-900"

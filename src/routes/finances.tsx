@@ -100,7 +100,8 @@ function FinancesPage() {
     resetStudentPayment,
     clearAllFinances,
   } = useTutorData();
-  const { studentLimit, isPremium, isPro } = useSubscription();
+  const { studentLimit, isPro, capabilities } = useSubscription();
+  const isPremium = capabilities.fullFinances;
   const search = Route.useSearch();
   const [activeTab, setActiveTab] = useState<"payments" | "report">(
     search.tab === "report" ? "report" : "payments",
@@ -132,7 +133,7 @@ function FinancesPage() {
   const todayIso = iso(now);
 
   useEffect(() => {
-    if (!settings.autoPaid) return;
+    if (!capabilities.fullFinances || !settings.autoPaid) return;
     const markOverdue = () => {
       activeStudents.forEach((student) => {
         if (!isPaymentOverdue(student)) return;
@@ -143,7 +144,7 @@ function FinancesPage() {
     markOverdue();
     const intervalId = window.setInterval(markOverdue, 60_000);
     return () => window.clearInterval(intervalId);
-  }, [activeStudents, settings.autoPaid, updateStudent]);
+  }, [activeStudents, capabilities.fullFinances, settings.autoPaid, updateStudent]);
 
   const summary = useMemo(() => computeFinanceSummary(activeStudents, now), [activeStudents, now]);
 
@@ -690,21 +691,32 @@ function FinancesPage() {
 
                         <div className="flex flex-wrap items-center gap-1.5">
                           {!cycle.paid && reminderAmt > 0 ? (
-                            <a
-                              href={telegramHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={() => {
-                                void navigator.clipboard?.writeText(reminderText);
-                                toast.success(t("tg_copied_toast"));
-                              }}
-                              aria-label={`${t("tg_remind_pay")}: ${student.name}`}
-                              title={t("tg_remind_pay")}
-                              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border bg-surface/70 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
-                            >
-                              <Send className="size-3.5" />
-                              <span className="hidden sm:inline">Telegram</span>
-                            </a>
+                            capabilities.fullFinances ? (
+                              <a
+                                href={telegramHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => {
+                                  void navigator.clipboard?.writeText(reminderText);
+                                  toast.success(t("tg_copied_toast"));
+                                }}
+                                aria-label={`${t("tg_remind_pay")}: ${student.name}`}
+                                title={t("tg_remind_pay")}
+                                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border bg-surface/70 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+                              >
+                                <Send className="size-3.5" />
+                                <span className="hidden sm:inline">Telegram</span>
+                              </a>
+                            ) : (
+                              <Link
+                                to="/premium"
+                                title={t("prem_lock_finances")}
+                                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border bg-surface/70 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+                              >
+                                <Lock className="size-3 text-accent" />
+                                <span className="hidden sm:inline">Telegram</span>
+                              </Link>
+                            )
                           ) : null}
 
                           <button
@@ -838,7 +850,7 @@ function FinancesPage() {
                         </div>
                       </div>
 
-                      {/* Direct Payment Input Area — always right here, no hunting inside Details */}
+                      {/* Direct Payment Input Area (Partial payments, 50%/100%, date & note on all tiers) */}
                       {showPaymentBox ? (
                         <form
                           onSubmit={(e) => handleSavePayment(e, student)}

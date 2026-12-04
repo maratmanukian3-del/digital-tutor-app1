@@ -84,6 +84,22 @@ export function saveLocalStudentPortalRecord(params: {
   writeLocalPortals(store);
 }
 
+export function removeLocalPortalsForUser(uid: string): void {
+  const cleanUid = uid.trim();
+  if (!cleanUid) return;
+  const store = readLocalPortals();
+  let changed = false;
+  for (const [k, record] of Object.entries(store)) {
+    if (record.uid === cleanUid || k.startsWith(`${cleanUid}::`)) {
+      delete store[k];
+      changed = true;
+    }
+  }
+  if (changed) {
+    writeLocalPortals(store);
+  }
+}
+
 export type PortalLookupResult =
   | { ok: true; snapshot: StudentPortalSnapshot }
   | { ok: false; status: 403 | 404 | 503; reason: "revoked" | "unavailable" };

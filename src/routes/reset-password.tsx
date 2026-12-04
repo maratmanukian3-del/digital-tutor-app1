@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { parseRecoveryParams } from "@/lib/auth-recovery";
 import { useSettings } from "@/lib/app-settings";
 import { resetCopy } from "@/lib/reset-copy";
 import { SEO } from "@/components/SEO";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
 });
 function ResetPasswordPage() {
-  const { user, recovery, loading, startRecovery, finishRecovery } = useAuth();
+  const { user, recovery, loading, startRecovery, finishRecovery, setLocalUser } = useAuth();
   const { settings, t } = useSettings();
   const copy = resetCopy(settings.language);
   const [password, setPassword] = useState("");
@@ -40,34 +41,85 @@ function ResetPasswordPage() {
   const [done, setDone] = useState(false);
   const [retry, setRetry] = useState(false);
   const [error, setError] = useState("");
+  const handledTokenRef = useRef<string>("");
+  const invalidMsgRef = useRef(copy.invalid);
+  invalidMsgRef.current = copy.invalid;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const searchParams = new URLSearchParams(window.location.search);
-    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    const tokenHash = searchParams.get("token_hash");
-    const type = searchParams.get("type");
-    const urlError = searchParams.get("error") || hashParams.get("error");
-    if (urlError && !recovery) {
-      setError(copy.invalid);
+    const parsed = parseRecoveryParams(
+      window.location.search,
+      window.location.hash,
+      window.location.pathname,
+    );
+    if (parsed.hasError && !recovery) {
+      setError(invalidMsgRef.current);
       return;
     }
-    if (tokenHash && type === "recovery" && !recovery) {
-      setVerifyingToken(true);
-      void supabase.auth
-        .verifyOtp({ token_hash: tokenHash, type: "recovery" })
-        .then(({ data, error: verifyErr }) => {
+
+    const hasExchangeableToken = Boolean(
+      (parsed.tokenHash && parsed.type === "recovery") ||
+      parsed.code ||
+      (parsed.accessToken && parsed.refreshToken && parsed.type === "recovery"),
+    );
+    if (!hasExchangeableToken || recovery) return;
+    if (handledTokenRef.current === parsed.fingerprint) return;
+    handledTokenRef.current = parsed.fingerprint;
+
+    setVerifyingToken(true);
+    setError("");
+
+    const resolveSession = async () => {
+      try {
+        if (parsed.tokenHash && parsed.type === "recovery") {
+          const { data, error: verifyErr } = await supabase.auth.verifyOtp({
+            token_hash: parsed.tokenHash,
+            type: "recovery",
+          });
           if (verifyErr || !data.user) {
-            setError(copy.invalid);
+            setError(invalidMsgRef.current);
             return;
           }
+          setLocalUser(data.user);
           startRecovery(data.user.id);
           window.history.replaceState({}, document.title, "/reset-password");
-        })
-        .catch(() => setError(copy.invalid))
-        .finally(() => setVerifyingToken(false));
-    }
-  }, [recovery, copy.invalid, startRecovery]);
+          return;
+        }
+
+        if (parsed.code) {
+          const { data, error: codeErr } = await supabase.auth.exchangeCodeForSession(parsed.code);
+          if (codeErr || !data.user) {
+            setError(invalidMsgRef.current);
+            return;
+          }
+          setLocalUser(data.user);
+          startRecovery(data.user.id);
+          window.history.replaceState({}, document.title, "/reset-password");
+          return;
+        }
+
+        if (parsed.accessToken && parsed.refreshToken && parsed.type === "recovery") {
+          const { data, error: sessErr } = await supabase.auth.setSession({
+            access_token: parsed.accessToken,
+            refresh_token: parsed.refreshToken,
+          });
+          if (sessErr || !data.user) {
+            setError(invalidMsgRef.current);
+            return;
+          }
+          setLocalUser(data.user);
+          startRecovery(data.user.id);
+          window.history.replaceState({}, document.title, "/reset-password");
+        }
+      } catch {
+        setError(invalidMsgRef.current);
+      } finally {
+        setVerifyingToken(false);
+      }
+    };
+
+    void resolveSession();
+  }, [recovery, startRecovery, setLocalUser]);
 
   const isChecking = loading || verifyingToken;
   // type=recovery is consumed by Cloud Auth; only its verified recovery event authorizes this form.

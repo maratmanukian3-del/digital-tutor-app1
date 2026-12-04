@@ -150,31 +150,37 @@ export const PREMIUM_SEO: Record<Language, PageSeoCopy> = {
 export const LANDING_FAQ_COPY: Record<Language, { title: string; subtitle: string }> = {
   ru: {
     title: "Частые вопросы о Digital Tutor",
-    subtitle: "Ответы о расписании, учёте оплат, подтверждённом доходе и тарифах.",
+    subtitle:
+      "Подробные ответы о расписании, длительности уроков, кабинете ученика, оплатах, отчётах и тарифах.",
   },
   uk: {
     title: "Часті запитання про Digital Tutor",
-    subtitle: "Відповіді про розклад, облік оплат, підтверджений дохід і тарифи.",
+    subtitle:
+      "Докладні відповіді про розклад, тривалість уроків, кабінет учня, оплати, звіти та тарифи.",
   },
   en: {
     title: "Frequently asked questions",
-    subtitle: "Answers about scheduling, student payments, verified earnings, and plans.",
+    subtitle:
+      "Complete answers about scheduling, lesson duration, student portal links, payments, reports, and plans.",
   },
   zh: {
     title: "常见问题",
-    subtitle: "关于课表安排、学生付款记录、收入统计与方案的常见解答。",
+    subtitle: "涵盖排课、课时与冲突检测、学生门户、付款记录、导出报表与方案的全面解答。",
   },
   fr: {
     title: "Questions fréquentes",
-    subtitle: "Réponses sur le planning, le suivi des paiements, les revenus et les offres.",
+    subtitle:
+      "Réponses complètes sur le planning, la durée des cours, l'espace élève, les paiements, rapports et offres.",
   },
   es: {
     title: "Preguntas frecuentes",
-    subtitle: "Respuestas sobre horarios, control de pagos, ingresos confirmados y planes.",
+    subtitle:
+      "Respuestas completas sobre horarios, duración, portal del alumno, pagos, informes y planes.",
   },
   de: {
     title: "Häufig gestellte Fragen",
-    subtitle: "Antworten zu Stundenplan, Zahlungen, bestätigten Einnahmen und Tarifen.",
+    subtitle:
+      "Ausführliche Antworten zu Stundenplan, Unterrichtsdauer, Schülerportal, Zahlungen, Berichten und Tarifen.",
   },
 };
 

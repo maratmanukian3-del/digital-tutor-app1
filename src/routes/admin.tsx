@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Users,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -33,6 +34,7 @@ import {
 import { LOCALES, useSettings } from "@/lib/app-settings";
 import { ROUTE_SEO } from "@/lib/seo";
 import {
+  adminDeleteUser,
   adminGrantUserPlan,
   adminToggleUserBan,
   fetchAdminDirectory,
@@ -100,6 +102,7 @@ function AdminPage() {
   const [banError, setBanError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const loadDirectory = useCallback(async () => {
     if (!account?.isAdmin || !account.email) {
@@ -149,6 +152,7 @@ function AdminPage() {
     setTargetPlan(selectedUserPlan === "free" ? "premium" : (selectedUserPlan ?? "premium"));
     setBanReason(selectedUserBanReason || "");
     setBanError(null);
+    setDeleteConfirmId(null);
   }, [selectedUserId, selectedUserPlan, selectedUserBanReason]);
 
   const stats = useMemo(() => {
@@ -243,6 +247,34 @@ function AdminPage() {
       setUsers((prev) => prev.map((u) => (u.userId === res.user.userId ? res.user : u)));
       setAudit((prev) => [res.audit, ...prev]);
       toast.success(`${res.user.profileId}: ${res.audit.detail}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("adm_err_ban"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!selectedUser || !account.email || selectedUser.isAdmin) return;
+    if (deleteConfirmId !== selectedUser.userId) {
+      setDeleteConfirmId(selectedUser.userId);
+      return;
+    }
+    setBusy(true);
+    try {
+      await adminDeleteUser({
+        actorEmail: account.email,
+        userId: selectedUser.userId,
+        email: selectedUser.email,
+      });
+      setUsers((prev) => prev.filter((u) => u.userId !== selectedUser.userId));
+      setAudit((prev) =>
+        prev.filter((a) => a.targetEmail.toLowerCase() !== selectedUser.email.toLowerCase()),
+      );
+      setDeleteConfirmId(null);
+      setSelectedId(null);
+      setMobileDetail(false);
+      toast.success(t("adm_delete_done"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("adm_err_ban"));
     } finally {
@@ -750,6 +782,54 @@ function AdminPage() {
                       </div>
                     </>
                   )}
+
+                  {!selectedUser.isAdmin ? (
+                    <div className="mt-4 border-t border-border/50 pt-4">
+                      {deleteConfirmId === selectedUser.userId ? (
+                        <div className="space-y-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
+                          <p className="text-xs font-semibold text-destructive">
+                            {t("adm_delete_confirm").replace("{email}", selectedUser.email)}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              disabled={busy}
+                              data-testid="adm-delete-confirm"
+                              onClick={() => void handleDeleteUser()}
+                              className="flex-1 rounded-lg font-bold"
+                            >
+                              <Trash2 className="mr-1.5 size-3.5" />
+                              {t("adm_delete_btn")}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() => setDeleteConfirmId(null)}
+                              className="rounded-lg"
+                            >
+                              {t("cancel")}
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={busy}
+                          data-testid="adm-delete-btn"
+                          onClick={() => setDeleteConfirmId(selectedUser.userId)}
+                          className="w-full rounded-xl border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Trash2 className="mr-2 size-4" />
+                          {t("adm_delete_btn")}
+                        </Button>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
               </div>
             )}

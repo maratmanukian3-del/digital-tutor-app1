@@ -15,7 +15,7 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { LANGUAGES, PALETTES, useSettings, type Settings } from "@/lib/app-settings";
+import { LANGUAGES, PALETTES, useSettings, type Language, type Settings } from "@/lib/app-settings";
 import { CURRENCIES, currencyName, currencySymbol } from "@/lib/currencies";
 import { FAQ } from "@/lib/faq";
 import { notify, requestNotificationPermission } from "@/lib/notifications";
@@ -440,32 +440,11 @@ function SettingsPage() {
           className="animate-rise mt-5 rounded-2xl bg-surface p-4 ring-1 ring-border sm:mt-6 sm:p-8"
           style={{ animationDelay: "0.35s" }}
         >
-          <h2 className="font-display text-lg font-bold">{t("faq_title")}</h2>
-          <p className="mb-4 mt-1 text-xs text-muted-foreground">{t("faq_intro")}</p>
-          <div className="space-y-2">
-            {(FAQ[settings.language] ?? FAQ.en).map((group) => (
-              <details
-                key={group.title}
-                className="rounded-xl border border-border/60 bg-background/40 px-4"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3.5 text-sm font-bold marker:hidden">
-                  {group.title}
-                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform [details[open]_&]:rotate-180" />
-                </summary>
-                <div className="divide-y divide-border/60 border-t border-border/60 py-1">
-                  {group.items.map((item) => (
-                    <details key={item.q} className="py-3">
-                      <summary className="cursor-pointer list-none text-sm font-semibold marker:hidden">
-                        <span className="text-accent">— </span>
-                        {item.q}
-                      </summary>
-                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
-                    </details>
-                  ))}
-                </div>
-              </details>
-            ))}
-          </div>
+          <SettingsFaqSection
+            language={settings.language}
+            title={t("faq_title")}
+            intro={t("faq_intro")}
+          />
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 p-4">
             <div>
@@ -602,5 +581,48 @@ function SettingsPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function SettingsFaqSection({
+  language,
+  title,
+  intro,
+}: {
+  language: Language;
+  title: string;
+  intro: string;
+}) {
+  const groups = FAQ[language] ?? FAQ.en;
+
+  return (
+    <>
+      <h2 className="font-display text-lg font-bold">{title}</h2>
+      <p className="mb-4 mt-1 text-xs text-muted-foreground">{intro}</p>
+      <div className="space-y-2">
+        {groups.map((group) => (
+          <details
+            key={group.title}
+            className="rounded-xl border border-border/60 bg-background/40 px-4"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3.5 text-sm font-bold marker:hidden">
+              <span>{group.title}</span>
+              <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform [details[open]_&]:rotate-180" />
+            </summary>
+            <div className="divide-y divide-border/60 border-t border-border/60 py-1">
+              {group.items.map((item) => (
+                <details key={item.q} className="py-3">
+                  <summary className="cursor-pointer list-none text-sm font-semibold marker:hidden">
+                    <span className="text-accent">— </span>
+                    {item.q}
+                  </summary>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </details>
+        ))}
+      </div>
+    </>
   );
 }

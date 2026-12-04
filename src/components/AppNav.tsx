@@ -28,8 +28,8 @@ function useNavItems() {
   const base = [
     { to: "/dashboard", label: t("nav_dashboard"), icon: LayoutDashboard },
     { to: "/students", label: t("nav_students"), icon: GraduationCap },
-    { to: "/finances", label: t("nav_finances"), icon: WalletCards },
     { to: "/schedule", label: t("nav_schedule"), icon: CalendarRange },
+    { to: "/finances", label: t("nav_finances"), icon: WalletCards },
     { to: "/calendar", label: t("nav_calendar"), icon: CalendarDays },
     { to: "/premium", label: t("nav_premium"), icon: Sparkles },
     { to: "/settings", label: t("nav_settings"), icon: Settings },

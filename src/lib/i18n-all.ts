@@ -494,6 +494,19 @@ export const allLangStrings: Record<SupportedLanguage, Record<string, string>> =
     conflict_title: "Накладка в расписании",
     conflict_item: "{day}: {range} пересекается с {name} ({otherRange})",
     conflict_reschedule: "Пересекается с {name} ({range})",
+    prem_cta: "Открыть в Premium",
+    prem_lock_portal: "Приватная ссылка-кабинет /s и отправка в Telegram доступны в Premium.",
+    prem_lock_day_times: "Автоматическая проверка накладок по времени доступна в Premium.",
+    prem_lock_ebooks: "Загрузка локальных учебников (PDF, EPUB, аудио).",
+    prem_lock_auto_done: "Автоотметка уроков доступна в Premium",
+    prem_lock_finances:
+      "Автоотметка оплаты после срока и напоминания о долге в Telegram доступны в Premium.",
+    prem_lock_cal: "Экспорт .ics и Google Календарь доступны в Premium",
+    prem_lock_reschedule: "Проверка пересечений при переносе доступна в Premium",
+    adm_delete_btn: "Удалить аккаунт полностью",
+    adm_delete_confirm:
+      "Удалить аккаунт {email} и все его данные? Нажмите ещё раз для подтверждения.",
+    adm_delete_done: "Аккаунт удалён",
   },
 
   uk: {
@@ -989,6 +1002,19 @@ export const allLangStrings: Record<SupportedLanguage, Record<string, string>> =
     conflict_title: "Накладка у розкладі",
     conflict_item: "{day}: {range} перетинається з {name} ({otherRange})",
     conflict_reschedule: "Перетинається з {name} ({range})",
+    prem_cta: "Відкрити в Premium",
+    prem_lock_portal: "Приватне посилання-кабінет /s та надсилання в Telegram доступні в Premium.",
+    prem_lock_day_times: "Автоматична перевірка накладок за часом доступна в Premium.",
+    prem_lock_ebooks: "Завантаження локальних підручників (PDF, EPUB, аудіо).",
+    prem_lock_auto_done: "Автопозначення уроків доступне в Premium",
+    prem_lock_finances:
+      "Автовідмітка оплати після терміну та нагадування про борг у Telegram доступні в Premium.",
+    prem_lock_cal: "Експорт .ics і Google Календар доступні в Premium",
+    prem_lock_reschedule: "Перевірка накладок під час перенесення доступна в Premium",
+    adm_delete_btn: "Видалити акаунт повністю",
+    adm_delete_confirm:
+      "Видалити акаунт {email} і всі його дані? Натисніть ще раз для підтвердження.",
+    adm_delete_done: "Акаунт видалено",
   },
 
   en: {
@@ -1484,6 +1510,20 @@ export const allLangStrings: Record<SupportedLanguage, Record<string, string>> =
     conflict_title: "Schedule conflict",
     conflict_item: "{day}: {range} overlaps with {name} ({otherRange})",
     conflict_reschedule: "Overlaps with {name} ({range})",
+    prem_cta: "Unlock with Premium",
+    prem_lock_portal:
+      "Private Student & Parent Portal (/s) links and Telegram sharing are available in Premium.",
+    prem_lock_day_times:
+      "Automatic schedule overlap and conflict detection is available in Premium.",
+    prem_lock_ebooks: "Local textbooks and files (PDF, EPUB, audio).",
+    prem_lock_auto_done: "Auto-complete lessons is available in Premium",
+    prem_lock_finances:
+      "Auto-marking overdue payments and Telegram debt reminders are available in Premium.",
+    prem_lock_cal: "Export to .ics and Google Calendar is available in Premium",
+    prem_lock_reschedule: "Overlap checks when rescheduling are available in Premium",
+    adm_delete_btn: "Delete account permanently",
+    adm_delete_confirm: "Delete {email} and all data? Click once more to confirm.",
+    adm_delete_done: "Account deleted",
   },
 
   zh: {
@@ -1967,6 +2007,17 @@ export const allLangStrings: Record<SupportedLanguage, Record<string, string>> =
     conflict_title: "时间冲突",
     conflict_item: "{day}：{range} 与 {name}（{otherRange}）重叠",
     conflict_reschedule: "与 {name}（{range}）重叠",
+    prem_cta: "在 Premium 中解锁",
+    prem_lock_portal: "学生/家长专属链接 (/s) 及 Telegram 分享功能包含在 Premium 中。",
+    prem_lock_day_times: "自动排课时间冲突检测包含在 Premium 中。",
+    prem_lock_ebooks: "上传本地教材文件（PDF、EPUB、音频）。",
+    prem_lock_auto_done: "自动完成课程包含在 Premium 中",
+    prem_lock_finances: "到期后自动标记付款及 Telegram 催款提醒包含在 Premium 中。",
+    prem_lock_cal: "导出 .ics 与 Google 日历包含在 Premium 中",
+    prem_lock_reschedule: "调课时间冲突检测包含在 Premium 中",
+    adm_delete_btn: "彻底删除账户",
+    adm_delete_confirm: "确定删除 {email} 及其全部数据？请再次点击确认。",
+    adm_delete_done: "账户已删除",
   },
 
   fr: {
@@ -2470,6 +2521,21 @@ export const allLangStrings: Record<SupportedLanguage, Record<string, string>> =
     conflict_title: "Conflit d'horaire",
     conflict_item: "{day} : {range} chevauche {name} ({otherRange})",
     conflict_reschedule: "Chevauche {name} ({range})",
+    prem_cta: "Débloquer avec Premium",
+    prem_lock_portal:
+      "Le lien privé élève/parent (/s) et le partage Telegram sont disponibles avec Premium.",
+    prem_lock_day_times:
+      "La détection automatique des conflits d'horaires est disponible avec Premium.",
+    prem_lock_ebooks: "Import de manuels locaux (PDF, EPUB, audio).",
+    prem_lock_auto_done: "La validation automatique des cours est disponible avec Premium",
+    prem_lock_finances:
+      "Le marquage automatique après échéance et les rappels Telegram sont disponibles avec Premium.",
+    prem_lock_cal: "L'export .ics et Google Agenda sont disponibles avec Premium",
+    prem_lock_reschedule: "La détection de conflits lors du report est disponible avec Premium",
+    adm_delete_btn: "Supprimer le compte définitivement",
+    adm_delete_confirm:
+      "Supprimer {email} et toutes ses données ? Cliquez encore une fois pour confirmer.",
+    adm_delete_done: "Compte supprimé",
   },
 
   es: {
@@ -2969,6 +3035,19 @@ export const allLangStrings: Record<SupportedLanguage, Record<string, string>> =
     conflict_title: "Conflicto de horario",
     conflict_item: "{day}: {range} se solapa con {name} ({otherRange})",
     conflict_reschedule: "Se solapa con {name} ({range})",
+    prem_cta: "Desbloquear con Premium",
+    prem_lock_portal:
+      "El portal privado (/s) para alumno/familia y el envío por Telegram están incluidos en Premium.",
+    prem_lock_day_times: "La detección automática de solapes de horario está incluida en Premium.",
+    prem_lock_ebooks: "Subida de manuales locales (PDF, EPUB, audio).",
+    prem_lock_auto_done: "Auto-completar clases está incluido en Premium",
+    prem_lock_finances:
+      "El marcado automático tras el vencimiento y los avisos por Telegram están incluidos en Premium.",
+    prem_lock_cal: "La exportación a .ics y Google Calendar está incluida en Premium",
+    prem_lock_reschedule: "La detección de cruces al reprogramar está incluida en Premium",
+    adm_delete_btn: "Eliminar cuenta definitivamente",
+    adm_delete_confirm: "¿Eliminar {email} y todos sus datos? Haz clic otra vez para confirmar.",
+    adm_delete_done: "Cuenta eliminada",
   },
 
   de: {
@@ -3471,5 +3550,19 @@ export const allLangStrings: Record<SupportedLanguage, Record<string, string>> =
     conflict_title: "Terminkonflikt",
     conflict_item: "{day}: {range} überschneidet sich mit {name} ({otherRange})",
     conflict_reschedule: "Überschneidet sich mit {name} ({range})",
+    prem_cta: "Mit Premium freischalten",
+    prem_lock_portal:
+      "Privates Schüler- & Elternportal (/s) und Telegram-Teilen sind in Premium enthalten.",
+    prem_lock_day_times:
+      "Automatische Überschneidungs- und Konfliktprüfung ist in Premium enthalten.",
+    prem_lock_ebooks: "Lokale Lehrbücher (PDF, EPUB, Audio).",
+    prem_lock_auto_done: "Auto-Abschluss von Stunden ist in Premium enthalten",
+    prem_lock_finances:
+      "Auto-Markierung nach Fälligkeit und Telegram-Zahlungserinnerungen sind in Premium enthalten.",
+    prem_lock_cal: ".ics-Export und Google Kalender sind in Premium enthalten",
+    prem_lock_reschedule: "Konfliktprüfung beim Verschieben ist in Premium enthalten",
+    adm_delete_btn: "Konto endgültig löschen",
+    adm_delete_confirm: "{email} und alle Daten löschen? Erneut klicken zum Bestätigen.",
+    adm_delete_done: "Konto gelöscht",
   },
 };

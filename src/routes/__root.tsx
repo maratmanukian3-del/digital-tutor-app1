@@ -28,6 +28,7 @@ import { SubscriptionGrantModal } from "../components/SubscriptionGrantModal";
 import { configureSupabaseRuntime } from "../integrations/supabase/client";
 import { configureApkRuntime } from "../lib/pwa-install";
 import { resolvePublicSupabaseEnv } from "../lib/supabase-env";
+import { buildResetNavigationOptions, parseRecoveryParams } from "../lib/auth-recovery";
 
 const ERROR_FALLBACK_COPY: Record<
   Language,
@@ -289,11 +290,11 @@ function RootContent() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const urlHasRecovery =
-      window.location.hash.includes("type=recovery") ||
-      window.location.search.includes("type=recovery");
-    if ((recovery || urlHasRecovery) && pathname !== "/reset-password") {
-      void navigate({ to: "/reset-password", replace: true });
+    const parsed = parseRecoveryParams(window.location.search, window.location.hash, pathname);
+    if ((recovery || parsed.hasRecoverySignal) && pathname !== "/reset-password") {
+      void navigate(
+        buildResetNavigationOptions(window.location.search, window.location.hash) as never,
+      );
     }
   }, [recovery, pathname, navigate]);
 

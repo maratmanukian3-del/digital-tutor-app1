@@ -243,14 +243,14 @@ export async function fetchAdminDirectory(
     const res = await fetch("/api/directory?mode=admin", { headers });
     if (res.ok) {
       const data = (await res.json()) as { users: DirectoryUser[]; audit: AdminAuditEntry[] };
-      const merged: Record<string, DirectoryUser> = { ...localUsers };
+      const authoritative: Record<string, DirectoryUser> = {};
       for (const u of data.users) {
-        merged[u.userId] = u;
+        authoritative[u.userId] = u;
       }
-      writeLocalDirectory(merged);
+      writeLocalDirectory(authoritative);
       writeLocalAudit(data.audit);
       return {
-        users: Object.values(merged)
+        users: data.users
           .map((u) => ({ ...u, subscription: effectiveSubscription(u.subscription) }))
           .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)),
         audit: data.audit,
@@ -265,6 +265,32 @@ export async function fetchAdminDirectory(
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)),
     audit: localAudit,
   };
+}
+
+export async function adminDeleteUser(params: {
+  actorEmail: string;
+  userId: string;
+  email?: string;
+}): Promise<{ ok: true }> {
+  const headers = await buildDirectoryHeaders({
+    "content-type": "application/json",
+    "x-actor-email": params.actorEmail,
+  });
+  const res = await fetch("/api/directory", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      action: "delete_user",
+      targetIdentifier: params.userId,
+      email: params.email ?? "",
+    }),
+  });
+  if (!res.ok) {
+    const errPayload = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(errPayload.error || "Failed to delete user");
+  }
+  removeLocalDirectoryUser(params.userId, params.email, true);
+  return { ok: true };
 }
 
 export async function adminGrantUserPlan(params: {

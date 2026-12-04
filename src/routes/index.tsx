@@ -7,6 +7,7 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { SEO } from "@/components/SEO";
 import { useAccount } from "@/lib/account";
 import { useAuth } from "@/lib/auth";
+import { buildResetNavigationOptions, parseRecoveryParams } from "@/lib/auth-recovery";
 import {
   canRevealLandingOnEntry,
   entryState,
@@ -158,12 +159,16 @@ function Index() {
   });
 
   useEffect(() => {
-    const urlHasRecovery =
-      typeof window !== "undefined" &&
-      (window.location.hash.includes("type=recovery") ||
-        window.location.search.includes("type=recovery"));
-    if (recovery || urlHasRecovery) {
-      void navigate({ to: "/reset-password", replace: true });
+    const parsed =
+      typeof window !== "undefined"
+        ? parseRecoveryParams(window.location.search, window.location.hash, "/")
+        : null;
+    if (recovery || parsed?.hasRecoverySignal) {
+      const target =
+        typeof window !== "undefined"
+          ? buildResetNavigationOptions(window.location.search, window.location.hash)
+          : { to: "/reset-password" as const, replace: true as const };
+      void navigate(target as never);
       return;
     }
     if (entry === "dashboard" && !authOpen && onboardedReady && !needsOnboarding) {
@@ -442,21 +447,28 @@ function Index() {
             </h2>
             <p className="mt-3 text-sm text-muted-foreground">{faqCopy.subtitle}</p>
           </div>
-          <div className="mx-auto grid max-w-4xl gap-3">
-            {faqGroups.flatMap((group) =>
-              group.items.map((item) => (
-                <details
-                  key={item.q}
-                  className="group rounded-2xl bg-surface px-5 py-4 ring-1 ring-border transition-colors open:ring-accent/40"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-foreground sm:text-base">
-                    <span>{item.q}</span>
-                    <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-                  </summary>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
-                </details>
-              )),
-            )}
+          <div className="mx-auto grid max-w-4xl gap-6">
+            {faqGroups.map((group) => (
+              <div key={group.title} className="space-y-3">
+                <h3 className="px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  {group.title}
+                </h3>
+                <div className="grid gap-3">
+                  {group.items.map((item) => (
+                    <details
+                      key={item.q}
+                      className="group rounded-2xl bg-surface px-5 py-4 ring-1 ring-border transition-colors open:ring-accent/40"
+                    >
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-foreground sm:text-base">
+                        <span>{item.q}</span>
+                        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                      </summary>
+                      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
+                    </details>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       </main>

@@ -1,8 +1,17 @@
 import "./dev-refresh.js";
 import "./clean-slate";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { parseRecoveryParams } from "./auth-recovery";
 
 type Ctx = {
   user: User | null;
@@ -17,9 +26,8 @@ const AuthContext = createContext<Ctx | null>(null);
 
 function hasRecoveryParam(): boolean {
   if (typeof window === "undefined") return false;
-  const hash = window.location.hash || "";
-  const search = window.location.search || "";
-  return hash.includes("type=recovery") || search.includes("type=recovery");
+  return parseRecoveryParams(window.location.search, window.location.hash, window.location.pathname)
+    .hasRecoverySignal;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -66,6 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
           if (error.name !== "AuthSessionMissingError") {
             console.error("[Auth] Failed to load user:", error.message);
+            void supabase.auth.signOut().catch(() => undefined);
+            sessionStorage.removeItem("tutorflow.unlocked");
           }
           setUser(null);
           setRecovery(false);
@@ -148,25 +158,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const startRecovery = useCallback((userId: string) => {
+    sessionStorage.setItem("digital-tutor.recovery", userId);
+    setRecovery(true);
+    setLoading(false);
+  }, []);
+
+  const finishRecovery = useCallback(() => {
+    sessionStorage.removeItem("digital-tutor.recovery");
+    setRecovery(false);
+  }, []);
+
+  const setLocalUser = useCallback((u: User | null) => {
+    setUser(u);
+    setLoading(false);
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
       loading,
       recovery,
-      startRecovery: (userId: string) => {
-        sessionStorage.setItem("digital-tutor.recovery", userId);
-        setRecovery(true);
-      },
-      finishRecovery: () => {
-        sessionStorage.removeItem("digital-tutor.recovery");
-        setRecovery(false);
-      },
-      setLocalUser: (u: User | null) => {
-        setUser(u);
-        setLoading(false);
-      },
+      startRecovery,
+      finishRecovery,
+      setLocalUser,
     }),
-    [user, loading, recovery],
+    [user, loading, recovery, startRecovery, finishRecovery, setLocalUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

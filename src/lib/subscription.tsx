@@ -15,10 +15,12 @@ import {
   daysUntilExpiry,
   effectiveSubscription,
   FREE_SUBSCRIPTION,
+  getPlanCapabilities,
   isExpiringSoon,
   isPlanLockedByAdmin,
   subscriptionAdminGrantSignature,
   type Period,
+  type PlanCapabilities,
   type PlanId,
   type SubscriptionInfo,
 } from "./admin-logic";
@@ -29,7 +31,7 @@ import {
   syncUserWithDirectory,
 } from "./directory-client";
 
-export type { PlanId, Period };
+export type { PlanId, Period, PlanCapabilities };
 export type Subscription = SubscriptionInfo;
 
 export type SubscriptionAdminNotice = {
@@ -63,6 +65,7 @@ type Ctx = {
   cancel: () => void;
   isPro: boolean;
   isPremium: boolean;
+  capabilities: PlanCapabilities;
   isLockedByAdmin: boolean;
   daysLeft: number | null;
   studentLimit: number;
@@ -347,6 +350,8 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     persist({ ...DEFAULT_SUB });
   }, [persist, sub, t]);
 
+  const capabilities = useMemo(() => getPlanCapabilities(currentSub.plan), [currentSub.plan]);
+
   const value = useMemo<Ctx>(
     () => ({
       sub: currentSub,
@@ -354,6 +359,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       cancel,
       isPro: currentSub.plan === "pro",
       isPremium: currentSub.plan === "premium" || currentSub.plan === "pro",
+      capabilities,
       isLockedByAdmin: locked,
       daysLeft,
       studentLimit: PLAN_LIMITS[currentSub.plan],
@@ -366,6 +372,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       currentSub,
       subscribe,
       cancel,
+      capabilities,
       locked,
       daysLeft,
       adminNotice,

@@ -11,6 +11,7 @@ import {
   formatGrantedPeriodRange,
   FREE_SUBSCRIPTION,
   generateProfileId,
+  getPlanCapabilities,
   isAdminEmail,
   isExpiringSoon,
   isPlanLockedByAdmin,
@@ -271,5 +272,61 @@ describe("Profile ID & Admin Logic", () => {
     const effective = effectiveSubscription(user.subscription, afterExpiry);
     assert.equal(effective.plan, "free");
     assert.equal(effective.grantedByAdmin, false);
+  });
+
+  test("getPlanCapabilities scales progressively across Free, Premium, and Premium Pro", () => {
+    const free = getPlanCapabilities("free");
+    const premium = getPlanCapabilities("premium");
+    const pro = getPlanCapabilities("pro");
+
+    assert.deepEqual(free, {
+      studentPortal: false,
+      flexibleSchedule: true,
+      conflictDetection: false,
+      fileUploads: true,
+      autoCompleteLessons: false,
+      fullFinances: false,
+      calendarExport: false,
+      incomeAnalytics: false,
+      hourlyWorkload: false,
+      paymentHistory: false,
+      financialReport: false,
+      tutorReminders: false,
+    });
+
+    assert.deepEqual(premium, {
+      studentPortal: true,
+      flexibleSchedule: true,
+      conflictDetection: true,
+      fileUploads: true,
+      autoCompleteLessons: true,
+      fullFinances: true,
+      calendarExport: true,
+      incomeAnalytics: false,
+      hourlyWorkload: false,
+      paymentHistory: false,
+      financialReport: false,
+      tutorReminders: false,
+    });
+
+    assert.deepEqual(pro, {
+      studentPortal: true,
+      flexibleSchedule: true,
+      conflictDetection: true,
+      fileUploads: true,
+      autoCompleteLessons: true,
+      fullFinances: true,
+      calendarExport: true,
+      incomeAnalytics: true,
+      hourlyWorkload: true,
+      paymentHistory: true,
+      financialReport: true,
+      tutorReminders: true,
+    });
+
+    for (const key of Object.keys(pro) as Array<keyof typeof pro>) {
+      if (free[key]) assert.equal(premium[key], true);
+      if (premium[key]) assert.equal(pro[key], true);
+    }
   });
 });

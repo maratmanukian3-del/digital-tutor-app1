@@ -49,8 +49,14 @@ export const Route = createFileRoute("/api/directory")({
         return json({ status });
       },
       POST: async ({ request }) => {
-        const { adminGrantPlan, adminSetBan, syncDirectoryUser, verifyDirectoryActor } =
-          await import("@/lib/directory.server");
+        const {
+          adminGrantPlan,
+          adminSetBan,
+          deleteDirectoryUserAndData,
+          getUserDirectoryStatus,
+          syncDirectoryUser,
+          verifyDirectoryActor,
+        } = await import("@/lib/directory.server");
 
         const actor = await verifyDirectoryActor(request);
         if (!actor.authenticated) {
@@ -127,6 +133,22 @@ export const Route = createFileRoute("/api/directory")({
               reason,
             });
             return json(result);
+          }
+
+          if (action === "delete_user") {
+            const targetEmail = typeof body.email === "string" ? body.email.trim() : "";
+            const target = await getUserDirectoryStatus(targetIdentifier, targetEmail);
+            if (!target) {
+              return json({ error: "User not found" }, 404);
+            }
+            if (target.isAdmin || target.userId === actor.userId) {
+              return json({ error: "Cannot delete administrator account" }, 403);
+            }
+            await deleteDirectoryUserAndData({
+              userId: target.userId,
+              email: target.email,
+            });
+            return json({ ok: true, userId: target.userId });
           }
 
           return json({ error: "Unknown action" }, 400);

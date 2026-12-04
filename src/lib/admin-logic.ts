@@ -405,3 +405,49 @@ export function formatAdminAuditDetail(
   }
   return entry.detail;
 }
+
+export type PlanCapabilities = {
+  /** Private Student & Parent Portal (/s links & sharing) */
+  studentPortal: boolean;
+  /** Flexible per-weekday start times */
+  flexibleSchedule: boolean;
+  /** Automatic overlap/conflict detection across student schedule & reschedules */
+  conflictDetection: boolean;
+  /** Local textbook / PDF / EPUB file uploads on student cards */
+  fileUploads: boolean;
+  /** Auto-complete lessons once scheduled end time passes */
+  autoCompleteLessons: boolean;
+  /** Auto-marking payments after due date & one-click Telegram debt reminders */
+  fullFinances: boolean;
+  /** .ics file download & 1-click Google Calendar integration from /calendar */
+  calendarExport: boolean;
+  /** Interactive daily & weekly income charts on Dashboard */
+  incomeAnalytics: boolean;
+  /** Hourly workload heatmap on Schedule */
+  hourlyWorkload: boolean;
+  /** Per-student Payment History modal & editable ledger */
+  paymentHistory: boolean;
+  /** Financial Report with CSV & HTML export */
+  financialReport: boolean;
+  /** Lesson & monthly billing reminders */
+  tutorReminders: boolean;
+};
+
+export function getPlanCapabilities(plan: PlanId): PlanCapabilities {
+  const isPremium = plan === "premium" || plan === "pro";
+  const isPro = plan === "pro";
+  return {
+    studentPortal: isPremium,
+    flexibleSchedule: true,
+    conflictDetection: isPremium,
+    fileUploads: true,
+    autoCompleteLessons: isPremium,
+    fullFinances: isPremium,
+    calendarExport: isPremium,
+    incomeAnalytics: isPro,
+    hourlyWorkload: isPro,
+    paymentHistory: isPro,
+    financialReport: isPro,
+    tutorReminders: isPro,
+  };
+}

@@ -6,560 +6,560 @@ export type FaqGroup = { title: string; items: FaqItem[] };
 export const FAQ: Record<Language, FaqGroup[]> = {
   ru: [
     {
-      title: "Начало работы",
+      title: "Быстрый старт и Кабинет дня",
       items: [
         {
-          q: "С чего начать работу в Digital Tutor?",
-          a: "После входа и короткого заполнения профиля добавьте первого ученика на странице «Ученики»: укажите имя, предмет или уровень, стоимость урока, время и дни недели. Регулярные занятия сразу появятся в «Кабинете», «Расписании» и «Финансах».",
+          q: "С чего начать работу и как добавить первого ученика?",
+          a: "После входа и короткого онбординга откройте страницу «Ученики» и добавьте первую карточку: имя, предмет или уровень, стоимость, длительность, время и дни недели. Регулярные занятия сразу появятся в «Кабинете», «Расписании» и «Финансах», а приложение подходит для любых индивидуальных уроков — от языков и математики до музыки и подготовки к экзаменам.",
         },
         {
-          q: "Для каких предметов подходит приложение?",
-          a: "Для любых индивидуальных и частных занятий: языков, математики, музыки, программирования или подготовки к экзаменам. Предмет и расписание по дням недели вы задаёте сами.",
+          q: "Как отмечать сегодняшние уроки, переносить их или включить автозавершение?",
+          a: "В «Кабинете» у каждого занятия на сегодня есть кнопки подтверждения «Проведён», выдачи домашнего задания, разового переноса и отмены конкретной даты без поломки регулярного расписания. На тарифах Premium и Premium Pro доступен переключатель «Автозавершение уроков» после окончания времени занятия — подтверждённый доход сразу обновляет статистику за день, неделю и месяц.",
         },
       ],
     },
     {
-      title: "Ученики, уроки и домашние задания",
+      title: "Длительность, гибкое время и накладки",
       items: [
         {
-          q: "Как редактировать, переносить или отменять уроки?",
-          a: "Нажмите «Редактировать» в карточке ученика, чтобы обновить контакты, цену или дни недели. В «Кабинете» у каждого сегодняшнего занятия есть быстрые кнопки для домашнего задания, переноса на другую дату/время и отмены конкретного урока без изменения регулярного расписания.",
+          q: "Как настроить длительность урока и разное время по дням недели?",
+          a: "На любом тарифе (включая Free) в редакторе ученика можно выбрать длительность 30, 45, 60, 90 минут или задать своё значение от 15 до 300 минут — карточки, расписание и календарь покажут точный интервал (например, 16:30–17:15). Там же включите «Своё время по дням», чтобы задать отдельные часы для будней и выходных без создания дубликатов карточек.",
         },
         {
-          q: "Где хранятся материалы и домашние задания?",
-          a: "Учебники, ссылки и заметки хранятся в карточке ученика, а домашние задания — в отдельном блоке на странице «Ученики» с датой выдачи и отметкой о сдаче.",
+          q: "Как работает проверка накладок при создании и переносе урока?",
+          a: "На тарифах Premium и Premium Pro при выборе времени в карточке ученика или переносе занятия в «Кабинете» Digital Tutor проверяет интервал по всем активным ученикам с учётом разовых переносов и отмен. При пересечении появится предупреждение с именем ученика и временем, а уроки «стык встык» (например, 16:30–17:30 и 17:30–18:30) разрешаются свободно.",
         },
       ],
     },
     {
-      title: "Финансы, оплаты и история",
+      title: "Материалы, ДЗ и Кабинет ученика",
       items: [
         {
-          q: "Как записать оплату, увидеть долг или исправить сумму?",
-          a: "На странице «Финансы» у каждого ученика показаны три колонки: «План», «Оплачено» и «Долг». Сумму оплаты можно ввести сразу в поле на карточке (или нажать быстрые кнопки 50% / 100%) и сохранить. Если ввели неверную сумму, нажмите «Убрать оплату», чтобы обнулить текущий расчёт и записать оплату заново. Просроченная неоплаченная сумма подсвечивается красным.",
+          q: "Где хранить учебники, PDF-файлы и домашние задания?",
+          a: "На любом тарифе (включая Free) в карточке ученика можно сохранять ссылки, личные заметки и загружать локальные учебники (PDF, EPUB, аудио и документы — они хранятся прямо в браузере). В отдельном блоке ДЗ на странице «Ученики» вы задаёте текст задания, срок сдачи и в один клик отмечаете статус «Сдано».",
         },
         {
-          q: "Как работает «История» и что происходит при удалении записи?",
-          a: "В «Истории» (тариф Premium Pro) собраны все платежи ученика с фильтром по периодам. Там можно отредактировать сумму/дату платежа или удалить строку из списка истории — удаление или очистка истории убирает только саму запись в списке и не сбрасывает текущий статус оплаты ученика.",
+          q: "Как работает приватная ссылка-кабинет (/s) для ученика или родителя?",
+          a: "На тарифах Premium и Premium Pro у каждого ученика есть уникальная приватная ссылка /s — её можно скопировать или сразу отправить в Telegram. Ученик или родитель открывает её без регистрации и видит ближайшие уроки с интервалами, кнопку добавления в Google Календарь, актуальные ДЗ, ссылки на материалы и остаток оплаты. Личные заметки репетитора туда не попадают, а саму ссылку можно обновить или отключить в любой момент.",
         },
       ],
     },
     {
-      title: "Отчёты, экспорт и расписание",
+      title: "Финансы, оплаты, история и отчёты",
       items: [
         {
-          q: "Как работают отчёты и на каком языке выгружается HTML?",
-          a: "На вкладке «Финансы → Отчёт» (доступно в Premium Pro) можно выбрать неделю, месяц или свой период, посмотреть проведённые уроки, заработок и поступления, а также скачать таблицу CSV (для Excel) или готовый HTML-отчёт. Язык HTML-отчёта и его заголовков берётся из языка, выбранного вами в приложении.",
+          q: "Как вести оплаты, частичные взносы, долги и отделять их от заработка?",
+          a: "На странице «Финансы» у каждого ученика показаны колонки «План», «Оплачено», «Долг» и дата следующей оплаты. На любом тарифе (включая Free) работают произвольные и частичные оплаты, быстрые кнопки 50% / 100%, дата и заметки к платежу. В Premium и Premium Pro дополнительно открываются автоотметка после срока и быстрая отправка напоминаний о долге в Telegram. Заработанный доход всегда считается строго по фактически проведённым урокам и не путается с авансами.",
         },
         {
-          q: "Что показывает «Нагрузка по часам» и чем расписание отличается от календаря?",
-          a: "«Расписание» показывает регулярные и перенесённые уроки на любую прошлую или будущую неделю/месяц, а тепловая карта «Нагрузка по часам» (в Premium Pro) помогает увидеть самые загруженные часы по дням недели. «Календарь» предназначен для заметок на конкретные даты и экспорта расписания в .ics или Google Календарь.",
+          q: "Как устроена «История» оплат и выгрузка отчётов в CSV и HTML?",
+          a: "В «Истории» (тариф Premium Pro) хранятся все платежи ученика с фильтром по периодам: сумму или дату можно исправить на месте, а удаление строки из списка не ломает текущий оплаченный цикл. На вкладке «Финансы → Отчёт» выберите неделю, месяц или свой интервал, чтобы просмотреть статистику и скачать CSV-таблицу для Excel или готовый HTML-отчёт на языке вашего интерфейса.",
         },
       ],
     },
     {
-      title: "Язык, профиль и сохранение данных",
+      title: "Расписание, календарь, колокольчик и визитка",
       items: [
         {
-          q: "На каком языке открывается новый аккаунт и как его сменить?",
-          a: "Каждый новый аккаунт создаётся на английском языке по умолчанию. Вы в любой момент можете выбрать один из 7 языков (EN, RU, UK, ZH, FR, ES, DE) в «Настройках» или на главной странице — выбранный язык сохраняется для вашего аккаунта.",
+          q: "Чем «Расписание» отличается от «Календаря» и как экспортировать уроки?",
+          a: "«Расписание» показывает регулярные и перенесённые занятия на любую неделю или месяц, а тепловая карта «Нагрузка по часам» (Premium Pro) выделяет самые плотные часы. «Календарь» хранит заметки к конкретным датам, а на тарифах Premium и Premium Pro позволяет выгрузить уроки в файл .ics или сразу открыть добавление в Google Календарь с точным временем начала и конца.",
         },
         {
-          q: "Где сохраняются данные и как они изолированы?",
-          a: "У каждого аккаунта есть свой 6-значный ID профиля и изолированное хранилище (ученики, оплаты, заметки, настройки и тариф не пересекаются между аккаунтами). Данные синхронизируются с базой при подключённом облаке и сохраняются в этом браузере в локальном режиме; для дополнительной копии удобно выгружать отчёты CSV/HTML и расписание .ics.",
+          q: "Что показывает колокольчик уведомлений и как поделиться визиткой репетитора?",
+          a: "Колокольчик в верхней панели содержит две вкладки: «Напоминания» (ближайшие уроки, неотмеченные занятия, просроченные/сегодняшние оплаты и истечение тарифа) и «Новости» с обновлениями сервиса. В «Профиле» на любом тарифе доступна публичная визитка репетитора (/u) с гибкими настройками приватности для новых клиентов.",
         },
       ],
     },
     {
-      title: "Тарифы и напоминания",
+      title: "Тарифы, языки, оформление и удаление аккаунта",
       items: [
         {
-          q: "Чем отличаются Free, Premium и Premium Pro?",
-          a: "Free — до 3 учеников, карточки, расписание, календарь, базовый учёт оплат и профиль. Premium — до 7 учеников и автоотметка оплат в «Финансах». Premium Pro — безлимит учеников, графики аналитики по дням, «Нагрузка по часам» в расписании, «История» оплат по каждому ученику, «Отчёт» с экспортом в CSV и HTML, а также напоминания об уроках и оплатах.",
+          q: "Чем отличаются Free, Premium и Premium Pro, и в каких валютах цены?",
+          a: "Free — до 3 учеников: карточки, загрузка учебников, ДЗ, расписание с длительностью и разным временем по дням недели, календарь с заметками, полные и частичные оплаты (50%/сумма) с заметками и визитка /u. Premium — до 7 учеников, всё из Free плюс личные ссылки учеников /s, автопроверка накладок, автозавершение уроков, автоотметка оплат с Telegram-напоминаниями и экспорт в .ics / Google Календарь. Premium Pro — безлимит учеников, графики доходов, «Нагрузка по часам», «История» оплат, «Отчёт» в CSV и HTML и умные напоминания. На странице тарифов можно выбрать любую из 16 валют; при снижении тарифа лишние карточки безопасно уходят под замок без удаления.",
         },
         {
-          q: "Что происходит при окончании или снижении тарифа?",
-          a: "Лишние карточки учеников не удаляются — они остаются под замком, а в «Финансах», расчётах и домашних заданиях учитываются только ученики в пределах активного тарифа. Выбор тарифа на сайте сейчас работает без списания денег; напоминания Pro приходят, пока приложение открыто.",
+          q: "Какие есть языки, темы, защита паролем и как полностью удалить аккаунт?",
+          a: "Интерфейс переведён на 7 языков (EN, RU, UK, ZH, FR, ES, DE), поддерживает тёмную и светлую темы, 5 цветовых палитр, компактный режим и 3 стиля меню (снизу, сбоку, сверху). У каждого аккаунта свой изолированный 6-значный ID с облачной синхронизацией, установка на экран телефона (PWA), правовые документы (/terms, /privacy, /refund) и кнопка полного удаления аккаунта со всеми данными прямо в «Настройках».",
         },
       ],
     },
   ],
   uk: [
     {
-      title: "Початок роботи",
+      title: "Швидкий старт і Кабінет дня",
       items: [
         {
-          q: "З чого почати роботу в Digital Tutor?",
-          a: "Після входу й короткого заповнення профілю додайте першого учня на сторінці «Учні»: вкажіть ім’я, предмет або рівень, ціну уроку, час і дні тижня. Регулярні заняття одразу з’являться в «Кабінеті», «Розкладі» та «Фінансах».",
+          q: "З чого почати роботу і як додати першого учня?",
+          a: "Після входу й короткого онбордингу відкрийте сторінку «Учні» та створіть першу картку: ім’я, предмет або рівень, вартість, тривалість, час і дні тижня. Регулярні заняття одразу з’являться в «Кабінеті», «Розкладі» та «Фінансах» — застосунок підходить для будь-яких індивідуальних занять, від мов і математики до музики чи іспитів.",
         },
         {
-          q: "Для яких предметів підходить застосунок?",
-          a: "Для будь-яких індивідуальних занять: мов, математики, музики, програмування чи підготовки до іспитів. Предмет і розклад за днями тижня ви задаєте самі.",
+          q: "Як позначати сьогоднішні уроки, переносити їх або ввімкнути автозавершення?",
+          a: "У «Кабінеті» для кожного уроку на сьогодні є кнопки «Проведено», видача домашнього завдання, разове перенесення та скасування конкретної дати без зміни регулярного розкладу. На тарифах Premium і Premium Pro перемикач «Автозавершення уроків» автоматично позначає заняття після завершення часу — підтверджений дохід одразу оновлює статистику за день, тиждень і місяць.",
         },
       ],
     },
     {
-      title: "Учні, уроки та домашні завдання",
+      title: "Тривалість, гнучкий час і накладки",
       items: [
         {
-          q: "Як редагувати, переносити або скасовувати уроки?",
-          a: "Натисніть «Редагувати» в картці учня, щоб змінити контакти, ціну чи дні тижня. У «Кабінеті» для кожного сьогоднішнього уроку є швидкі кнопки домашнього завдання, перенесення на іншу дату/час та скасування одного заняття без зміни загального розкладу.",
+          q: "Як задати тривалість уроку та різний час за днями тижня?",
+          a: "На будь-якому тарифі (включно з Free) у редакторі учня оберіть 30, 45, 60, 90 хвилин або введіть власну тривалість від 15 до 300 хв — картки, розклад і календар показуватимуть точний інтервал (наприклад, 16:30–17:15). Там же ввімкніть «Свій час за днями» та вкажіть різний час для буднів і вихідних без дублювання картки.",
         },
         {
-          q: "Де зберігаються матеріали та домашні завдання?",
-          a: "Матеріали, посилання й нотатки зберігаються в картці учня, а домашні завдання — в окремому блоці на сторінці «Учні» з датою та відміткою про здачу.",
+          q: "Як працює перевірка накладок під час редагування та перенесення?",
+          a: "На тарифах Premium і Premium Pro, коли ви обираєте час у картці учня або у вікні перенесення, Digital Tutor перевіряє інтервал проти всіх активних учнів із урахуванням винятків і перенесень. При перетині з’явиться попередження з іменем учня й часом, тоді як заняття «стик у стик» (16:30–17:30 та 17:30–18:30) дозволені вільно.",
         },
       ],
     },
     {
-      title: "Фінанси, оплати та історія",
+      title: "Матеріали, ДЗ та Кабінет учня",
       items: [
         {
-          q: "Як записати оплату, побачити борг або виправити суму?",
-          a: "У «Фінансах» для кожного учня показані три колонки: «План», «Сплачено» та «Борг». Введіть суму одразу в картці (або натисніть 50% / 100%) і збережіть оплату. Якщо ввели помилкову суму, натисніть «Прибрати оплату», щоб скинути поточний платіж і записати заново. Прострочений борг підсвічується червоним.",
+          q: "Де зберігати підручники, PDF-файли та домашні завдання?",
+          a: "На будь-якому тарифі (включно з Free) у картці учня можна додавати посилання, приватні нотатки та завантажувати локальні файли підручників (PDF, EPUB, аудіо — зберігаються в пам’яті браузера). В окремому блоці ДЗ на сторінці «Учні» ви задаєте завдання, дату здачі та в один клік перемикаєте статус «Здано».",
         },
         {
-          q: "Як працює «Історія» і що змінює видалення запису?",
-          a: "У «Історії» (тариф Premium Pro) зібрано всі платежі учня з фільтром за періодом. Там можна відредагувати платіж або видалити рядок зі списку історії — видалення чи очищення історії прибирає лише запис зі списку й не скидає поточний статус оплати учня.",
+          q: "Як працює приватне посилання-кабінет (/s) для учня чи батьків?",
+          a: "На тарифах Premium і Premium Pro кожен учень має персональне посилання /s, яке можна скопіювати або надіслати в Telegram. Без реєстрації учень чи батьки бачать найближчі уроки з інтервалами, кнопку додавання в Google Календар, поточні ДЗ, матеріали та залишок оплати. Особисті нотатки репетитора приховані, а посилання можна оновити чи вимкнути будь-коли.",
         },
       ],
     },
     {
-      title: "Звіти, експорт і розклад",
+      title: "Фінанси, оплати, історія та звіти",
       items: [
         {
-          q: "Як працюють звіти та якою мовою формується HTML?",
-          a: "На вкладці «Фінанси → Звіт» (доступно в Premium Pro) можна обрати тиждень, місяць або довільний період, переглянути проведені уроки, заробіток і надходження, а також завантажити CSV (для Excel) або HTML-звіт. Мова HTML-звіту відповідає мові, обраній вами в інтерфейсі застосунку.",
+          q: "Як вести оплати, часткові внески, борги й не змішувати їх із заробітком?",
+          a: "На сторінці «Фінанси» відображаються колонки «План», «Сплачено», «Борг» і дата наступного платежу. На будь-якому тарифі (включно з Free) доступні часткові й довільні внески, кнопки 50% / 100%, вибір дати й нотатки до платежу. У Premium і Premium Pro додатково відкриваються автопозначення після терміну та швидке нагадування про борг у Telegram. Зароблений дохід завжди рахується лише за проведеними уроками.",
         },
         {
-          q: "Що показує «Завантаження по годинах» і чим розклад відрізняється від календаря?",
-          a: "«Розклад» показує регулярні та перенесені заняття за будь-який тиждень чи місяць, а теплова карта «Завантаження по годинах» (у Premium Pro) показує найщільніші години за днями тижня. «Календар» призначений для нотаток на конкретні дати та експорту в .ics або Google Календар.",
+          q: "Як працює «Історія» оплат і вивантаження звітів у CSV та HTML?",
+          a: "В «Історії» (тариф Premium Pro) зібрані всі платежі учня з фільтром за періодами: можна змінити суму/дату або видалити рядок без скидання поточного оплаченого циклу. На вкладці «Фінанси → Звіт» оберіть тиждень, місяць або свій період, щоб завантажити таблицю CSV для Excel або локалізований HTML-звіт.",
         },
       ],
     },
     {
-      title: "Мова, профіль і збереження даних",
+      title: "Розклад, календар, дзвіночок і візитка",
       items: [
         {
-          q: "Якою мовою відкривається новий акаунт і як її змінити?",
-          a: "Кожен новий акаунт запускається англійською мовою за замовчуванням. Ви будь-коли можете обрати одну з 7 мов (EN, RU, UK, ZH, FR, ES, DE) у «Налаштуваннях» або на головній — мова зберігається саме для вашого акаунта.",
+          q: "Чим «Розклад» відрізняється від «Календаря» та як експортувати уроки?",
+          a: "«Розклад» показує регулярні й перенесені заняття на будь-який тиждень чи місяць, а теплова карта «Навантаження за годинами» (Premium Pro) визначає пікові години. «Календар» зберігає нотатки до дат, а на тарифах Premium і Premium Pro дає експорт у файл .ics та миттєве додавання в Google Календар із точним часом завершення.",
         },
         {
-          q: "Де зберігаються дані та як вони розділені між акаунтами?",
-          a: "Кожен акаунт має власний 6-значний ID профілю й ізольовані дані (учні, оплати, нотатки, налаштування та підписка не перетинаються). Дані синхронізуються з хмарною базою за наявності підключення та зберігаються в цьому браузері локально; додатково можна завантажувати звіти CSV/HTML і .ics.",
+          q: "Що показує дзвіночок сповіщень і як поділитися візиткою репетитора?",
+          a: "Дзвіночок угорі має дві вкладки: «Нагадування» (найближчі та невідмічені уроки, прострочені/сьогоднішні оплати й завершення тарифу) та «Новини» сервісу. У «Профілі» на будь-якому тарифі налаштовується публічна візитка репетитора (/u) з контролем приватності.",
         },
       ],
     },
     {
-      title: "Тарифи та нагадування",
+      title: "Тарифи, мови, дизайн і видалення акаунта",
       items: [
         {
-          q: "Чим відрізняються Free, Premium та Premium Pro?",
-          a: "Free — до 3 учнів, картки, розклад, календар, базовий облік оплат і профіль. Premium — до 7 учнів і автовідмітка оплат у «Фінансах». Premium Pro — безліміт учнів, графіки аналітики, «Завантаження по годинах» у розкладі, «Історія» оплат кожного учня, «Звіт» з експортом CSV/HTML і нагадування.",
+          q: "Чим відрізняються Free, Premium та Premium Pro і які валюти підтримуються?",
+          a: "Free — до 3 учнів: картки, завантаження підручників, ДЗ, розклад із тривалістю та різним часом по днях, календар із нотатками, часткові та повні оплати (50%/сума) з нотатками й візитка /u. Premium — до 7 учнів і все з Free плюс приватні посилання /s, автоперевірка накладок, автопозначення уроків, автовідмітка оплат із Telegram-нагадуваннями та експорт у .ics / Google Календар. Premium Pro — безліміт учнів, графіки аналітики, «Навантаження за годинами», «Історія» оплат, «Звіт» із CSV та HTML-експортом і нагадування. Ціни конвертуються в 16 валют; при зниженні тарифу зайві картки лишаються під замком без видалення.",
         },
         {
-          q: "Що буде при завершенні або зниженні тарифу?",
-          a: "Зайві картки не видаляються — вони блокуються замком, а у фінансах і завданнях враховуються лише учні в межах активного ліміту. Перемикання тарифу зараз працює без списання грошей; нагадування Pro працюють, поки застосунок відкрито.",
+          q: "Які є мови, теми, захист і як повністю видалити акаунт?",
+          a: "Застосунок перекладено 7 мовами (EN, RU, UK, ZH, FR, ES, DE), підтримує темну й світлу теми, 5 палітр, компактний режим і 3 варіанти меню (знизу, збоку, зверху). Кожен акаунт має ізольований 6-значний ID, хмарну синхронізацію, встановлення на екран (PWA), сторінки правил (/terms, /privacy, /refund) і кнопку повного видалення акаунта в «Налаштуваннях».",
         },
       ],
     },
   ],
   en: [
     {
-      title: "Getting started",
+      title: "Quick Start & Today's Workspace",
       items: [
         {
-          q: "How do I start using Digital Tutor?",
-          a: "After signing up and completing the quick profile setup, add your first student on Students with their name, subject or level, lesson price, time, and weekdays. Recurring lessons immediately appear in Dashboard, Schedule, and Finances.",
+          q: "How do I get started and add my first student?",
+          a: "After signing in and completing the short onboarding, open Students and add your first card with name, subject or level, rate, duration, time, and weekly days. Recurring lessons sync right away across Dashboard, Schedule, and Finances, supporting any 1-on-1 tutoring from languages and math to music or test prep.",
         },
         {
-          q: "Which subjects are supported?",
-          a: "Any private or 1-on-1 tutoring subject — languages, math, music, coding, test prep, and more. You configure the subject, price, and weekly schedule yourself.",
+          q: "How do I confirm today's classes, reschedule single dates, or use Auto-complete?",
+          a: "Each lesson on Today's Dashboard includes quick buttons to mark Done, assign homework, reschedule once, or cancel a single date without changing your weekly routine. On Premium and Premium Pro, Auto-complete lessons confirms sessions automatically once their end time passes—verified income updates daily, weekly, and monthly stats right away.",
         },
       ],
     },
     {
-      title: "Students, lessons & homework",
+      title: "Duration, Flexible Times & Conflict Checks",
       items: [
         {
-          q: "How do I edit a student, reschedule, or cancel a single lesson?",
-          a: "Click Edit on a student card to update contacts, rate, or weekly days. On Dashboard, each lesson today includes quick actions to assign homework, reschedule to another date/time, or cancel a single session without changing the weekly template.",
+          q: "How do I set lesson duration and different times on different weekdays?",
+          a: "On every plan (including Free), choose 30, 45, 60, 90 minutes, or any custom duration from 15 to 300 minutes inside the student editor so every view renders the full interval (such as 16:30–17:15). You can also enable Custom time per day for weekday evenings vs. weekend mornings without creating duplicate cards.",
         },
         {
-          q: "Where are materials and homework stored?",
-          a: "Study links, textbooks, and notes live in each student card. Homework is managed on the Students page with assigned dates and submission status.",
+          q: "How does automatic overlap detection work when scheduling or rescheduling?",
+          a: "On Premium and Premium Pro, whenever you pick a start time in the student editor or Reschedule modal, Digital Tutor checks the interval against every active student, including date exceptions. Overlapping times trigger a clear warning showing who is booked, while back-to-back lessons (e.g., 16:30–17:30 and 17:30–18:30) pass without friction.",
         },
       ],
     },
     {
-      title: "Finances, payments & history",
+      title: "Materials, Homework & Private Student Portal",
       items: [
         {
-          q: "How do I record a payment, see debt, or fix a wrong amount?",
-          a: "Each card in Finances shows three clear columns: Plan, Paid, and Debt. Enter an amount directly on the card (or tap 50% / 100%) and save. Need to re-enter a payment? Click Clear payment on the card to reset the current cycle and record the right amount. Overdue debt is highlighted in red.",
+          q: "Where are textbooks, local PDF files, and homework assignments stored?",
+          a: "On every plan (including Free), student cards keep material links, private notes, and local textbook uploads (PDF, EPUB, audio stored safely in your browser). The dedicated Homework panel on Students lets you set assignments with due dates and toggle Submitted status in one click.",
         },
         {
-          q: "How does Payment History work when I delete a row?",
-          a: "Payment History (Premium Pro) lists every payment for a student with period filtering. You can edit any entry inline or delete/clear log rows — removing a history entry only cleans up that log row and keeps the student's current payment status intact.",
+          q: "How does the private Student & Parent Portal (/s) work without login?",
+          a: "On Premium and Premium Pro, each student gets a unique /s portal link you can copy or share directly via Telegram. Without creating an account, students or parents see upcoming lesson intervals, 1-tap Google Calendar buttons, active homework, shared materials, and payment balance. Private tutor notes never appear, and you can rotate or disable the link anytime.",
         },
       ],
     },
     {
-      title: "Reports, export & schedule",
+      title: "Finances, Payments, History & Reports",
       items: [
         {
-          q: "How do Financial Reports and HTML export language work?",
-          a: "Finances → Report (available in Premium Pro) summarizes taught lessons, confirmed income, payments received, and debt for any week, month, or custom range, with one-click CSV (Excel) and HTML download. Exported HTML reports use the language currently selected in your app settings (not a random OS guess).",
+          q: "How do partial payments, overdue alerts, and confirmed earnings work?",
+          a: "Finances displays Plan, Paid, Debt, and next payment due date per student. Every tier (including Free) supports partial and custom amounts, 50% / 100% quick buttons, dates, and payment notes. Premium and Premium Pro add automatic overdue marking and 1-click Telegram debt reminders. Confirmed earnings are always tracked strictly from completed lesson dates so advances never inflate earned revenue.",
         },
         {
-          q: "What is Hourly Workload and how does Schedule differ from Calendar?",
-          a: "Schedule shows recurring and rescheduled lessons for any past or future week or month, and includes the Hourly Workload heatmap in Premium Pro so you can spot peak hours. Calendar stores date-specific notes and lets you export lessons to .ics or Google Calendar.",
+          q: "How do Payment History and CSV / HTML reports work?",
+          a: "Payment History (Premium Pro) lists every payment with period filters—you can edit an amount or date inline, and deleting a row removes only that log entry without wiping the student's active cycle. Under Finances → Report, pick week, month, or custom dates to export an Excel-ready CSV or a localized HTML report.",
         },
       ],
     },
     {
-      title: "Language, profile & data sync",
+      title: "Schedule, Calendar, Bell Alerts & Public Profile",
       items: [
         {
-          q: "What language does a new account start in, and can I change it?",
-          a: "Every newly created account starts in English by default. You can switch between all 7 languages (EN, RU, UK, ZH, FR, ES, DE) at any time in Settings or on the landing page, and your choice stays saved for your account.",
+          q: "How does Schedule differ from Calendar, and how does export work?",
+          a: "Schedule shows weekly and monthly classes plus the Pro Hourly Workload heatmap of peak teaching hours. Calendar manages date-specific notes on all plans, and on Premium and Premium Pro exports exact lesson start/end intervals to .ics files or 1-click Google Calendar events.",
         },
         {
-          q: "Where is my data stored and how is account isolation handled?",
-          a: "Each account gets its own 6-digit Profile ID and strictly isolated data (students, payments, notes, settings, and subscription never mix across accounts). Data syncs to the cloud database when configured and persists per account in your browser in standalone mode; CSV/HTML reports and .ics files give you instant offline backups anytime.",
+          q: "What does the Notification Bell show and what is the public /u card?",
+          a: "The top-left bell offers two tabs: Reminders (upcoming classes, unmarked sessions, overdue/due-today payments, and expiring plans) and News for product updates. On every plan, your Profile lets you customize and share a public /u tutor card with privacy toggles.",
         },
       ],
     },
     {
-      title: "Plans & reminders",
+      title: "Plans, Languages, Themes & Account Control",
       items: [
         {
-          q: "What is included in Free, Premium, and Premium Pro?",
-          a: "Free supports up to 3 active students, records, homework, schedule, calendar notes, basic Finances, and public profile. Premium raises the limit to 7 students and unlocks auto-marking in Finances. Premium Pro unlocks unlimited students, daily income analytics, Schedule Hourly Workload, per-student Payment History, Financial Report with CSV/HTML export, and reminders.",
+          q: "How do Free, Premium, and Premium Pro compare across 16 currencies?",
+          a: "Free supports up to 3 students with cards, textbook/file uploads, homework, schedule intervals & custom weekday times, calendar notes, full & partial payments (50%/custom) with notes, and your public /u card. Premium raises the limit to 7 students and adds /s student portals, automatic overlap detection, auto-complete lessons, overdue auto-marking & Telegram debt reminders, plus .ics / Google Calendar export. Premium Pro unlocks unlimited students, income charts, Hourly Workload, Payment History, CSV and HTML Report export, and reminders across 16 currencies; downgrades safely lock extra cards instead of deleting them.",
         },
         {
-          q: "What happens if a plan expires or is downgraded?",
-          a: "Extra student cards are never deleted — they stay locked, while Finances, totals, and homework reflect students within your active plan limit. Plan selection currently works without billing charges; Pro reminders run while the app is open.",
+          q: "What languages, themes, sync, and account deletion controls exist?",
+          a: "Digital Tutor runs in 7 languages (EN, RU, UK, ZH, FR, ES, DE) with Dark/Light themes, 5 color palettes, compact mode, and 3 navigation layouts (bottom, sidebar, top). Every account gets an isolated 6-digit Profile ID with cloud sync, PWA home-screen install, full legal pages (/terms, /privacy, /refund), and permanent account deletion inside Settings.",
         },
       ],
     },
   ],
   zh: [
     {
-      title: "开始使用",
+      title: "快速入门与今日控制台",
       items: [
         {
-          q: "如何在 Digital Tutor 中开始？",
-          a: "注册并完成简短资料填写后，在“学生”页面添加第一位学生，填写姓名、科目/等级、课时费、上课时间与星期几。固定课程会自动同步到工作台、日程和财务页面。",
+          q: "如何开始使用并添加第一位学生？",
+          a: "登录并完成简短引导后，打开「学生」页面添加第一张卡片：填写姓名、科目或水平、单价、课时长度与每周上课时间。固定课程会自动同步至「控制台」「课表」与「财务」，适用于语言、数学、音乐、考前辅导等各类一对一教学。",
         },
         {
-          q: "支持哪些教学科目？",
-          a: "支持所有一对一或私人辅导科目（语言、数学、音乐、编程、考前冲刺等），科目、价格和每周上课日均可自定义。",
+          q: "如何确认今日课程、单次调课或开启自动完成？",
+          a: "在「控制台」每节今日课程卡片上，您可以点击「已完成」、布置作业、仅针对当天调课或取消，而不会破坏每周固定安排。在 Premium 和 Premium Pro 上开启「自动完成课程」后，课程结束时间一到即自动确认，已确认收入实时更新日/周/月统计。",
         },
       ],
     },
     {
-      title: "学生、课程与作业",
+      title: "课时长度、按天排课与冲突检测",
       items: [
         {
-          q: "如何编辑学生、调课或取消单节课程？",
-          a: "点击学生卡片上的“编辑”可修改联系方式、课时费或上课日。在工作台的今日课程列表中，可直接布置作业、调课到其他日期/时间或取消当天课程，而不影响每周常规安排。",
+          q: "如何设置每节课时长以及工作日与周末的不同时间？",
+          a: "所有方案（包括 Free）均支持在编辑学生界面中选择 30、45、60、90 分钟或 15–300 分钟自定义时长，卡片、课表和日历都会自动显示完整时段（如 16:30–17:15）；您也可以开启「按天设置时间」，无需重复创建学生卡片。",
         },
         {
-          q: "教材和家庭作业存放在哪里？",
-          a: "教材与链接保存在学生卡片中；家庭作业位于“学生”页面的作业区域，记录布置日期及提交状态。",
+          q: "排课或调课时如何检测时间冲突？",
+          a: "在 Premium 和 Premium Pro 上编辑学生排课或在「控制台」调课时，系统都会结合所有活跃学生与历史调课记录检查时间区间。若发生重叠会立即发出明确警告提示冲突对象；紧邻接续的课程（如 16:30–17:30 与 17:30–18:30）则可顺畅排课。",
         },
       ],
     },
     {
-      title: "财务、付款与历史记录",
+      title: "学习资料、作业与学生专属门户",
       items: [
         {
-          q: "如何登记收款、查看欠款或修改误填金额？",
-          a: "“财务”页面每张学生卡片都直接展示三列：计划应付、已付、欠款。在卡片输入框填写金额（或点击 50% / 100% 快捷按钮）即可保存。若输入有误，可点击“清除付款”重置本周期并重新录入；逾期未付金额会以红色高亮。",
+          q: "教材、本地 PDF 文件和家庭作业存放在哪里？",
+          a: "所有方案（包括 Free）上的学生卡片均支持保存参考链接、私人教学备注以及上传本地教材文件（PDF、EPUB、音频等安全保存在本地浏览器）。在「学生」页面的作业板块，您可以布置作业、设定截止日期并一键标记「已提交」。",
         },
         {
-          q: "删除“历史记录”中的条目会影响当前已付状态吗？",
-          a: "“付款历史”（Premium Pro 功能）按时间段展示学生的所有收款流水，支持行内修改金额/日期或删除列表记录。删除或清空历史记录仅移除日志条目，不会清除学生当前的已付周期状态。",
+          q: "学生和家长专属门户链接 (/s) 如何使用？",
+          a: "在 Premium 和 Premium Pro 上，每位学生都拥有独立的 /s 私密访问链接，可一键复制或直接发送至 Telegram。学生和家长无需注册即可查看近期课程时段、Google 日历添加按钮、当前作业、共享资料与欠款状态。导师私人备注严格保密，链接可随时重置或关闭。",
         },
       ],
     },
     {
-      title: "报表、导出与日程",
+      title: "财务收款、历史记录与导出报表",
       items: [
         {
-          q: "财务报表如何使用？HTML 导出采用什么语言？",
-          a: "“财务 → 财务报表”（Premium Pro 功能）可按周、月或自定义时间段汇总授课数、确认收入、实收与欠款，并支持导出 CSV（Excel 可打开）和 HTML 报表。HTML 报表的标题与字段始终使用您在应用设置中选择的语言。",
+          q: "如何记录部分付款、查看逾期，并将预收款与真实收入分开？",
+          a: "「财务」页面为每位学生显示「应收」「已付」「欠款」与下次付款日期。所有方案（包括 Free）均支持自定义部分收款、50%/100% 快捷按钮、日期和收款备注；Premium 与 Premium Pro 额外解锁到期自动标记以及 Telegram 一键催款提醒。实际收入始终按已确认完成的课程计算。",
         },
         {
-          q: "“按小时负载分析”是什么？日程与日历有何区别？",
-          a: "“日程”显示过去和未来每周/每月的常规及调课安排，Premium Pro 还提供按小时课程热力图。“日历”用于记录每日备忘，并支持导出 .ics 或添加至 Google 日历。",
+          q: "付款记录与 CSV / HTML 报表导出怎么使用？",
+          a: "「付款记录」(Premium Pro) 按周期汇聚每笔收款，支持直接修改金额或日期，删除记录仅移除流水行而不会清空当前付款周期。前往「财务 → 报表」选择周、月或自定义区间，即可导出兼容 Excel 的 CSV 表格或当前界面语言的 HTML 汇总报告。",
         },
       ],
     },
     {
-      title: "语言、资料与数据同步",
+      title: "课表、日历导出、通知铃铛与公开名片",
       items: [
         {
-          q: "新账号默认使用什么语言？可以更改吗？",
-          a: "所有新创建的账号默认从英语 (EN) 开始。您随时可在“设置”或首页切换为任意 7 种语言（EN、RU、UK、ZH、FR、ES、DE），切换后会自动保存至当前账号。",
+          q: "「课表」和「日历」有什么区别？如何导出日程？",
+          a: "「课表」用于查看任意过去或未来的周/月课程安排，配合 Pro 专享「时段负载」热力图定位高峰时段；「日历」可记录特定日期备忘录，并在 Premium 和 Premium Pro 中支持导出精确含下课时间的 .ics 文件或一键添加到 Google 日历。",
         },
         {
-          q: "数据存储在哪里？不同账号会混淆吗？",
-          a: "每个账号拥有独立的 6 位数字资料 ID，学生、付款、日历笔记、设置与套餐严格隔离。配置云端后数据会同步至数据库，独立本地模式下则按账号安全保存在当前浏览器中；您也可以随时导出 CSV/HTML 或 .ics 备份。",
+          q: "顶部通知铃铛与公开导师名片 (/u) 有什么功能？",
+          a: "左上角铃铛内设「提醒」与「动态」两个标签页：实时提醒即将开始的课程、未确认记录、逾期/今日待收款及方案到期，并展示平台更新动态。在所有方案上，您都可在「个人主页」定制并分享公开导师名片 (/u)。",
         },
       ],
     },
     {
-      title: "套餐与提醒",
+      title: "方案、多语言外观与账户安全控制",
       items: [
         {
-          q: "Free、Premium 与 Premium Pro 有何区别？",
-          a: "Free 支持最多 3 名学生、学生档案、课表、日历笔记、基础财务与公开名片页。Premium 扩展至 7 名学生并解锁自动标记付款。Premium Pro 解锁无限学生、每日收入图表、日程按小时负载热力图、学生付款历史、财务报表及 CSV/HTML 导出与提醒功能。",
+          q: "Free、Premium 和 Premium Pro 有什么区别？支持哪些货币？",
+          a: "Free 最多管理 3 名学生，包含档案、本地教材上传、作业、含时长及按天设置的课表、日历笔记、全额与部分收款（50%/自定义）及公开名片 /u；Premium 扩展至 7 名学生，解锁 /s 学生门户、自动时间冲突检测、自动完成课程、到期自动标记与 Telegram 催款，以及 .ics / Google 日历导出；Premium Pro 解锁无限学生、日收入图表、时段负载、付款记录、CSV/HTML 报表导出和智能提醒。方案支持 16 种货币自动换算，降级时超额学生卡片会被安全锁定而非删除。",
         },
         {
-          q: "套餐到期或降级后会怎样？",
-          a: "超出额度的学生卡片不会被删除，而是保持锁定状态；财务、统计和作业仅计入当前套餐上限内的学生。目前切换套餐不会实际扣费；Pro 提醒在应用打开时运行。",
+          q: "支持哪些语言、主题，以及如何彻底删除账户？",
+          a: "应用完整支持 7 种语言（EN、RU、UK、ZH、FR、ES、DE）、深浅主题、5 套配色、紧凑模式与 3 种导航栏布局。每个账户拥有独立 6 位数字 ID 与云端同步、密码锁、PWA 桌面安装、完整法律条款页 (/terms, /privacy, /refund)，并在「设置」内提供一键永久注销删除账户功能。",
         },
       ],
     },
   ],
   fr: [
     {
-      title: "Premiers pas",
+      title: "Démarrage rapide et Tableau de bord",
       items: [
         {
-          q: "Comment démarrer avec Digital Tutor ?",
-          a: "Après l’inscription et la configuration rapide du profil, ajoutez un élève dans Élèves avec son nom, sa matière ou niveau, son tarif, son heure et ses jours de cours. Les cours réguliers apparaissent aussitôt dans Tableau de bord, Emploi du temps et Finances.",
+          q: "Par où commencer et comment ajouter mon premier élève ?",
+          a: "Après la connexion et l'accueil rapide, ouvrez Élèves pour créer votre première fiche : nom, matière ou niveau, tarif, durée, horaire et jours de la semaine. Vos cours s'affichent aussitôt dans le Tableau de bord, le Planning et les Finances pour toute matière (langues, maths, musique ou examens).",
         },
         {
-          q: "Quelles matières sont prises en charge ?",
-          a: "Toutes les matières de cours particuliers : langues, maths, musique, code, préparation aux examens, etc. Vous définissez librement la matière, le tarif et les jours.",
+          q: "Comment valider les cours du jour, reporter une séance ou activer la validation auto ?",
+          a: "Sur le Tableau de bord, chaque cours du jour propose des boutons rapides pour marquer Effectué, donner un devoir, reporter ou annuler une date précise sans toucher au planning habituel. Sur Premium et Premium Pro, la Validation automatique des cours confirme vos séances dès l'heure de fin atteinte.",
         },
       ],
     },
     {
-      title: "Élèves, cours et devoirs",
+      title: "Durée, horaires variables et détection de conflits",
       items: [
         {
-          q: "Comment modifier un élève, reporter ou annuler un cours ?",
-          a: "Cliquez sur Modifier sur la fiche élève pour changer les contacts, le tarif ou les jours. Dans le Tableau de bord, chaque cours du jour propose des boutons rapides pour donner un devoir, reporter à une autre date/heure ou annuler la séance du jour.",
+          q: "Comment définir la durée du cours et des horaires différents selon les jours ?",
+          a: "Sur toutes les formules (y compris Free), choisissez 30, 45, 60, 90 min ou une durée libre de 15 à 300 minutes dans la fiche élève : chaque écran affiche l'intervalle exact (ex. 16:30–17:15). Activez également l'Horaire personnalisé par jour pour éviter les fiches en double.",
         },
         {
-          q: "Où sont enregistrés les supports et devoirs ?",
-          a: "Les supports et liens sont dans la fiche de l’élève. Les devoirs sont regroupés sur la page Élèves avec leur date et statut de remise.",
+          q: "Comment fonctionne la détection de conflits d'horaires ?",
+          a: "Sur Premium et Premium Pro, lorsque vous choisissez un créneau lors de la modification d'une fiche ou d'un report, Digital Tutor compare l'intervalle avec tous vos élèves actifs et exceptions datées. Tout chevauchement déclenche une alerte claire, tandis que les cours enchaînés (16:30–17:30 puis 17:30–18:30) restent autorisés.",
         },
       ],
     },
     {
-      title: "Finances, paiements et historique",
+      title: "Supports, Devoirs et Espace privé Élève",
       items: [
         {
-          q: "Comment enregistrer un paiement, voir la dette ou corriger un montant ?",
-          a: "Dans Finances, chaque carte affiche 3 colonnes : Prévu, Payé et Dette. Saisissez le montant directement (ou utilisez 50 % / 100 %) et validez. En cas d’erreur, cliquez sur Effacer le paiement pour remettre le cycle à zéro et ressaisir la bonne somme. Les retards impayés apparaissent en rouge.",
+          q: "Où sont enregistrés les manuels PDF, liens et devoirs ?",
+          a: "Sur toutes les formules (y compris Free), chaque fiche élève regroupe vos liens, notes privées et fichiers locaux importés (PDF, EPUB, audio stockés dans le navigateur). Le bloc Devoirs de la page Élèves permet de créer des tâches avec échéance et de cocher Rendu en un clic.",
         },
         {
-          q: "La suppression dans l’Historique efface-t-elle le statut payé ?",
-          a: "L’Historique (Premium Pro) regroupe les paiements d’un élève avec filtre par période. Vous pouvez modifier ou supprimer une ligne du journal : supprimer une ligne ou vider l’historique ne retire que l’entrée du journal et conserve le statut de paiement actuel.",
+          q: "Comment fonctionne le lien privé Espace Élève & Parent (/s) ?",
+          a: "Avec Premium et Premium Pro, chaque élève dispose d'un lien privé unique /s à copier ou envoyer sur Telegram. Sans mot de passe, l'élève ou ses parents consultent les prochains créneaux, l'ajout à Google Agenda, les devoirs en cours, les supports et le solde à payer. Vos notes privées restent invisibles et le lien est révocable à tout moment.",
         },
       ],
     },
     {
-      title: "Rapports, export et emploi du temps",
+      title: "Finances, paiements, historique et rapports",
       items: [
         {
-          q: "Comment fonctionnent les rapports et la langue de l’export HTML ?",
-          a: "Finances → Rapport (Premium Pro) récapitule cours donnés, revenus confirmés, paiements reçus et solde sur la semaine, le mois ou une période personnalisée, avec export CSV (Excel) et HTML. L’export HTML utilise la langue choisie dans vos paramètres d’application.",
+          q: "Comment suivre acomptes, retards et distinguer les paiements des revenus acquis ?",
+          a: "La page Finances affiche Prévu, Payé, Reste et la date d'échéance. Toutes les formules (y compris Free) permettent les paiements partiels ou libres (50% / 100%), la date et les notes ; Premium et Premium Pro ajoutent le marquage automatique après échéance et les rappels Telegram. Vos revenus confirmés proviennent toujours uniquement des cours effectués.",
         },
         {
-          q: "À quoi sert la Charge horaire et quelle différence entre Planning et Calendrier ?",
-          a: "L’Emploi du temps affiche les cours réguliers et reportés par semaine/mois, ainsi que la carte thermique de Charge horaire (Premium Pro). Le Calendrier permet de noter des rappels datés et d’exporter vos cours en .ics ou vers Google Agenda.",
+          q: "Comment fonctionnent l'Historique et l'export CSV / HTML ?",
+          a: "L'Historique (Premium Pro) rassemble tous les règlements avec filtres par période : vous pouvez modifier un montant ou supprimer une ligne sans perdre le cycle payé en cours. Sous Finances → Rapport, choisissez une semaine, un mois ou une plage libre pour télécharger un CSV Excel ou un bilan HTML dans votre langue.",
         },
       ],
     },
     {
-      title: "Langue, profil et sauvegarde",
+      title: "Planning, Calendrier, Cloche et Carte publique",
       items: [
         {
-          q: "Dans quelle langue démarre un nouveau compte ?",
-          a: "Tout nouveau compte démarre par défaut en anglais (EN). Vous pouvez passer à l’une des 7 langues (EN, RU, UK, ZH, FR, ES, DE) à tout moment dans Paramètres ou sur l’accueil ; votre choix est conservé pour ce compte.",
+          q: "Quelle différence entre Planning et Calendrier, et comment exporter ?",
+          a: "Le Planning affiche vos cours hebdomadaires/mensuels et la carte de Charge horaire (Premium Pro). Le Calendrier gère vos mémos par date, et avec Premium / Premium Pro exporte les créneaux vers .ics ou Google Agenda.",
         },
         {
-          q: "Où sont stockées mes données ?",
-          a: "Chaque compte possède un identifiant à 6 chiffres et un espace strictement isolé (élèves, paiements, notes, paramètres, abonnement). Les données se synchronisent avec la base cloud lorsqu’elle est configurée et restent enregistrées localement dans votre navigateur en mode autonome ; les exports CSV/HTML et .ics servent de sauvegarde à tout moment.",
+          q: "Que contient la cloche de notifications et à quoi sert la carte publique /u ?",
+          a: "La cloche en haut à gauche propose deux onglets : Alertes (cours imminents, séances non validées, paiements dus ou en retard, fin d'abonnement) et Actus pour les nouveautés. Dans votre Profil, votre carte professeur publique (/u) est disponible sur toutes les formules.",
         },
       ],
     },
     {
-      title: "Forfaits et rappels",
+      title: "Offres, langues, apparence et suppression du compte",
       items: [
         {
-          q: "Quelle différence entre Free, Premium et Premium Pro ?",
-          a: "Free : jusqu’à 3 élèves, fiches, planning, calendrier, suivi de base et profil public. Premium : jusqu’à 7 élèves et marquage automatique dans Finances. Premium Pro : élèves illimités, analyses quotidiennes, Charge horaire, Historique des paiements par élève, Rapport financier avec export CSV/HTML et rappels.",
+          q: "Quelles différences entre Free, Premium et Premium Pro sur 16 devises ?",
+          a: "Free gère jusqu'à 3 élèves avec fiches, import de manuels, devoirs, planning avec durées et horaires par jour, calendrier à mémos, paiements complets ou partiels (50%/libre) et carte /u. Premium passe à 7 élèves et ajoute le portail /s, la détection automatique des conflits, la validation auto des cours, le marquage auto avec rappels Telegram et l'export .ics / Google Agenda. Premium Pro offre élèves illimités, graphiques de revenus, Charge horaire, Historique, Rapport CSV et HTML et rappels ; 16 devises sont converties automatiquement et une baisse d'offre verrouille les fiches en trop sans rien supprimer.",
         },
         {
-          q: "Que se passe-t-il en fin d’abonnement ou après une baisse de forfait ?",
-          a: "Les fiches excédentaires ne sont pas supprimées : elles restent verrouillées, tandis que Finances et devoirs s’appliquent dans la limite du forfait actif. Le choix de forfait ne débite aucun paiement ; les rappels Pro fonctionnent lorsque l’app est ouverte.",
+          q: "Quelles langues, thèmes, synchronisation et suppression de compte sont inclus ?",
+          a: "L'application existe en 7 langues (EN, RU, UK, ZH, FR, ES, DE) avec modes sombre/clair, 5 palettes, mode compact et 3 styles de navigation. Chaque compte possède un ID à 6 chiffres isolé avec synchro cloud, installation PWA, pages légales (/terms, /privacy, /refund) et suppression définitive du compte dans les Paramètres.",
         },
       ],
     },
   ],
   es: [
     {
-      title: "Primeros pasos",
+      title: "Inicio rápido y Panel de hoy",
       items: [
         {
-          q: "¿Cómo empezar en Digital Tutor?",
-          a: "Tras registrarte y completar tu perfil básico, añade un alumno en Alumnos con su nombre, materia o nivel, tarifa, hora y días semanales. Las clases regulares aparecerán al instante en Panel, Horario y Finanzas.",
+          q: "¿Cómo empiezo y añado mi primer alumno?",
+          a: "Tras iniciar sesión y completar la bienvenida rápida, abre Alumnos para añadir tu primera ficha: nombre, materia o nivel, tarifa, duración, hora y días semanales. Las clases aparecen al instante en Panel, Horario y Finanzas, sirviendo para idiomas, matemáticas, música o preparación de exámenes.",
         },
         {
-          q: "¿Qué materias admite?",
-          a: "Cualquier clase particular: idiomas, matemáticas, música, programación o preparación de exámenes. Tú defines la materia, el precio y los días.",
+          q: "¿Cómo confirmo las clases de hoy, reprogramo un día o activo Auto-completar?",
+          a: "En el Panel de hoy cada clase incluye botones rápidos para marcar Hecha, asignar tarea, reprogramar o cancelar una fecha puntual sin alterar el horario semanal. En Premium y Premium Pro, Auto-completar clases confirma la sesión automáticamente al pasar su hora de fin.",
         },
       ],
     },
     {
-      title: "Alumnos, clases y tareas",
+      title: "Duración, horarios flexibles y detección de solapes",
       items: [
         {
-          q: "¿Cómo editar un alumno, reprogramar o cancelar una clase?",
-          a: "Pulsa Editar en la ficha para cambiar contactos, precio o días. En el Panel, cada clase de hoy ofrece acciones rápidas para asignar tarea, reprogramar fecha/hora o cancelar esa sesión puntual sin alterar el horario semanal.",
+          q: "¿Cómo configuro la duración y distintas horas según el día de la semana?",
+          a: "En cualquier plan (incluido Free), el editor del alumno te permite elegir 30, 45, 60, 90 minutos o una duración libre entre 15 y 300 min para mostrar el tramo completo (p. ej. 16:30–17:15), así como activar Hora personalizada por día sin duplicar fichas.",
         },
         {
-          q: "¿Dónde se guardan materiales y tareas?",
-          a: "Los materiales y enlaces van en la ficha del alumno. Las tareas se gestionan en su sección dentro de Alumnos con fecha y estado de entrega.",
+          q: "¿Cómo detecta el sistema los conflictos de horario al crear o reprogramar?",
+          a: "En Premium y Premium Pro, al elegir una hora en la ficha o en la ventana Reprogramar, Digital Tutor compara el intervalo con todos los alumnos activos y sus excepciones. Si hay cruce muestra un aviso claro, mientras que las clases seguidas (16:30–17:30 y 17:30–18:30) se permiten sin bloqueos.",
         },
       ],
     },
     {
-      title: "Finanzas, pagos e historial",
+      title: "Materiales, Tareas y Portal privado de Alumno",
       items: [
         {
-          q: "¿Cómo registrar un pago, ver deudas o corregir un importe?",
-          a: "Cada tarjeta en Finanzas muestra 3 columnas: Plan, Pagado y Deuda. Escribe el importe directamente (o usa 50% / 100%) y guarda. Si te equivocas, pulsa Quitar pago para reiniciar el ciclo actual y volver a registrarlo. Las deudas vencidas se resaltan en rojo.",
+          q: "¿Dónde se guardan los libros PDF, enlaces y tareas?",
+          a: "En todos los planes (incluido Free), cada ficha guarda enlaces, notas privadas y archivos locales subidos (PDF, EPUB o audio almacenados en el navegador). El bloque Tareas en Alumnos te permite fijar deberes con fecha límite y marcar Entregada con un clic.",
         },
         {
-          q: "¿Si borro una fila en Historial se pierde el estado de pago?",
-          a: "El Historial (Premium Pro) muestra todos los pagos del alumno con filtro por período, edición rápida y borrado. Eliminar una fila o vaciar el historial solo limpia ese registro de la lista y mantiene intacto el estado de pago actual.",
+          q: "¿Cómo funciona el enlace privado (/s) para alumnos o padres?",
+          a: "Con Premium y Premium Pro, cada alumno tiene un enlace privado /s que puedes copiar o enviar por Telegram. Sin cuenta previa, alumno o padres ven sus próximas clases con intervalos, botón para Google Calendar, tareas pendientes, materiales y saldo. Tus notas privadas quedan ocultas y puedes rotar o desactivar el enlace cuando quieras.",
         },
       ],
     },
     {
-      title: "Informes, exportación y horario",
+      title: "Finanzas, pagos, historial e informes",
       items: [
         {
-          q: "¿Cómo funcionan los informes y el idioma del HTML exportado?",
-          a: "En Finanzas → Informe (Premium Pro) puedes revisar clases impartidas, ingresos confirmados, cobros y saldo por semana, mes o rango personalizado, además de exportar a CSV (Excel) y HTML. El informe HTML usa el idioma configurado en tu aplicación.",
+          q: "¿Cómo gestiono pagos parciales, deudas y separo los cobros de los ingresos?",
+          a: "En Finanzas ves Plan, Pagado, Saldo y próxima fecha de cobro. Todos los planes (incluido Free) admiten pagos parciales (50% / libre), fecha y notas; Premium y Premium Pro añaden el marcado automático tras vencer la fecha y avisos por Telegram. Los ingresos confirmados siempre se calculan solo sobre clases realizadas.",
         },
         {
-          q: "¿Qué es Carga por horas y qué diferencia hay con Calendario?",
-          a: "Horario muestra las clases regulares y reprogramadas por semana o mes e incluye el mapa de calor Carga por horas en Premium Pro. Calendario sirve para notas por fecha y exportación a .ics o Google Calendar.",
+          q: "¿Cómo funcionan el Historial de pagos y la exportación a CSV y HTML?",
+          a: "Historial (Premium Pro) reúne todos los abonos con filtros por fecha: puedes editar importes o borrar filas de registro sin perder el ciclo activo pagado. En Finanzas → Informe selecciona semana, mes o rango propio para descargar una hoja CSV para Excel o un informe HTML en tu idioma.",
         },
       ],
     },
     {
-      title: "Idioma, perfil y almacenamiento",
+      title: "Horario, Calendario, Campana y Perfil público",
       items: [
         {
-          q: "¿En qué idioma empieza una cuenta nueva?",
-          a: "Toda cuenta nueva comienza por defecto en inglés (EN). Puedes elegir cualquiera de los 7 idiomas (EN, RU, UK, ZH, FR, ES, DE) en Ajustes o en la portada, y se guardará para tu cuenta.",
+          q: "¿En qué se diferencia Horario de Calendario y cómo se exportan las clases?",
+          a: "Horario muestra las sesiones semanales y mensuales junto al mapa Carga horaria (Premium Pro). Calendario sirve para notas en fechas concretas, y en Premium y Premium Pro exporta tus clases a archivos .ics o Google Calendar.",
         },
         {
-          q: "¿Dónde se guardan los datos?",
-          a: "Cada cuenta tiene su propio ID de perfil de 6 dígitos y almacenamiento aislado (alumnos, pagos, notas, ajustes y plan nunca se mezclan). Los datos se sincronizan en la nube cuando está conectada y se guardan por cuenta en este navegador en modo local; los archivos CSV/HTML e .ics sirven como respaldo.",
+          q: "¿Qué muestra la campana superior y cómo funciona la tarjeta pública /u?",
+          a: "La campana superior incluye dos pestañas: Avisos (próximas clases, sesiones sin marcar, cobros vencidos/de hoy y caducidad de plan) y Novedades del servicio. En Perfil puedes personalizar y compartir tu tarjeta pública de profesor (/u) en cualquier plan.",
         },
       ],
     },
     {
-      title: "Planes y recordatorios",
+      title: "Planes, idiomas, diseño y eliminación de cuenta",
       items: [
         {
-          q: "¿Qué diferencia hay entre Free, Premium y Premium Pro?",
-          a: "Free: hasta 3 alumnos, fichas, horario, calendario, finanzas básicas y perfil público. Premium: hasta 7 alumnos y marcado automático en Finanzas. Premium Pro: alumnos ilimitados, analíticas diarias, Carga por horas en Horario, Historial por alumno, Informe con exportación CSV/HTML y recordatorios.",
+          q: "¿Qué diferencia Free, Premium y Premium Pro en las 16 divisas?",
+          a: "Free admite hasta 3 alumnos con fichas, subida de manuales, tareas, horario con duraciones y horas por día, notas de calendario, pagos totales y parciales (50%/libre) con notas y tarjeta /u. Premium amplía a 7 alumnos y añade portal /s, detección automática de solapes, auto-completar clases, marcado automático con avisos en Telegram y exportación .ics / Google Calendar. Premium Pro desbloquea alumnos ilimitados, gráficas diarias, Carga horaria, Historial, Informe CSV y HTML y recordatorios en 16 divisas; si bajas de plan, las fichas extra se bloquean sin borrarse.",
         },
         {
-          q: "¿Qué ocurre al vencer o bajar de plan?",
-          a: "Las fichas sobrantes no se borran: quedan bloqueadas, mientras Finanzas y tareas muestran solo los alumnos del límite activo. Elegir un plan no realiza cobros; los recordatorios Pro funcionan con la app abierta.",
+          q: "¿Qué idiomas, temas, sincronización y borrado de cuenta ofrece la app?",
+          a: "Está disponible en 7 idiomas (EN, RU, UK, ZH, FR, ES, DE) con tema claro/oscuro, 5 paletas, vista compacta y 3 diseños de menú. Cada usuario tiene su ID único de 6 dígitos con sincronización nube, instalación PWA, textos legales (/terms, /privacy, /refund) y eliminación total de cuenta en Ajustes.",
         },
       ],
     },
   ],
   de: [
     {
-      title: "Erste Schritte",
+      title: "Schnellstart & Heutige Übersicht",
       items: [
         {
-          q: "Wie starte ich mit Digital Tutor?",
-          a: "Nach der Registrierung und dem kurzen Profil-Setup legen Sie unter Schüler Ihren ersten Schüler mit Name, Fach/Niveau, Preis, Uhrzeit und Wochentagen an. Regelmäßige Stunden erscheinen sofort in Dashboard, Stundenplan und Finanzen.",
+          q: "Wie starte ich und lege meinen ersten Schüler an?",
+          a: "Öffnen Sie nach Anmeldung und kurzem Onboarding den Bereich Schüler und erstellen Sie eine Karte mit Name, Fach oder Niveau, Honorar, Dauer, Uhrzeit und Wochentagen. Regelmäßige Termine erscheinen sofort in Übersicht, Stundenplan und Finanzen — ideal für Sprachen, Mathe, Musik oder Prüfungsvorbereitung.",
         },
         {
-          q: "Für welche Fächer eignet sich die App?",
-          a: "Für alle Einzelfächer wie Sprachen, Mathematik, Musik, Programmierung oder Prüfungsvorbereitung. Fach, Preis und Wochentage legen Sie frei fest.",
+          q: "Wie bestätige ich heutige Stunden, verschiebe einzelne Termine oder nutze Auto-Abschluss?",
+          a: "In der Übersicht bietet jede heutige Stunde Schnellbuttons für Erledigt, Hausaufgaben, einmaliges Verschieben oder Absagen ohne den Wochenplan zu verändern. In Premium und Premium Pro bestätigt Auto-Abschluss gehaltene Stunden automatisch nach Unterrichtsende.",
         },
       ],
     },
     {
-      title: "Schüler, Stunden & Hausaufgaben",
+      title: "Dauer, flexible Zeiten & Konfliktprüfung",
       items: [
         {
-          q: "Wie bearbeite ich Schüler oder verschiebe/storniere eine Stunde?",
-          a: "Mit Bearbeiten in der Schülerkarte ändern Sie Kontakte, Preis oder Tage. Im Dashboard hat jede heutige Stunde Schnellaktionen für Hausaufgaben, Terminverschiebung oder Absage nur für diesen einen Termin.",
+          q: "Wie stelle ich Unterrichtsdauer und unterschiedliche Zeiten je Wochentag ein?",
+          a: "In jedem Tarif (auch Free) wählen Sie im Schüler-Editor 30, 45, 60, 90 Minuten oder eine eigene Dauer (15–300 Min), sodass überall das exakte Zeitfenster (z. B. 16:30–17:15) steht, und aktivieren bei Bedarf Eigene Zeit pro Tag statt doppelte Karten anzulegen.",
         },
         {
-          q: "Wo werden Materialien und Hausaufgaben gespeichert?",
-          a: "Materialien und Links stehen in der Schülerkarte. Hausaufgaben verwalten Sie im eigenen Bereich unter Schüler samt Datum und Abgabestatus.",
+          q: "Wie funktioniert die automatische Überschneidungsprüfung?",
+          a: "In Premium und Premium Pro prüft Digital Tutor beim Wählen einer Uhrzeit das Zeitfenster gegen alle aktiven Schüler inklusive Ausnahmen. Bei Konflikten erscheint eine Warnung; nahtlose Anschlussstunden (16:30–17:30 und 17:30–18:30) sind jederzeit möglich.",
         },
       ],
     },
     {
-      title: "Finanzen, Zahlungen & Verlauf",
+      title: "Materialien, Hausaufgaben & Privates Schülerportal",
       items: [
         {
-          q: "Wie erfasse ich Zahlungen, sehe Schulden oder korrigiere Beträge?",
-          a: "Jede Karte unter Finanzen zeigt drei Spalten: Soll, Bezahlt und Offen. Geben Sie den Betrag direkt ein (oder nutzen Sie 50% / 100%) und speichern Sie. Bei einem Tippfehler setzt Zahlung entfernen den aktuellen Zyklus zum Neu-Eintragen zurück. Überfällige Beträge erscheinen rot.",
+          q: "Wo werden Lehrbücher, lokale PDF-Dateien und Hausaufgaben gespeichert?",
+          a: "In allen Tarifen (inklusive Free) speichert jede Schülerkarte Links, private Notizen sowie lokale Datei-Uploads (PDF, EPUB oder Audio direkt im Browser). Im Aufgabenbereich vergeben Sie Hausaufgaben mit Frist und markieren Abgegeben mit einem Klick.",
         },
         {
-          q: "Beeinflusst das Löschen im Verlauf den bezahlten Status?",
-          a: "Der Zahlungsverlauf (Premium Pro) listet alle Zahlungen je Schüler mit Zeitraumfilter, Direktbearbeitung und Löschung. Das Entfernen oder Leeren im Verlauf löscht nur den Listeneintrag und behält den aktuellen Zahlungsstatus bei.",
+          q: "Wie funktioniert der private Portal-Link (/s) für Schüler und Eltern?",
+          a: "In Premium und Premium Pro erhält jeder Schüler einen eigenen /s-Link zum Kopieren oder Senden über Telegram. Ohne Login sehen Schüler oder Eltern kommende Termine samt Endzeit, Google-Kalender-Buttons, Hausaufgaben, Materialien und Saldo. Private Notizen bleiben verborgen.",
         },
       ],
     },
     {
-      title: "Berichte, Export & Stundenplan",
+      title: "Finanzen, Zahlungen, Verlauf & Berichte",
       items: [
         {
-          q: "Wie funktionieren Finanzberichte und die Sprache beim HTML-Export?",
-          a: "Unter Finanzen → Bericht (Premium Pro) sehen Sie gegebene Stunden, bestätigte Einnahmen, Zahlungseingänge und offene Beträge pro Woche, Monat oder eigenem Zeitraum samt Export als CSV (Excel) oder HTML. Der HTML-Bericht verwendet genau die in der App gewählte Sprache.",
+          q: "Wie verwalte ich Teilzahlungen, Fälligkeiten und trenne Zahlungen vom Verdienst?",
+          a: "Unter Finanzen sehen Sie Soll, Bezahlt, Offen und das nächste Zahlungsziel. Alle Tarife (auch Free) bieten Teilbeträge (50% / eigener Betrag), Datum und Notizen; Premium und Premium Pro aktivieren Auto-Status nach Fälligkeit und Telegram-Hinweise. Bestätigte Einnahmen zählen immer strikt nach gehaltenen Stunden.",
         },
         {
-          q: "Was zeigt «Auslastung nach Uhrzeit» und was ist der Unterschied zum Kalender?",
-          a: "Der Stundenplan zeigt regelmäßige und verschobene Stunden für jede Woche oder jeden Monat sowie in Premium Pro die Stunden-Heatmap «Auslastung nach Uhrzeit». Der Kalender dient für Tagesnotizen und .ics- / Google-Kalender-Exporte.",
+          q: "Wie arbeiten Zahlungsverlauf und der CSV / HTML-Export?",
+          a: "Der Zahlungsverlauf (Premium Pro) bündelt alle Buchungen mit Datumsfiltern — Beträge lassen sich bearbeiten und Listeneinträge löschen, ohne den aktiven Bezahlzyklus zu verlieren. Unter Finanzen → Bericht exportieren Sie Wochen-, Monats- oder freie Zeiträume als Excel-CSV oder lokalisierten HTML-Bericht.",
         },
       ],
     },
     {
-      title: "Sprache, Profil & Datenspeicherung",
+      title: "Stundenplan, Kalender, Glocke & Öffentliche Karte",
       items: [
         {
-          q: "Mit welcher Sprache startet ein neues Konto?",
-          a: "Jedes neu erstellte Konto startet standardmäßig auf Englisch (EN). Sie können jederzeit in den Einstellungen oder auf der Startseite zwischen allen 7 Sprachen (EN, RU, UK, ZH, FR, ES, DE) wechseln; die Auswahl bleibt für Ihr Konto gespeichert.",
+          q: "Wie unterscheiden sich Stundenplan und Kalender, und wie klappt der Export?",
+          a: "Der Stundenplan zeigt Wochen- und Monatsansichten samt der Pro-Heatmap Stundenlast. Der Kalender speichert Tagesnotizen und exportiert in Premium und Premium Pro exakte Zeitintervalle als .ics-Datei oder direkt in Google Kalender.",
         },
         {
-          q: "Wo werden meine Daten gespeichert?",
-          a: "Jedes Konto erhält eine eigene 6-stellige Profil-ID mit strikt getrennten Daten (Schüler, Zahlungen, Notizen, Einstellungen, Abo). Mit konfigurierter Cloud werden Daten in der Datenbank synchronisiert, im lokalen Modus kontogebunden in diesem Browser gespeichert; CSV-/HTML-Berichte und .ics-Dateien bieten jederzeit lokale Sicherungen.",
+          q: "Was zeigt die Benachrichtigungsglocke und wofür ist die /u-Profilkarte?",
+          a: "Die Glocke oben links bietet zwei Tabs: Hinweise (anstehende und unbestätigte Stunden, fällige/überfällige Zahlungen, auslaufende Tarife) und Neuigkeiten zur App. In jedem Tarif teilen Sie im Profil Ihre öffentliche Tutorenkarte (/u) mit Sichtbarkeitskontrolle.",
         },
       ],
     },
     {
-      title: "Tarife & Erinnerungen",
+      title: "Tarife, Sprachen, Design & Kontolöschung",
       items: [
         {
-          q: "Was unterscheidet Free, Premium und Premium Pro?",
-          a: "Free: bis 3 Schüler, Karten, Stundenplan, Kalender, Basis-Finanzen & Profil. Premium: bis 7 Schüler und automatische Zahlungsmarkierung. Premium Pro: unbegrenzte Schüler, Tagesanalysen, Stundenplan-Auslastung nach Uhrzeit, Schüler-Zahlungsverlauf, Finanzbericht mit CSV-/HTML-Export und Erinnerungen.",
+          q: "Wie unterscheiden sich Free, Premium und Premium Pro in 16 Währungen?",
+          a: "Free umfasst bis zu 3 Schüler mit Karten, Datei-Uploads, Hausaufgaben, Plan mit Dauer und Tageszeiten, Kalendernotizen, Voll- & Teilzahlungen (50%/frei) mit Notizen und /u-Karte. Premium erweitert auf 7 Schüler inklusive /s-Portal, automatischer Konfliktprüfung, Auto-Abschluss, Auto-Status mit Telegram-Erinnerungen und .ics / Google Kalender-Export. Premium Pro bietet unbegrenzte Schüler, Einkommenscharts, Stundenlast, Verlauf, CSV- und HTML-Berichte sowie Erinnerungen in 16 Währungen; beim Downgrade bleiben überzählige Karten sicher gesperrt.",
         },
         {
-          q: "Was passiert beim Ablauf oder Herabstufen eines Tarifs?",
-          a: "Überzählige Schülerkarten bleiben gesperrt statt gelöscht zu werden; Finanzen und Hausaufgaben zeigen Schüler innerhalb Ihres aktiven Limits. Die Tarifwahl löst derzeit keine Abbuchung aus; Pro-Erinnerungen laufen bei geöffneter App.",
+          q: "Welche Sprachen, Designs, Sync-Optionen und Kontokontrollen gibt es?",
+          a: "Verfügbar in 7 Sprachen (EN, RU, UK, ZH, FR, ES, DE) mit Hell-/Dunkel-Modus, 5 Farbpaletten, Kompaktansicht und 3 Navigationsstilen. Jedes Konto hat eine isolierte 6-stellige ID mit Cloud-Sync, Passwortschutz, PWA-Installation, Rechtstexten (/terms, /privacy, /refund) sowie vollständiger Kontolöschung in den Einstellungen.",
         },
       ],
     },

@@ -276,7 +276,7 @@ function Dashboard() {
     rescheduleLessonForDate,
     restoreLessonForDate,
   } = useTutorData();
-  const { isPro } = useSubscription();
+  const { isPro, capabilities } = useSubscription();
 
   const [range, setRange] = useState<"week" | "month">("week");
   const [offset, setOffset] = useState(0);
@@ -290,9 +290,9 @@ function Dashboard() {
   const pad = settings.compact ? "py-2.5" : "py-4";
   const locale = LOCALES[settings.language];
 
-  // Автоотметка проведённых уроков
+  // Автоотметка проведённых уроков (Premium+)
   useEffect(() => {
-    if (!settings.autoDone) return;
+    if (!capabilities.autoCompleteLessons || !settings.autoDone) return;
     const run = () => {
       lessons.forEach((l) => {
         if (!l.done && lessonTimePassed(l.time)) updateStudent(l.id, { done: true });
@@ -301,7 +301,7 @@ function Dashboard() {
     run();
     const id = window.setInterval(run, 60_000);
     return () => window.clearInterval(id);
-  }, [settings.autoDone, lessons, updateStudent]);
+  }, [capabilities.autoCompleteLessons, settings.autoDone, lessons, updateStudent]);
 
   const { points, periodLabel } = useMemo(() => {
     if (range === "week") {
@@ -496,23 +496,37 @@ function Dashboard() {
               </div>
               <h2 className="font-display text-lg font-bold">{t("lessons_title")}</h2>
             </div>
-            <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              {t("auto_done")}
-              <button
-                role="switch"
-                aria-checked={settings.autoDone}
-                onClick={() => update({ autoDone: !settings.autoDone })}
-                className={`flex h-6 w-11 items-center rounded-full p-0.5 transition-colors ${
-                  settings.autoDone ? "bg-accent" : "bg-border"
-                }`}
-              >
-                <span
-                  className={`size-5 rounded-full bg-background transition-transform ${
-                    settings.autoDone ? "translate-x-5" : "translate-x-0"
+            {capabilities.autoCompleteLessons ? (
+              <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                {t("auto_done")}
+                <button
+                  role="switch"
+                  aria-checked={settings.autoDone}
+                  onClick={() => update({ autoDone: !settings.autoDone })}
+                  className={`flex h-6 w-11 items-center rounded-full p-0.5 transition-colors ${
+                    settings.autoDone ? "bg-accent" : "bg-border"
                   }`}
-                />
-              </button>
-            </label>
+                >
+                  <span
+                    className={`size-5 rounded-full bg-background transition-transform ${
+                      settings.autoDone ? "translate-x-5" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </label>
+            ) : (
+              <Link
+                to="/premium"
+                title={t("prem_lock_auto_done")}
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+              >
+                <Lock className="size-3.5 text-accent" />
+                <span>{t("auto_done")}</span>
+                <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-accent">
+                  Premium
+                </span>
+              </Link>
+            )}
           </div>
 
           {lessons.length === 0 ? (
@@ -684,6 +698,7 @@ function Dashboard() {
         lesson={rescheduleTarget}
         students={students}
         now={now}
+        canCheckConflicts={capabilities.conflictDetection}
         onOpenChange={(open) => !open && setRescheduleTarget(null)}
         onReschedule={(id, toDate, toTime) => {
           rescheduleLessonForDate(id, todayKey, toDate, toTime);

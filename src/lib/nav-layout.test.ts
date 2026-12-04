@@ -7,8 +7,8 @@ describe("partitionMobileNavItems", () => {
     const items = [
       { to: "/dashboard", label: "Dashboard" },
       { to: "/students", label: "Students" },
-      { to: "/finances", label: "Finances" },
       { to: "/schedule", label: "Schedule" },
+      { to: "/finances", label: "Finances" },
       { to: "/calendar", label: "Calendar" },
       { to: "/premium", label: "Premium" },
       { to: "/settings", label: "Settings" },
@@ -28,8 +28,8 @@ describe("partitionMobileNavItems", () => {
     const items = [
       { to: "/dashboard" },
       { to: "/students" },
-      { to: "/finances" },
       { to: "/schedule" },
+      { to: "/finances" },
       { to: "/calendar" },
       { to: "/premium" },
       { to: "/settings" },

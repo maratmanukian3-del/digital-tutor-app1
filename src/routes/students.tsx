@@ -132,6 +132,7 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
   const { account } = useAccount();
   const { profile } = useProfile();
   const { activeStudents, updateStudent, removeStudent, now } = useTutorData();
+  const { capabilities } = useSubscription();
   const [draft, setDraft] = useState(student);
   const [customDayTimesOpen, setCustomDayTimesOpen] = useState(() =>
     studentHasCustomDayTimes(student),
@@ -144,7 +145,8 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const durationMin = normalizeDurationMin(draft.durationMin);
-  const effectiveDayTimes = customDayTimesOpen ? draft.dayTimes : undefined;
+  const effectiveDayTimes =
+    capabilities.flexibleSchedule && customDayTimesOpen ? draft.dayTimes : undefined;
   const draftForSchedule: Student = useMemo(
     () => ({
       ...draft,
@@ -154,8 +156,11 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
     [draft, durationMin, effectiveDayTimes],
   );
   const scheduleConflicts = useMemo(
-    () => findRecurringConflictsForStudent(draftForSchedule, activeStudents),
-    [draftForSchedule, activeStudents],
+    () =>
+      capabilities.conflictDetection
+        ? findRecurringConflictsForStudent(draftForSchedule, activeStudents)
+        : [],
+    [capabilities.conflictDetection, draftForSchedule, activeStudents],
   );
 
   const portalEnabled = draft.portalEnabled !== false;
@@ -222,7 +227,7 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
   };
 
   const handleFiles = async (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0) return;
+    if (!capabilities.fileUploads || !fileList || fileList.length === 0) return;
     const newFiles: StudentFile[] = [];
     for (let i = 0; i < fileList.length; i++) {
       const f = fileList[i];
@@ -392,37 +397,60 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
         </div>
 
         <div className="sm:col-span-2">
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {t("st_ebooks")}
-          </label>
-          <div
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onClick={() => fileInputRef.current?.click()}
-            className={`cursor-pointer rounded-2xl border-2 border-dashed p-5 text-center transition-all ${
-              isDragging
-                ? "border-accent bg-accent/15 ring-2 ring-accent/30"
-                : "border-border/80 bg-background/40 hover:border-accent/50 hover:bg-background/70"
-            }`}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={(e) => handleFiles(e.target.files)}
-            />
-            <div className="flex flex-col items-center justify-center gap-2">
-              <div className="flex size-10 items-center justify-center rounded-full bg-accent/15 text-accent">
-                <UploadCloud className="size-5" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold">{t("st_drop_title")}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{t("st_drop_sub")}</p>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("st_ebooks")}
+            </label>
+            {!capabilities.fileUploads ? (
+              <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-accent">
+                Premium
+              </span>
+            ) : null}
+          </div>
+          {capabilities.fileUploads ? (
+            <div
+              onDrop={handleDrop}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onClick={() => fileInputRef.current?.click()}
+              className={`cursor-pointer rounded-2xl border-2 border-dashed p-5 text-center transition-all ${
+                isDragging
+                  ? "border-accent bg-accent/15 ring-2 ring-accent/30"
+                  : "border-border/80 bg-background/40 hover:border-accent/50 hover:bg-background/70"
+              }`}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={(e) => handleFiles(e.target.files)}
+              />
+              <div className="flex flex-col items-center justify-center gap-2">
+                <div className="flex size-10 items-center justify-center rounded-full bg-accent/15 text-accent">
+                  <UploadCloud className="size-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">{t("st_drop_title")}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{t("st_drop_sub")}</p>
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <Link
+              to="/premium"
+              data-testid="lock-ebooks"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-border/80 bg-background/40 px-4 py-3.5 text-xs text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+            >
+              <span className="flex items-center gap-2.5">
+                <Lock className="size-4 shrink-0 text-accent" />
+                <span>{t("prem_lock_ebooks")}</span>
+              </span>
+              <span className="shrink-0 rounded-full bg-accent px-3 py-1 text-[11px] font-bold text-accent-foreground">
+                Premium
+              </span>
+            </Link>
+          )}
 
           {(draft.files || []).length > 0 ? (
             <ul className="mt-3 divide-y divide-border/60 rounded-xl border border-border/70 bg-background/40">
@@ -508,37 +536,52 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] text-muted-foreground">{t("weekdays_hint")}</p>
             {days.length > 0 ? (
-              <button
-                type="button"
-                aria-pressed={customDayTimesOpen}
-                onClick={() => {
-                  const nextOpen = !customDayTimesOpen;
-                  setCustomDayTimesOpen(nextOpen);
-                  if (!nextOpen) {
-                    setDraft((prev) => ({ ...prev, dayTimes: undefined }));
-                  } else {
-                    setDraft((prev) => {
-                      const seeded: Record<number, string> = { ...(prev.dayTimes ?? {}) };
-                      for (const d of days) {
-                        if (!seeded[d]) seeded[d] = prev.time || "12:00";
-                      }
-                      return { ...prev, dayTimes: seeded };
-                    });
-                  }
-                }}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  customDayTimesOpen
-                    ? "border-accent bg-accent/10 text-accent"
-                    : "border-border text-muted-foreground hover:border-accent/40 hover:text-foreground"
-                }`}
-              >
-                <Clock className="size-3.5" />
-                <span>{t("f_custom_day_times")}</span>
-              </button>
+              capabilities.flexibleSchedule ? (
+                <button
+                  type="button"
+                  aria-pressed={customDayTimesOpen}
+                  onClick={() => {
+                    const nextOpen = !customDayTimesOpen;
+                    setCustomDayTimesOpen(nextOpen);
+                    if (!nextOpen) {
+                      setDraft((prev) => ({ ...prev, dayTimes: undefined }));
+                    } else {
+                      setDraft((prev) => {
+                        const seeded: Record<number, string> = { ...(prev.dayTimes ?? {}) };
+                        for (const d of days) {
+                          if (!seeded[d]) seeded[d] = prev.time || "12:00";
+                        }
+                        return { ...prev, dayTimes: seeded };
+                      });
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    customDayTimesOpen
+                      ? "border-accent bg-accent/10 text-accent"
+                      : "border-border text-muted-foreground hover:border-accent/40 hover:text-foreground"
+                  }`}
+                >
+                  <Clock className="size-3.5" />
+                  <span>{t("f_custom_day_times")}</span>
+                </button>
+              ) : (
+                <Link
+                  to="/premium"
+                  data-testid="lock-day-times"
+                  title={t("prem_lock_day_times")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background/60 px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+                >
+                  <Lock className="size-3 text-accent" />
+                  <span>{t("f_custom_day_times")}</span>
+                  <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-accent">
+                    Premium
+                  </span>
+                </Link>
+              )
             ) : null}
           </div>
 
-          {customDayTimesOpen && days.length > 0 ? (
+          {capabilities.flexibleSchedule && customDayTimesOpen && days.length > 0 ? (
             <div className="mt-3 grid gap-2 rounded-xl border border-border/70 bg-background/40 p-3 sm:grid-cols-2">
               {days.map((d) => {
                 const dayTime = studentTimeForWeekday(draft, d);
@@ -612,115 +655,142 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
               <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <Link2 className="size-4 shrink-0 text-accent" />
                 <span>{t("sp_title")}</span>
+                {!capabilities.studentPortal ? (
+                  <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-accent">
+                    Premium
+                  </span>
+                ) : null}
               </div>
               <p className="mt-1 text-xs text-muted-foreground">{t("sp_sub")}</p>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={portalEnabled}
-              aria-label={t("sp_enabled_label")}
-              onClick={() => {
-                const nextEnabled = !portalEnabled;
-                const next = {
-                  ...draft,
-                  portalToken: effectiveToken,
-                  portalEnabled: nextEnabled,
-                };
-                setDraft(next);
-                updateStudent(student.id, {
-                  portalToken: effectiveToken,
-                  portalEnabled: nextEnabled,
-                });
-                syncPortalTokenAndPublish(next);
-              }}
-              className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                portalEnabled ? "bg-accent" : "bg-border"
-              }`}
-            >
-              <span
-                className={`size-5 rounded-full bg-background transition-transform ${
-                  portalEnabled ? "translate-x-5" : "translate-x-0"
+            {capabilities.studentPortal ? (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={portalEnabled}
+                aria-label={t("sp_enabled_label")}
+                onClick={() => {
+                  const nextEnabled = !portalEnabled;
+                  const next = {
+                    ...draft,
+                    portalToken: effectiveToken,
+                    portalEnabled: nextEnabled,
+                  };
+                  setDraft(next);
+                  updateStudent(student.id, {
+                    portalToken: effectiveToken,
+                    portalEnabled: nextEnabled,
+                  });
+                  syncPortalTokenAndPublish(next);
+                }}
+                className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                  portalEnabled ? "bg-accent" : "bg-border"
                 }`}
-              />
-            </button>
+              >
+                <span
+                  className={`size-5 rounded-full bg-background transition-transform ${
+                    portalEnabled ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            ) : null}
           </div>
 
-          {!portalEnabled ? (
-            <p className="mt-2.5 text-xs font-medium text-destructive">{t("sp_disabled_hint")}</p>
-          ) : null}
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={async () => {
-                const ensured = ensureDraftTokenPersisted();
-                syncPortalTokenAndPublish(ensured);
-                try {
-                  await navigator.clipboard.writeText(portalUrl);
-                } catch {
-                  /* fallback below */
-                }
-                setPortalCopied(true);
-                toast.success(t("sp_copied"));
-                setTimeout(() => setPortalCopied(false), 2000);
-              }}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-accent-foreground transition-opacity hover:opacity-90"
+          {!capabilities.studentPortal ? (
+            <Link
+              to="/premium"
+              data-testid="lock-portal-edit"
+              className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border/80 bg-surface/60 px-3.5 py-3 text-xs text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
             >
-              {portalCopied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-              <span>{portalCopied ? t("sp_copied") : t("sp_copy")}</span>
-            </button>
+              <span className="flex items-center gap-2">
+                <Lock className="size-4 shrink-0 text-accent" />
+                <span>{t("prem_lock_portal")}</span>
+              </span>
+              <span className="shrink-0 rounded-full bg-accent px-3 py-1 text-[11px] font-bold text-accent-foreground">
+                Premium
+              </span>
+            </Link>
+          ) : (
+            <>
+              {!portalEnabled ? (
+                <p className="mt-2.5 text-xs font-medium text-destructive">
+                  {t("sp_disabled_hint")}
+                </p>
+              ) : null}
 
-            <a
-              href={portalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => {
-                const ensured = ensureDraftTokenPersisted();
-                syncPortalTokenAndPublish(ensured);
-              }}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-foreground transition-colors hover:border-accent/50 hover:text-accent"
-            >
-              <ExternalLink className="size-3.5" />
-              <span>{t("sp_open")}</span>
-            </a>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ensured = ensureDraftTokenPersisted();
+                    syncPortalTokenAndPublish(ensured);
+                    try {
+                      await navigator.clipboard.writeText(portalUrl);
+                    } catch {
+                      /* fallback below */
+                    }
+                    setPortalCopied(true);
+                    toast.success(t("sp_copied"));
+                    setTimeout(() => setPortalCopied(false), 2000);
+                  }}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-accent-foreground transition-opacity hover:opacity-90"
+                >
+                  {portalCopied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                  <span>{portalCopied ? t("sp_copied") : t("sp_copy")}</span>
+                </button>
 
-            <a
-              href={`https://t.me/share/url?url=${encodeURIComponent(portalUrl)}&text=${encodeURIComponent(
-                buildStudentPortalShareMessage({
-                  studentName: draft.name,
-                  url: portalUrl,
-                  language: settings.language,
-                }),
-              )}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => {
-                const ensured = ensureDraftTokenPersisted();
-                syncPortalTokenAndPublish(ensured);
-              }}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-foreground transition-colors hover:border-accent/50 hover:text-accent"
-            >
-              <Send className="size-3.5" />
-              <span>{t("sp_share_tg")}</span>
-            </a>
+                <a
+                  href={portalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    const ensured = ensureDraftTokenPersisted();
+                    syncPortalTokenAndPublish(ensured);
+                  }}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-foreground transition-colors hover:border-accent/50 hover:text-accent"
+                >
+                  <ExternalLink className="size-3.5" />
+                  <span>{t("sp_open")}</span>
+                </a>
 
-            <button
-              type="button"
-              onClick={() => {
-                const freshToken = generateStudentPortalToken();
-                const next = { ...draft, portalToken: freshToken, portalEnabled: true };
-                setDraft(next);
-                updateStudent(student.id, { portalToken: freshToken, portalEnabled: true });
-                syncPortalTokenAndPublish(next);
-                toast.success(t("sp_rotated"));
-              }}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
-            >
-              <RefreshCw className="size-3.5" />
-              <span>{t("sp_rotate")}</span>
-            </button>
-          </div>
+                <a
+                  href={`https://t.me/share/url?url=${encodeURIComponent(portalUrl)}&text=${encodeURIComponent(
+                    buildStudentPortalShareMessage({
+                      studentName: draft.name,
+                      url: portalUrl,
+                      language: settings.language,
+                    }),
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    const ensured = ensureDraftTokenPersisted();
+                    syncPortalTokenAndPublish(ensured);
+                  }}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-foreground transition-colors hover:border-accent/50 hover:text-accent"
+                >
+                  <Send className="size-3.5" />
+                  <span>{t("sp_share_tg")}</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const freshToken = generateStudentPortalToken();
+                    const next = { ...draft, portalToken: freshToken, portalEnabled: true };
+                    setDraft(next);
+                    updateStudent(student.id, { portalToken: freshToken, portalEnabled: true });
+                    syncPortalTokenAndPublish(next);
+                    toast.success(t("sp_rotated"));
+                  }}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+                >
+                  <RefreshCw className="size-3.5" />
+                  <span>{t("sp_rotate")}</span>
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -728,21 +798,19 @@ function EditCard({ student, onClose }: { student: Student; onClose: () => void 
         <button
           onClick={() => {
             const cleanDuration = normalizeDurationMin(draft.durationMin);
-            const cleanDayTimes = sanitizeDayTimes(
-              draft.dayTimes,
-              days,
-              draft.time,
-              customDayTimesOpen,
-            );
+            const cleanDayTimes = capabilities.flexibleSchedule
+              ? sanitizeDayTimes(draft.dayTimes, days, draft.time, customDayTimesOpen)
+              : student.dayTimes;
             const nextDraft: Student = {
               ...draft,
               durationMin: cleanDuration,
               dayTimes: cleanDayTimes,
-              portalToken: effectiveToken,
-              portalEnabled,
+              ...(capabilities.studentPortal ? { portalToken: effectiveToken, portalEnabled } : {}),
             };
             updateStudent(student.id, nextDraft);
-            syncPortalTokenAndPublish(nextDraft);
+            if (capabilities.studentPortal) {
+              syncPortalTokenAndPublish(nextDraft);
+            }
             onClose();
           }}
           className="rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
@@ -775,7 +843,7 @@ function StudentsPage() {
   const { account } = useAccount();
   const { profile } = useProfile();
   const { students: allStudents, addStudent, updateStudent, now } = useTutorData();
-  const { studentLimit } = useSubscription();
+  const { studentLimit, capabilities } = useSubscription();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const students = q ? allStudents.filter((s) => s.name.toLowerCase().startsWith(q)) : allStudents;
@@ -790,14 +858,16 @@ function StudentsPage() {
   const locale = LOCALES[settings.language];
   const studentConflictsById = useMemo(() => {
     const map = new Map<string, RecurringScheduleConflict[]>();
+    if (!capabilities.conflictDetection) return map;
     for (const s of activeStudents) {
       const list = findRecurringConflictsForStudent(s, activeStudents);
       if (list.length > 0) map.set(s.id, list);
     }
     return map;
-  }, [activeStudents]);
+  }, [activeStudents, capabilities.conflictDetection]);
 
   const handleQuickCopyPortal = async (s: Student) => {
+    if (!capabilities.studentPortal) return;
     const token = ensureStudentPortalToken(s.portalToken);
     const enabled = s.portalEnabled !== false;
     const studentWithToken: Student =
@@ -1020,18 +1090,32 @@ function StudentsPage() {
                       <Pencil className="size-3.5" />
                       {t("edit")}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleQuickCopyPortal(s)}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent sm:min-h-0 sm:px-3"
-                    >
-                      {copiedPortalId === s.id ? (
-                        <Check className="size-3.5 text-accent" />
-                      ) : (
-                        <Link2 className="size-3.5" />
-                      )}
-                      <span>{copiedPortalId === s.id ? t("sp_copied") : t("sp_btn_short")}</span>
-                    </button>
+                    {capabilities.studentPortal ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleQuickCopyPortal(s)}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent sm:min-h-0 sm:px-3"
+                      >
+                        {copiedPortalId === s.id ? (
+                          <Check className="size-3.5 text-accent" />
+                        ) : (
+                          <Link2 className="size-3.5" />
+                        )}
+                        <span>{copiedPortalId === s.id ? t("sp_copied") : t("sp_btn_short")}</span>
+                      </button>
+                    ) : (
+                      <Link
+                        to="/premium"
+                        title={t("prem_lock_portal")}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:border-accent/40 hover:text-foreground sm:min-h-0 sm:px-3"
+                      >
+                        <Lock className="size-3 text-accent" />
+                        <span>{t("sp_btn_short")}</span>
+                        <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-accent">
+                          Premium
+                        </span>
+                      </Link>
+                    )}
                   </div>
                 </div>
               ),

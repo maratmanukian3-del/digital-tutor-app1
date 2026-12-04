@@ -478,6 +478,9 @@ export function AuthDialog({
             aria-label={t("auth_email")}
             required
             autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             className={inputClass}
             placeholder={t("auth_email")}
             value={email}
@@ -491,6 +494,9 @@ export function AuthDialog({
               type={showPassword ? "text" : "password"}
               aria-label={t("auth_password")}
               autoComplete={mode === "in" ? "current-password" : "new-password"}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               required
               className={`${inputClass} pr-12`}
               placeholder={t("auth_password")}
