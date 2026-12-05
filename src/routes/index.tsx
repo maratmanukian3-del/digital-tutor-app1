@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { AuthDialog } from "@/components/AuthDialog";
-import { InstallAppTrigger } from "@/components/InstallAppTrigger";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { SEO } from "@/components/SEO";
 import { useAccount } from "@/lib/account";
@@ -294,16 +293,13 @@ function Index() {
             className="animate-rise mt-8 flex w-full flex-col items-center gap-3 sm:mt-12 sm:w-auto sm:gap-4"
             style={{ animationDelay: "0.2s", animationDuration: "0.8s" }}
           >
-            <div className="flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:justify-center">
-              <button
-                onClick={() => openAuth("up")}
-                className="group relative inline-flex w-full max-w-xs items-center justify-center overflow-hidden rounded-xl bg-accent px-8 py-4 text-sm font-bold tracking-wide text-accent-foreground transition-transform active:scale-95 sm:w-auto sm:px-10"
-              >
-                <span className="relative z-10">{t("landing_hero_cta")}</span>
-                <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-foreground/10 to-transparent transition-transform duration-500 group-hover:translate-x-full" />
-              </button>
-              <InstallAppTrigger variant="landing" />
-            </div>
+            <button
+              onClick={() => openAuth("up")}
+              className="group relative inline-flex w-full max-w-xs items-center justify-center overflow-hidden rounded-xl bg-accent px-8 py-4 text-sm font-bold tracking-wide text-accent-foreground transition-transform active:scale-95 sm:w-auto sm:px-10"
+            >
+              <span className="relative z-10">{t("landing_hero_cta")}</span>
+              <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-foreground/10 to-transparent transition-transform duration-500 group-hover:translate-x-full" />
+            </button>
             <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">
               {t("landing_hero_free_note")}
             </span>
